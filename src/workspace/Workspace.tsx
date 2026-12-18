@@ -39,8 +39,7 @@ export function Workspace() {
 
   const provider = providers.find((p) => p.provider_id === providerId);
   const importFiles = async (files: File[]) => {
-    const pdfs = files.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
-    if (pdfs.length) setPlan(await planImport(pdfs));
+    if (files.length) setPlan(await planImport(files));
   };
   const addProvider = async () => {
     const id = newId();

@@ -43,10 +43,17 @@ function diffAgainst(current: Partial<Provider>, parsed: Parsed): FieldDiff[] {
   return out;
 }
 
+export const NOT_PDF = 'Not a PDF. Save or export the CAQH summary as a PDF and try again.';
+const isPdf = (f: File) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+
 export async function planImport(files: File[], lib?: PdfjsLike): Promise<ImportPlanItem[]> {
   const items: ImportPlanItem[] = [];
   const pending: Array<{ id: string; provider: Partial<Provider> }> = [];
   for (const f of files) {
+    if (!isPdf(f)) {
+      items.push({ id: newId(), fileName: f.name, kind: 'error', error: NOT_PDF });
+      continue;
+    }
     let parsed: ParseResult;
     try {
       parsed = parseCaqh(await extractLines(await f.arrayBuffer(), lib));

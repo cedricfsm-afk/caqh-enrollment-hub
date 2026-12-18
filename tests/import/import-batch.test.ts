@@ -82,4 +82,9 @@ describe('CAQH batch import', () => {
     const plan = await planImport([new File([new Uint8Array([1, 2, 3])], 'junk.pdf')], pdfjs);
     expect(plan[0]).toMatchObject({ kind: 'error', error: 'No readable CAQH text found' });
   });
+
+  it('a non-PDF file becomes a clear error item', async () => {
+    const plan = await planImport([new File(['x'], 'summary.jpg', { type: 'image/jpeg' })], pdfjs);
+    expect(plan[0]).toMatchObject({ kind: 'error', error: 'Not a PDF. Save or export the CAQH summary as a PDF and try again.' });
+  });
 });
