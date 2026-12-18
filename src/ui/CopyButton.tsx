@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 
 type State = 'idle' | 'copied' | 'manual';
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+interface Props {
+  value: string;
+  label: string;
+  /** Visible element to select when the clipboard is unavailable. Defaults to the button's own (visible) value text. */
+  selectTarget?: () => HTMLInputElement | HTMLElement | null;
+}
+
+export function CopyButton({ value, label, selectTarget }: Props) {
   const [state, setState] = useState<State>('idle');
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -17,7 +24,14 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       await navigator.clipboard.writeText(value);
       setState('copied');
     } catch {
-      const el = ref.current;
+      const target = selectTarget?.();
+      if (target instanceof HTMLInputElement) {
+        target.focus();
+        target.select();
+        setState('manual');
+        return;
+      }
+      const el = target ?? ref.current;
       if (el) {
         const range = document.createRange();
         range.selectNodeContents(el);
@@ -31,7 +45,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
 
   return (
     <span className="copy">
-      <span ref={ref} className="copy-value" data-testid={`copy-${label}`}>{value}</span>
+      {!selectTarget && <span ref={ref} className="copy-value" data-testid={`copy-${label}`}>{value}</span>}
       <button type="button" aria-label={`Copy ${label}`} onClick={() => void copy()} disabled={!value}>
         {state === 'copied' ? 'Copied!' : state === 'manual' ? 'Press ⌘C' : 'Copy'}
       </button>

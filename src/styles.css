@@ -49,7 +49,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .field-row { display: flex; gap: 6px; align-items: center; } .field-row input, .field-row select { flex: 1; }
 .field.needs-review { background: var(--review); outline: 1px solid var(--review-line); }
 .review { display: flex; gap: 6px; align-items: center; }
-.copy { display: inline-flex; gap: 6px; align-items: center; } .field .copy-value { display: none; }
+.copy { display: inline-flex; gap: 6px; align-items: center; }
 .copy button { white-space: nowrap; padding: 2px 8px; }
 .ssn-revealed { font-family: ui-monospace, Menlo, monospace; letter-spacing: .05em; }
 .assign { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; } .assign li { display: flex; justify-content: space-between; }

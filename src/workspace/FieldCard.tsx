@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FieldDef } from './fields';
 import { CopyButton } from '../ui/CopyButton';
 
@@ -21,6 +21,7 @@ export function FieldCard<T>({ def, value, flagged, onSave, onConfirm }: Props<T
     onSave(def.kind === 'list' ? draft.split(',').map((s) => s.trim()).filter(Boolean) : draft.trim());
   };
   const id = `f-${def.field}`;
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className={flagged ? 'field needs-review' : 'field'} data-testid={`field-${def.field}`}>
       <label htmlFor={id}>{def.label}</label>
@@ -30,11 +31,11 @@ export function FieldCard<T>({ def, value, flagged, onSave, onConfirm }: Props<T
             <option value="">—</option><option>Yes</option><option>No</option>
           </select>
         ) : (
-          <input id={id} type={def.kind === 'date' ? 'date' : 'text'} value={draft}
+          <input ref={inputRef} id={id} type={def.kind === 'date' ? 'date' : 'text'} value={draft}
             onChange={(e) => setDraft(e.target.value)} onBlur={commit}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
         )}
-        <CopyButton label={def.label} value={toText(value)} />
+        <CopyButton label={def.label} value={toText(value)} selectTarget={def.kind === 'yesno' ? undefined : () => inputRef.current} />
       </div>
       {flagged && (
         <span className="review">

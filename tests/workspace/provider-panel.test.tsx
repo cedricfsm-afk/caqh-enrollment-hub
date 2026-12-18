@@ -116,7 +116,10 @@ describe('copy button', () => {
     await renderPanel();
     await u.click(screen.getByRole('button', { name: 'Copy Individual NPI' }));
     expect(await screen.findByRole('button', { name: 'Copy Individual NPI' })).toHaveTextContent('Press ⌘C');
-    expect(window.getSelection()?.toString()).toBe('1987654328');
+    // The visible field input is focused with its whole value selected (a hidden node can't be copied in Chrome).
+    const input = within(screen.getByTestId('field-individual_npi')).getByRole('textbox') as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, '1987654328'.length]);
   });
 
   it('shows Copied! on success', async () => {

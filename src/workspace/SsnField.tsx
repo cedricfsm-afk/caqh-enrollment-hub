@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { encryptSsn, decryptSsn } from '../crypto/ssn-crypto';
 import { upsert } from '../db/repo';
 import { maskSsn, normalizeSsn } from '../model/ssn';
@@ -14,6 +14,7 @@ export function SsnField({ provider, flagged }: { provider: Provider; flagged: b
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const shownRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!revealed) return;
@@ -44,7 +45,7 @@ export function SsnField({ provider, flagged }: { provider: Provider; flagged: b
       {!editing && (
         <div className="field-row">
           {revealed
-            ? <><span className="ssn-revealed">{revealed}</span><CopyButton label="SSN" value={revealed.replace(/-/g, '')} />
+            ? <><span ref={shownRef} className="ssn-revealed">{revealed}</span><CopyButton label="SSN" value={revealed.replace(/-/g, '')} selectTarget={() => shownRef.current} />
                 <button type="button" onClick={() => setRevealed(null)}>Hide</button></>
             : <><span>{maskSsn(provider.ssn_last4) || '—'}</span>
                 {provider.ssn_encrypted && <button type="button" onClick={() => void reveal()}>Reveal</button>}</>}
