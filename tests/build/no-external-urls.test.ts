@@ -8,6 +8,8 @@ const ALLOW = [
   /^http:\/\/www\.w3\.org\//,
   /^https:\/\/github\.com\/mozilla\/pdf\.js/,
   /^https:\/\/bit\.ly\/wb-precache$/, // workbox error-message doc link
+  /^https:\/\/tinyurl\.com\/y2uuvskb$/, // Dexie error-message doc link
+  /^http:\/\/bit\.ly\/2kdckMn$/, // Dexie error-message doc link
   /^https?:\/\/(react\.dev|reactjs\.org)\/(errors|link)/,
 ];
 
