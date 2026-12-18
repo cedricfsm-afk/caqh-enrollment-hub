@@ -1,0 +1,56 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
+import { db } from '../db/db';
+import { remove, upsert } from '../db/repo';
+import { blankAssignment } from '../model/factories';
+import type { Location, Provider } from '../model/types';
+
+const name = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
+
+export function AssignmentsCard({ provider, locations }: { provider: Provider; locations: Location[] }) {
+  const pid = provider.provider_id;
+  const assignments = useLiveQuery(() => db.assignments.where('provider_id').equals(pid).toArray(), [pid]) ?? [];
+  const [error, setError] = useState('');
+
+  async function toggle(l: Location, on: boolean) {
+    setError('');
+    if (on) {
+      await upsert('assignments', { ...blankAssignment(pid, l.location_id), is_primary_location: assignments.length === 0 }, 'ui');
+      return;
+    }
+    const n = await db.enrollments.where({ provider_id: pid, location_id: l.location_id }).count();
+    if (n) return setError(`Remove the ${n} enrollment${n === 1 ? '' : 's'} at this location first.`);
+    await remove('assignments', [pid, l.location_id], 'ui');
+  }
+
+  async function makePrimary(locationId: string) {
+    for (const a of assignments) {
+      const want = a.location_id === locationId;
+      if (a.is_primary_location !== want) await upsert('assignments', { ...a, is_primary_location: want }, 'ui');
+    }
+  }
+
+  return (
+    <section className="card" aria-label="Location assignments">
+      <h3>Locations</h3>
+      {!locations.length && <p className="empty">No locations yet.</p>}
+      <ul className="assign">
+        {locations.map((l) => {
+          const a = assignments.find((x) => x.location_id === l.location_id);
+          return (
+            <li key={l.location_id}>
+              <label><input type="checkbox" checked={!!a} onChange={(e) => void toggle(l, e.target.checked)} /> {name(l)}</label>
+              {a && (
+                <label className="primary">
+                  <input type="radio" name={`primary-${pid}`} checked={a.is_primary_location} onChange={() => void makePrimary(l.location_id)}
+                    aria-label={`Primary: ${name(l)}`} /> Primary
+                </label>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error && <p role="alert" className="error">{error}</p>}
+    </section>
+  );
+}

@@ -1,0 +1,104 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Fragment, useState, type ReactNode } from 'react';
+import { db } from '../db/db';
+import { remove, upsert } from '../db/repo';
+import { blankEnrollment } from '../model/factories';
+import type { Enrollment, EnrollmentAction, EnrollmentStatus, Payer } from '../model/types';
+import { AddPayerDialog } from './AddPayerDialog';
+
+const STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
+const ACTIONS: EnrollmentAction[] = ['Initial', 'Add Location', 'Update', 'Reassignment', 'Recredential', 'Termination'];
+
+interface Props {
+  providerId: string;
+  locationId: string;
+  /** Slot for Phase 3 readiness pills. */
+  renderStatusExtra?: (payer: Payer, enrollment?: Enrollment) => ReactNode;
+}
+
+function TextInput({ label, value, type = 'text', onSave }: { label: string; value: string; type?: string; onSave: (v: string) => void }) {
+  return (
+    <label>{label}
+      <input type={type} defaultValue={value} key={value} onBlur={(e) => e.target.value !== value && onSave(e.target.value)} />
+    </label>
+  );
+}
+
+function Details({ payer, e }: { payer: Payer; e: Enrollment }) {
+  const save = (patch: Partial<Enrollment>) => void upsert('enrollments', { ...e, ...patch }, 'ui');
+  return (
+    <fieldset className="details" aria-label={`${payer.name} enrollment details`}>
+      <legend className="sr-only">{payer.name} enrollment details</legend>
+      <label>Status<select value={e.status} onChange={(x) => save({ status: x.target.value as EnrollmentStatus })}>
+        {STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+      <label>Action<select value={e.enrollment_action} onChange={(x) => save({ enrollment_action: x.target.value as EnrollmentAction })}>
+        {ACTIONS.map((s) => <option key={s}>{s}</option>)}</select></label>
+      <TextInput label="Requested effective date" type="date" value={e.effective_date_requested} onSave={(v) => save({ effective_date_requested: v })} />
+      <TextInput label="Submission channel" value={e.submission_channel} onSave={(v) => save({ submission_channel: v })} />
+      <TextInput label="Date submitted" type="date" value={e.date_submitted} onSave={(v) => save({ date_submitted: v })} />
+      <TextInput label="Tracking / reference #" value={e.tracking_ref_no} onSave={(v) => save({ tracking_ref_no: v })} />
+      <TextInput label="Actual effective date" type="date" value={e.effective_date_actual} onSave={(v) => save({ effective_date_actual: v })} />
+      <TextInput label="Owner / analyst" value={e.owner_analyst} onSave={(v) => save({ owner_analyst: v })} />
+      <TextInput label="Missing items" value={e.missing_items_note} onSave={(v) => save({ missing_items_note: v })} />
+      {e.enrollment_action === 'Termination' && (
+        <TextInput label="Termination reason" value={e.termination_reason} onSave={(v) => save({ termination_reason: v })} />
+      )}
+      <label className="check"><input type="checkbox" checked={e.packet_ready} onChange={(x) => save({ packet_ready: x.target.checked })} /> Packet ready</label>
+    </fieldset>
+  );
+}
+
+export function EnrollmentMatrix({ providerId, locationId, renderStatusExtra }: Props) {
+  const payers = useLiveQuery(() => db.payers.orderBy('sort_order').toArray(), []);
+  const enrollments = useLiveQuery(
+    () => db.enrollments.where({ provider_id: providerId, location_id: locationId }).toArray(), [providerId, locationId]) ?? [];
+  const assigned = useLiveQuery(async () => !!(await db.assignments.get([providerId, locationId])), [providerId, locationId]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ payer: Payer; e: Enrollment } | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  if (!payers || assigned === undefined) return null;
+  if (!assigned) return <p className="empty">Assign this provider to this location first (Locations card), then enroll payers here.</p>;
+
+  async function toggle(payer: Payer, e?: Enrollment) {
+    if (!e) return upsert('enrollments', blankEnrollment(providerId, locationId, payer.payer_id), 'ui');
+    if (e.status !== 'Draft') return setConfirming({ payer, e });
+    await remove('enrollments', [providerId, locationId, payer.payer_id], 'ui');
+  }
+
+  return (
+    <section className="matrix">
+      <h2>Payer enrollments</h2>
+      <table>
+        <thead><tr><th>Payer</th><th>Enrolled</th><th>Status</th><th /></tr></thead>
+        <tbody>
+          {payers.map((p) => {
+            const e = enrollments.find((x) => x.payer_id === p.payer_id);
+            return (
+              <Fragment key={p.payer_id}>
+                <tr>
+                  <th scope="row">{p.name}{" "}<span className="sub">{p.category}</span></th>
+                  <td><input type="checkbox" aria-label={`Enroll in ${p.name}`} checked={!!e} onChange={() => void toggle(p, e)} /></td>
+                  <td>{e && <span className={`status status-${e.status.replace(' ', '-').toLowerCase()}`}>{e.status}</span>}{renderStatusExtra?.(p, e)}</td>
+                  <td>{e && <button type="button" onClick={() => setOpen(open === p.payer_id ? null : p.payer_id)}>Details</button>}</td>
+                </tr>
+                {e && open === p.payer_id && <tr><td colSpan={4}><Details payer={p} e={e} /></td></tr>}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+      {confirming && (
+        <div role="alertdialog" aria-label="Confirm removal" className="confirm">
+          <p>Remove the {confirming.e.status} {confirming.payer.name} enrollment? Its status and tracking details will be deleted.</p>
+          <button type="button" onClick={() => setConfirming(null)}>Keep</button>
+          <button type="button" onClick={async () => {
+            await remove('enrollments', [providerId, locationId, confirming.payer.payer_id], 'ui');
+            setConfirming(null);
+          }}>Remove</button>
+        </div>
+      )}
+      {adding ? <AddPayerDialog onClose={() => setAdding(false)} /> : <button type="button" onClick={() => setAdding(true)}>+ Add Custom Payer</button>}
+    </section>
+  );
+}

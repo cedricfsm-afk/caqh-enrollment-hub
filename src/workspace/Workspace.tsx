@@ -1,0 +1,91 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState } from 'react';
+import { Settings } from '../app/Settings';
+import { Tips } from '../app/Tips';
+import { lock } from '../crypto/keyring';
+import { db } from '../db/db';
+import { upsert } from '../db/repo';
+import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
+import { blankLocation, blankProvider } from '../model/factories';
+import type { Location } from '../model/types';
+import { newId } from '../model/id';
+import { loadSampleData } from '../sample/sample-data';
+import { BackupDialog } from './BackupDialog';
+import { EnrollmentMatrix } from './EnrollmentMatrix';
+import { ImportReviewModal } from './ImportReviewModal';
+import { LocationEditor } from './LocationEditor';
+import { ProviderPanel } from './ProviderPanel';
+import { RosterSidebar } from './RosterSidebar';
+import { TopBar } from './TopBar';
+
+type Dialog = null | 'settings' | 'backup' | 'restore' | 'location';
+
+export function Workspace() {
+  const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
+  const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
+  const [locationId, setLocationId] = useState('');
+  const [providerId, setProviderId] = useState('');
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [editing, setEditing] = useState<Location | null>(null);
+
+  useEffect(() => {
+    if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
+  }, [locations, locationId]);
+  useEffect(() => {
+    if (!providers.some((p) => p.provider_id === providerId) && providers[0]) setProviderId(providers[0].provider_id);
+  }, [providers, providerId]);
+
+  const provider = providers.find((p) => p.provider_id === providerId);
+  const importFiles = async (files: File[]) => {
+    if (files.length) setPlan(await planImport(files));
+  };
+  const addProvider = async () => {
+    const id = newId();
+    await upsert('providers', blankProvider(id), 'ui');
+    setProviderId(id);
+  };
+
+  return (
+    <div
+      data-testid="workspace"
+      className={dragging ? 'workspace dragging' : 'workspace'}
+      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); void importFiles([...e.dataTransfer.files]); }}
+    >
+      <TopBar
+        locations={locations} locationId={locationId} onLocation={setLocationId}
+        onImport={(f) => void importFiles(f)} onSample={() => void loadSampleData()}
+        onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
+        onSettings={() => setDialog('settings')} onLock={lock}
+        onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
+        onAddLocation={() => { const l = blankLocation(newId()); setEditing(l); setDialog('location'); }}
+      />
+      <Tips />
+      <div className="panes">
+        <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()} />
+        <main className="center">
+          {provider ? <ProviderPanel provider={provider} locations={locations} /> : <p className="empty">Select or add a provider.</p>}
+        </main>
+        <aside className="right" aria-label="Payer enrollment matrix">
+          {provider && locationId ? <EnrollmentMatrix providerId={provider.provider_id} locationId={locationId} /> : null}
+        </aside>
+      </div>
+      {dialog === 'location' && editing && <LocationEditor location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
+      {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
+      {(dialog === 'backup' || dialog === 'restore') && (
+        <BackupDialog mode={dialog === 'backup' ? 'export' : 'restore'} onClose={() => setDialog(null)} />
+      )}
+      {plan && (
+        <ImportReviewModal
+          key={plan[0]?.id}
+          plan={plan}
+          onCancel={() => setPlan(null)}
+          onApply={async (accepted) => { await applyImport(plan, accepted); setPlan(null); }}
+        />
+      )}
+    </div>
+  );
+}
