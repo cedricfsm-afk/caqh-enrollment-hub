@@ -8,9 +8,10 @@ export function ImportReviewModal({ plan, onCancel, onApply }: {
   plan: ImportPlanItem[]; onCancel: () => void; onApply: (accepted: Record<string, string[]>) => Promise<void>;
 }) {
   const [checked, setChecked] = useState<Record<string, Set<string>>>(() => Object.fromEntries(
-    plan.filter((p) => p.kind === 'update').map((p) => [p.fileName, new Set((p.diff ?? []).filter((d) => !d.userEdited).map((d) => d.field))]),
+    plan.filter((p) => p.kind === 'update').map((p) => [p.id, new Set((p.diff ?? []).filter((d) => !d.userEdited).map((d) => d.field))]),
   ));
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const toggle = (file: string, field: string) => setChecked((c) => {
     const s = new Set(c[file]);
     if (s.has(field)) s.delete(field); else s.add(field);
@@ -19,18 +20,24 @@ export function ImportReviewModal({ plan, onCancel, onApply }: {
 
   async function apply() {
     setBusy(true);
+    setError('');
     const accepted: Record<string, string[]> = {};
     for (const p of plan) if (p.kind === 'update') {
-      accepted[p.fileName] = (p.diff ?? []).map((d) => d.field).filter((f) => checked[p.fileName]?.has(f));
+      accepted[p.id] = (p.diff ?? []).map((d) => d.field).filter((f) => checked[p.id]?.has(f));
     }
-    await onApply(accepted);
+    try {
+      await onApply(accepted);
+    } catch (err) {
+      setError(`Import failed: ${err instanceof Error ? err.message : String(err)}. Files listed before the failure may already be saved.`);
+      setBusy(false);
+    }
   }
 
   return (
     <div className="modal wide" role="dialog" aria-label="Review CAQH import">
       <h2>Review CAQH import</h2>
       {plan.map((p) => (
-        <section key={p.fileName} className="import-item">
+        <section key={p.id} className="import-item">
           {p.kind === 'error' && <p className="error">{p.fileName}: {p.error}</p>}
           {p.kind === 'new' && (
             <p><b>{p.fileName}</b>: new provider {p.parsed?.provider.legal_last_name}, {p.parsed?.provider.legal_first_name}
@@ -45,7 +52,7 @@ export function ImportReviewModal({ plan, onCancel, onApply }: {
                   <tbody>
                     {p.diff.map((d) => (
                       <tr key={d.field}>
-                        <td><input type="checkbox" aria-label={`${providerFieldLabel(d.field)}`} checked={!!checked[p.fileName]?.has(d.field)} onChange={() => toggle(p.fileName, d.field)} /></td>
+                        <td><input type="checkbox" aria-label={`${providerFieldLabel(d.field)}`} checked={!!checked[p.id]?.has(d.field)} onChange={() => toggle(p.id, d.field)} /></td>
                         <td>{providerFieldLabel(d.field)}{d.userEdited && <span className="badge"> you edited this</span>}</td>
                         <td>{show(d.current)}</td>
                         <td>{show(d.incoming)}</td>
@@ -58,6 +65,7 @@ export function ImportReviewModal({ plan, onCancel, onApply }: {
           )}
         </section>
       ))}
+      {error && <p role="alert" className="error">{error}</p>}
       <div className="row-actions">
         <button type="button" onClick={onCancel}>Cancel</button>
         <button type="button" disabled={busy || plan.every((p) => p.kind === 'error')} onClick={() => void apply()}>Apply</button>

@@ -13,6 +13,8 @@ type Parsed = Extract<ParseResult, { ok: true }>;
 export interface FieldDiff { field: string; current: unknown; incoming: unknown; userEdited: boolean }
 
 export interface ImportPlanItem {
+  /** Unique per item; two files can share a name. */
+  id: string;
   fileName: string;
   kind: 'new' | 'update' | 'error';
   providerId?: string;
@@ -52,7 +54,7 @@ export async function planImport(files: File[], lib?: PdfjsLike): Promise<Import
       parsed = { ok: false, error: NOT_CAQH };
     }
     if (!parsed.ok) {
-      items.push({ fileName: f.name, kind: 'error', error: parsed.error });
+      items.push({ id: newId(), fileName: f.name, kind: 'error', error: parsed.error });
       continue;
     }
     const inBatch = pending.find((p) => matches(p.provider, parsed.provider));
@@ -64,18 +66,18 @@ export async function planImport(files: File[], lib?: PdfjsLike): Promise<Import
     if (inBatch || existing) {
       const id = inBatch?.id ?? existing!.provider_id;
       const current = inBatch ? { ...inBatch.provider, field_confidence: {} } : existing!;
-      items.push({ fileName: f.name, kind: 'update', providerId: id, diff: diffAgainst(current, parsed), parsed });
+      items.push({ id: newId(), fileName: f.name, kind: 'update', providerId: id, diff: diffAgainst(current, parsed), parsed });
     } else {
       const id = newId();
       pending.push({ id, provider: parsed.provider });
-      items.push({ fileName: f.name, kind: 'new', providerId: id, parsed });
+      items.push({ id: newId(), fileName: f.name, kind: 'new', providerId: id, parsed });
     }
   }
   return items;
 }
 
 /**
- * Applies a plan in order. For updates, `accepted[fileName]` lists the fields to take;
+ * Applies a plan in order. For updates, `accepted[item.id]` lists the fields to take;
  * without an entry, every changed field the user has not confirmed/edited is taken.
  */
 export async function applyImport(items: ImportPlanItem[], accepted: Record<string, string[]>): Promise<void> {
@@ -93,7 +95,7 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
     }
     const current = await db.providers.get(item.providerId);
     if (!current) continue;
-    const take = new Set(accepted[item.fileName] ?? (item.diff ?? []).filter((d) => !d.userEdited).map((d) => d.field));
+    const take = new Set(accepted[item.id] ?? (item.diff ?? []).filter((d) => !d.userEdited).map((d) => d.field));
     const next: Provider = { ...current, field_confidence: { ...current.field_confidence } };
     for (const d of item.diff ?? []) {
       if (!take.has(d.field)) continue;

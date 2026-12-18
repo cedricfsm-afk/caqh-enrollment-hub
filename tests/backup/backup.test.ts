@@ -77,3 +77,19 @@ describe('encrypted backup', () => {
     expect(r).toEqual({ ok: false, error: 'unsupported_version' });
   });
 });
+
+describe('restore robustness', () => {
+  it('a decryptable but malformed payload is corrupt and leaves data untouched', async () => {
+    const { deriveKey } = await import('../../src/crypto/kdf');
+    const { toB64 } = await import('../../src/crypto/b64');
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey('backup phrase', salt);
+    const bad = { providers: [{ legal_last_name: 'no key', ssn_plain: '' }], locations: [], assignments: [], enrollments: [], payers: [], audit_log: [] };
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(bad)));
+    const file = new Blob([JSON.stringify({ version: 1, encrypted: true, salt: toB64(salt), iv: toB64(iv), ciphertext: toB64(ct) })]);
+    const before = await counts();
+    expect(await restoreBackup(file, 'backup phrase')).toEqual({ ok: false, error: 'corrupt' });
+    expect(await counts()).toEqual(before);
+  });
+});

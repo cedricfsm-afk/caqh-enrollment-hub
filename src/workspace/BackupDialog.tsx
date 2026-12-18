@@ -32,6 +32,8 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
         if (r.ok) onClose();
         else setMsg(RESTORE_ERRORS[r.error]);
       }
+    } catch (err) {
+      setMsg(`${mode === 'export' ? 'Backup' : 'Restore'} failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);
     }

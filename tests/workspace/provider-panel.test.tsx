@@ -195,11 +195,11 @@ describe('location editor', () => {
 describe('import review modal', () => {
   it('lists per-file diffs; user-edited fields start unchecked', async () => {
     const plan: ImportPlanItem[] = [
-      { fileName: 'a.pdf', kind: 'update', providerId: 'sample-prov-1', diff: [
+      { id: 'u1', fileName: 'a.pdf', kind: 'update', providerId: 'sample-prov-1', diff: [
         { field: 'legal_first_name', current: 'Ally', incoming: 'Alicia', userEdited: true },
         { field: 'primary_license_number', current: 'S0', incoming: 'S9001', userEdited: false },
       ] },
-      { fileName: 'b.pdf', kind: 'error', error: 'No readable CAQH text found' },
+      { id: 'e1', fileName: 'b.pdf', kind: 'error', error: 'No readable CAQH text found' },
     ];
     const onApply = vi.fn(async () => {});
     const u = userEvent.setup();
@@ -211,6 +211,6 @@ describe('import review modal', () => {
     expect(lic).toBeChecked();
     await u.click(first);
     await u.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(onApply).toHaveBeenCalledWith({ 'a.pdf': ['legal_first_name', 'primary_license_number'] });
+    expect(onApply).toHaveBeenCalledWith({ u1: ['legal_first_name', 'primary_license_number'] });
   });
 });

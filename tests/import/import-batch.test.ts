@@ -57,7 +57,7 @@ describe('CAQH batch import', () => {
     expect(last.action_type).toBe('PDF_IMPORT_OVERWRITE');
 
     const plan2 = await planImport([file('caqh_sample_a.pdf', 'third.pdf')], pdfjs);
-    await applyImport(plan2, { 'third.pdf': ['legal_first_name'] });
+    await applyImport(plan2, { [plan2[0].id]: ['legal_first_name'] });
     after = await db.providers.get(p.provider_id);
     expect(after?.legal_first_name).toBe('Marisol');
   });

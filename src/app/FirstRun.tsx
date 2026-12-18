@@ -16,8 +16,13 @@ export function FirstRun() {
     if (pass !== confirm) return setError('Passcodes do not match.');
     setError('');
     setBusy(true);
-    await setupPasscode(pass);
-    void requestPersistence();
+    try {
+      await setupPasscode(pass);
+      void requestPersistence();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
   }
 
   return (

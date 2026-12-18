@@ -85,15 +85,19 @@ export async function restoreBackup(file: Blob, passphrase: string): Promise<Res
   }
 
   const tables = [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.audit_log];
-  await db.transaction('rw', tables, async () => {
-    await Promise.all(tables.map((t) => t.clear()));
-    await db.providers.bulkAdd(providers);
-    await db.locations.bulkAdd(payload.locations);
-    await db.assignments.bulkAdd(payload.assignments);
-    await db.enrollments.bulkAdd(payload.enrollments);
-    await db.payers.bulkAdd(payload.payers);
-    await db.audit_log.bulkAdd(payload.audit_log);
-  });
+  try {
+    await db.transaction('rw', tables, async () => {
+      await Promise.all(tables.map((t) => t.clear()));
+      await db.providers.bulkAdd(providers);
+      await db.locations.bulkAdd(payload.locations);
+      await db.assignments.bulkAdd(payload.assignments);
+      await db.enrollments.bulkAdd(payload.enrollments);
+      await db.payers.bulkAdd(payload.payers);
+      await db.audit_log.bulkAdd(payload.audit_log);
+    });
+  } catch {
+    return { ok: false, error: 'corrupt' }; // the transaction rolled back: nothing changed
+  }
   return {
     ok: true,
     counts: {

@@ -81,6 +81,7 @@ export function Workspace() {
       )}
       {plan && (
         <ImportReviewModal
+          key={plan[0]?.id}
           plan={plan}
           onCancel={() => setPlan(null)}
           onApply={async (accepted) => { await applyImport(plan, accepted); setPlan(null); }}
