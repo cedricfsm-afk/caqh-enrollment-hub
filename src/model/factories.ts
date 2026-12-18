@@ -1,0 +1,38 @@
+import type { Assignment, Enrollment, Location, Provider } from './types';
+
+export const blankProvider = (provider_id: string): Provider => ({
+  provider_id, legal_last_name: '', legal_first_name: '', middle_name: '', suffix: '', degree: '',
+  gender: '', dob: '', ssn_encrypted: null, ssn_last4: '', individual_npi: '', taxonomy_primary: '',
+  taxonomy_secondary: '', primary_specialty: '', secondary_specialty: '', texas_specialty_type: '',
+  primary_specialty_cms: '', caqh_id: '', caqh_status: '', caqh_last_attest_date: '',
+  primary_license_state: 'TX', primary_license_number: '', primary_license_effective: '',
+  primary_license_exp: '', dea_number: '', dea_exp: '', dea_tx_address_match: '', board_certified: '',
+  board_name: '', board_cert_exp: '', malpractice_carrier: '', malpractice_policy_no: '',
+  malpractice_per_claim: '', malpractice_aggregate: '', malpractice_exp: '', hospital_affiliation: '',
+  languages: [], telehealth_available: '', directory_display: '', medical_school: '', graduation_year: '',
+  residency_completion_year: '', oig_sam_cleared: '', adverse_action_disclosed: '', pecos_enrolled: '',
+  ptan_medicare: '', medicaid_id: '', medicaid_tpi_api: '', tmhp_pems_enrollment_type: '',
+  reassignment_855r: '', eft_588_on_file: '', pif2_ownership_disclosed: '', age_range_served: '',
+  pcp_or_specialist: '', work_history: [], documents: [], caqh_practice_locations: [], field_confidence: {},
+});
+
+export const blankLocation = (location_id: string): Location => ({
+  location_id, group_name: '', dba_name: '', group_npi: '', ein_tin: '', service_location_name: '',
+  service_address_1: '', service_address_2: '', service_city: '', service_state: 'TX', service_zip: '',
+  service_county: '', service_phone: '', service_fax: '', billing_address_same: 'Yes', billing_address_1: '',
+  billing_city: '', billing_state: '', billing_zip: '', correspondence_address_1: '', correspondence_city: '',
+  correspondence_state: '', correspondence_zip: '', payto_address_1: '', payto_city: '', payto_state: '',
+  payto_zip: '', clia_number: '', after_hours_access: '', handicap_accessible: '', cultural_competency: '',
+  panel_id_or_ipa_site_code: '', documents: [],
+});
+
+export const blankAssignment = (provider_id: string, location_id: string): Assignment => ({
+  provider_id, location_id, is_primary_location: false, office_hours: '', accepting_new_patients: '',
+  location_effective_date: '', location_status: 'Active',
+});
+
+export const blankEnrollment = (provider_id: string, location_id: string, payer_id: string): Enrollment => ({
+  provider_id, location_id, payer_id, enrollment_action: 'Initial', effective_date_requested: '',
+  packet_ready: false, missing_items_note: '', submission_channel: '', date_submitted: '',
+  tracking_ref_no: '', status: 'Draft', effective_date_actual: '', owner_analyst: '', termination_reason: '',
+});

@@ -1,6 +1,7 @@
 import { db } from './db';
 import type { Payer, PayerPreset } from '../model/types';
 import { newId } from '../model/id';
+import { upsert } from './repo';
 
 const seed = (payer_id: string, name: string, category: string, preset: PayerPreset, i: number): Payer => ({
   payer_id, name, category, preset, is_custom: false, sort_order: i,
@@ -38,6 +39,6 @@ export async function addCustomPayer(name: string, category: string, preset: Pay
     payer_id: `custom-${newId()}`, name: name.trim(), category: category.trim(), preset,
     is_custom: true, sort_order: Math.max(max + 1, SEED_PAYERS.length),
   };
-  await db.payers.add(payer);
+  await upsert('payers', payer, 'ui');
   return payer;
 }
