@@ -13,6 +13,7 @@ npm run dev      # local dev server (CSP is stripped in dev only)
 npm run build    # production build to dist/
 npm test         # unit tests (run after build; one test scans dist/ for external URLs)
 npm run e2e      # Playwright, Chromium only, against the production build
+                 # (set CHROME_PATH=/path/to/chrome to use an installed Chrome)
 ```
 
 ## Host (one-time)
