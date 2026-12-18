@@ -1,0 +1,111 @@
+import { db } from '../db/db';
+import { upsert } from '../db/repo';
+import { encryptSsn } from '../crypto/ssn-crypto';
+import { newId } from '../model/id';
+import { blankProvider } from '../model/factories';
+import { maskSsn } from '../model/ssn';
+import type { Provider } from '../model/types';
+import { extractLines, type PdfjsLike } from '../parser/extract';
+import { NOT_CAQH, parseCaqh, type ParseResult } from '../parser/parse-caqh';
+
+type Parsed = Extract<ParseResult, { ok: true }>;
+
+export interface FieldDiff { field: string; current: unknown; incoming: unknown; userEdited: boolean }
+
+export interface ImportPlanItem {
+  fileName: string;
+  kind: 'new' | 'update' | 'error';
+  providerId?: string;
+  diff?: FieldDiff[];
+  error?: string;
+  parsed?: Parsed;
+}
+
+const matches = (a: Partial<Provider>, b: Partial<Provider>) =>
+  (!!a.individual_npi && a.individual_npi === b.individual_npi) || (!!a.caqh_id && a.caqh_id === b.caqh_id);
+
+function diffAgainst(current: Partial<Provider>, parsed: Parsed): FieldDiff[] {
+  const out: FieldDiff[] = [];
+  const conf = current.field_confidence ?? {};
+  for (const [field, incoming] of Object.entries(parsed.provider)) {
+    if (field === 'ssn_last4' || incoming === '' || incoming === undefined) continue;
+    const cur = (current as Record<string, unknown>)[field] ?? '';
+    if (cur !== incoming) out.push({ field, current: cur, incoming, userEdited: conf[field] === 'confirmed' });
+  }
+  if (parsed.ssnPlain && parsed.provider.ssn_last4 !== current.ssn_last4) {
+    out.push({
+      field: 'ssn', current: maskSsn(current.ssn_last4 ?? ''), incoming: maskSsn(parsed.provider.ssn_last4 ?? ''),
+      userEdited: conf.ssn === 'confirmed',
+    });
+  }
+  return out;
+}
+
+export async function planImport(files: File[], lib?: PdfjsLike): Promise<ImportPlanItem[]> {
+  const items: ImportPlanItem[] = [];
+  const pending: Array<{ id: string; provider: Partial<Provider> }> = [];
+  for (const f of files) {
+    let parsed: ParseResult;
+    try {
+      parsed = parseCaqh(await extractLines(await f.arrayBuffer(), lib));
+    } catch {
+      parsed = { ok: false, error: NOT_CAQH };
+    }
+    if (!parsed.ok) {
+      items.push({ fileName: f.name, kind: 'error', error: parsed.error });
+      continue;
+    }
+    const inBatch = pending.find((p) => matches(p.provider, parsed.provider));
+    const existing = inBatch
+      ? undefined
+      : (parsed.provider.individual_npi && (await db.providers.where('individual_npi').equals(parsed.provider.individual_npi).first()))
+        || (parsed.provider.caqh_id && (await db.providers.where('caqh_id').equals(parsed.provider.caqh_id).first()))
+        || undefined;
+    if (inBatch || existing) {
+      const id = inBatch?.id ?? existing!.provider_id;
+      const current = inBatch ? { ...inBatch.provider, field_confidence: {} } : existing!;
+      items.push({ fileName: f.name, kind: 'update', providerId: id, diff: diffAgainst(current, parsed), parsed });
+    } else {
+      const id = newId();
+      pending.push({ id, provider: parsed.provider });
+      items.push({ fileName: f.name, kind: 'new', providerId: id, parsed });
+    }
+  }
+  return items;
+}
+
+/**
+ * Applies a plan in order. For updates, `accepted[fileName]` lists the fields to take;
+ * without an entry, every changed field the user has not confirmed/edited is taken.
+ */
+export async function applyImport(items: ImportPlanItem[], accepted: Record<string, string[]>): Promise<void> {
+  for (const item of items) {
+    if (item.kind === 'error' || !item.parsed || !item.providerId) continue;
+    const { parsed } = item;
+    const ssn_encrypted = parsed.ssnPlain ? await encryptSsn(parsed.ssnPlain) : null;
+    if (item.kind === 'new') {
+      await upsert('providers', {
+        ...blankProvider(item.providerId), ...parsed.provider, ssn_encrypted,
+        ssn_last4: parsed.provider.ssn_last4 ?? '', field_confidence: parsed.confidence,
+        caqh_practice_locations: parsed.practiceLocations,
+      }, 'import');
+      continue;
+    }
+    const current = await db.providers.get(item.providerId);
+    if (!current) continue;
+    const take = new Set(accepted[item.fileName] ?? (item.diff ?? []).filter((d) => !d.userEdited).map((d) => d.field));
+    const next: Provider = { ...current, field_confidence: { ...current.field_confidence } };
+    for (const d of item.diff ?? []) {
+      if (!take.has(d.field)) continue;
+      if (d.field === 'ssn') {
+        next.ssn_encrypted = ssn_encrypted;
+        next.ssn_last4 = parsed.provider.ssn_last4 ?? '';
+      } else {
+        (next as unknown as Record<string, unknown>)[d.field] = d.incoming;
+      }
+      next.field_confidence[d.field] = parsed.confidence[d.field] ?? 'parsed';
+    }
+    next.caqh_practice_locations = parsed.practiceLocations;
+    await upsert('providers', next, 'import', 'PDF_IMPORT_OVERWRITE');
+  }
+}
