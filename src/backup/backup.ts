@@ -1,0 +1,104 @@
+import { db } from '../db/db';
+import { fromB64, randomBytes, toB64 } from '../crypto/b64';
+import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
+import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
+import { isoDate } from '../model/dates';
+import type { Assignment, AuditEntry, Enrollment, Location, Payer, Provider } from '../model/types';
+import { APP_VERSION } from '../version';
+
+export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate(d)}.enc.json`;
+
+type BackupProvider = Omit<Provider, 'ssn_encrypted'> & { ssn_plain: string };
+
+interface Payload {
+  exported_at: string;
+  app_version: string;
+  providers: BackupProvider[];
+  locations: Location[];
+  assignments: Assignment[];
+  enrollments: Enrollment[];
+  payers: Payer[];
+  audit_log: AuditEntry[];
+}
+
+interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
+
+export type RestoreResult =
+  | { ok: true; counts: Record<string, number> }
+  | { ok: false; error: 'wrong_passphrase' | 'corrupt' | 'unsupported_version' };
+
+/** Full snapshot (everything but the local keyring), encrypted under a backup passphrase. */
+export async function exportBackup(passphrase: string): Promise<Blob> {
+  const providers: BackupProvider[] = [];
+  for (const { ssn_encrypted, ...p } of await db.providers.toArray()) {
+    providers.push({ ...p, ssn_plain: ssn_encrypted ? await decryptSsn(ssn_encrypted) : '' });
+  }
+  const payload: Payload = {
+    exported_at: new Date().toISOString(), app_version: APP_VERSION, providers,
+    locations: await db.locations.toArray(), assignments: await db.assignments.toArray(),
+    enrollments: await db.enrollments.toArray(), payers: await db.payers.toArray(),
+    audit_log: await db.audit_log.toArray(),
+  };
+  const salt = randomBytes(SALT_BYTES);
+  const iv = randomBytes(IV_BYTES);
+  const key = await deriveKey(passphrase, salt);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(payload)));
+  const env: Envelope = { version: 1, encrypted: true, salt: toB64(salt), iv: toB64(iv), ciphertext: toB64(ct) };
+  return new Blob([JSON.stringify(env)], { type: 'application/json' });
+}
+
+const isPayload = (p: unknown): p is Payload =>
+  !!p && typeof p === 'object'
+  && ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log']
+    .every((k) => Array.isArray((p as Record<string, unknown>)[k]));
+
+/** Replace All. Nothing changes unless decryption and validation both succeed. */
+export async function restoreBackup(file: Blob, passphrase: string): Promise<RestoreResult> {
+  let env: Envelope;
+  try {
+    env = JSON.parse(await file.text());
+  } catch {
+    return { ok: false, error: 'corrupt' };
+  }
+  if (!env || typeof env !== 'object' || typeof env.ciphertext !== 'string') return { ok: false, error: 'corrupt' };
+  if (env.version !== 1) return { ok: false, error: 'unsupported_version' };
+
+  let plain: ArrayBuffer;
+  try {
+    const key = await deriveKey(passphrase, fromB64(env.salt));
+    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(env.iv) }, key, fromB64(env.ciphertext));
+  } catch {
+    return { ok: false, error: 'wrong_passphrase' };
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(plain));
+  } catch {
+    return { ok: false, error: 'corrupt' };
+  }
+  if (!isPayload(payload)) return { ok: false, error: 'corrupt' };
+
+  // Encrypt before the transaction: awaiting Web Crypto inside a Dexie transaction would commit it early.
+  const providers: Provider[] = [];
+  for (const { ssn_plain, ...p } of payload.providers) {
+    providers.push({ ...p, ssn_encrypted: ssn_plain ? await encryptSsn(ssn_plain) : null });
+  }
+
+  const tables = [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.audit_log];
+  await db.transaction('rw', tables, async () => {
+    await Promise.all(tables.map((t) => t.clear()));
+    await db.providers.bulkAdd(providers);
+    await db.locations.bulkAdd(payload.locations);
+    await db.assignments.bulkAdd(payload.assignments);
+    await db.enrollments.bulkAdd(payload.enrollments);
+    await db.payers.bulkAdd(payload.payers);
+    await db.audit_log.bulkAdd(payload.audit_log);
+  });
+  return {
+    ok: true,
+    counts: {
+      providers: providers.length, locations: payload.locations.length, assignments: payload.assignments.length,
+      enrollments: payload.enrollments.length, payers: payload.payers.length, audit_log: payload.audit_log.length,
+    },
+  };
+}
