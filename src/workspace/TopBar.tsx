@@ -16,6 +16,8 @@ interface Props {
   onRestore: () => void;
   onSettings: () => void;
   onLock: () => void;
+  onEditLocation: () => void;
+  onAddLocation: () => void;
 }
 
 export function TopBar(p: Props) {
@@ -31,6 +33,8 @@ export function TopBar(p: Props) {
           ))}
         </select>
       </label>
+      {loc && <button type="button" onClick={p.onEditLocation}>Edit location</button>}
+      <button type="button" onClick={p.onAddLocation}>+ Add Location</button>
       {loc && (
         <div className="quick">
           <span className="quick-item"><b>Group NPI</b><CopyButton label="Group NPI" value={loc.group_npi} /></span>

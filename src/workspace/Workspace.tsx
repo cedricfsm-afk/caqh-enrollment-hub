@@ -6,17 +6,19 @@ import { lock } from '../crypto/keyring';
 import { db } from '../db/db';
 import { upsert } from '../db/repo';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
-import { blankProvider } from '../model/factories';
+import { blankLocation, blankProvider } from '../model/factories';
+import type { Location } from '../model/types';
 import { newId } from '../model/id';
 import { loadSampleData } from '../sample/sample-data';
 import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
 import { ImportReviewModal } from './ImportReviewModal';
+import { LocationEditor } from './LocationEditor';
 import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
 import { TopBar } from './TopBar';
 
-type Dialog = null | 'settings' | 'backup' | 'restore';
+type Dialog = null | 'settings' | 'backup' | 'restore' | 'location';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -26,6 +28,7 @@ export function Workspace() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [editing, setEditing] = useState<Location | null>(null);
 
   useEffect(() => {
     if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
@@ -58,6 +61,8 @@ export function Workspace() {
         onImport={(f) => void importFiles(f)} onSample={() => void loadSampleData()}
         onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
         onSettings={() => setDialog('settings')} onLock={lock}
+        onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
+        onAddLocation={() => { const l = blankLocation(newId()); setEditing(l); setDialog('location'); }}
       />
       <Tips />
       <div className="panes">
@@ -69,6 +74,7 @@ export function Workspace() {
           {provider && locationId ? <EnrollmentMatrix providerId={provider.provider_id} locationId={locationId} /> : null}
         </aside>
       </div>
+      {dialog === 'location' && editing && <LocationEditor location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (
         <BackupDialog mode={dialog === 'backup' ? 'export' : 'restore'} onClose={() => setDialog(null)} />
