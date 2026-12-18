@@ -1,3 +1,85 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState } from 'react';
+import { Settings } from '../app/Settings';
+import { Tips } from '../app/Tips';
+import { lock } from '../crypto/keyring';
+import { db } from '../db/db';
+import { upsert } from '../db/repo';
+import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
+import { blankProvider } from '../model/factories';
+import { newId } from '../model/id';
+import { loadSampleData } from '../sample/sample-data';
+import { BackupDialog } from './BackupDialog';
+import { EnrollmentMatrix } from './EnrollmentMatrix';
+import { ImportReviewModal } from './ImportReviewModal';
+import { ProviderPanel } from './ProviderPanel';
+import { RosterSidebar } from './RosterSidebar';
+import { TopBar } from './TopBar';
+
+type Dialog = null | 'settings' | 'backup' | 'restore';
+
 export function Workspace() {
-  return <div data-testid="workspace" className="workspace" />;
+  const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
+  const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
+  const [locationId, setLocationId] = useState('');
+  const [providerId, setProviderId] = useState('');
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
+  }, [locations, locationId]);
+  useEffect(() => {
+    if (!providers.some((p) => p.provider_id === providerId) && providers[0]) setProviderId(providers[0].provider_id);
+  }, [providers, providerId]);
+
+  const provider = providers.find((p) => p.provider_id === providerId);
+  const importFiles = async (files: File[]) => {
+    const pdfs = files.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+    if (pdfs.length) setPlan(await planImport(pdfs));
+  };
+  const addProvider = async () => {
+    const id = newId();
+    await upsert('providers', blankProvider(id), 'ui');
+    setProviderId(id);
+  };
+
+  return (
+    <div
+      data-testid="workspace"
+      className={dragging ? 'workspace dragging' : 'workspace'}
+      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); void importFiles([...e.dataTransfer.files]); }}
+    >
+      <TopBar
+        locations={locations} locationId={locationId} onLocation={setLocationId}
+        onImport={(f) => void importFiles(f)} onSample={() => void loadSampleData()}
+        onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
+        onSettings={() => setDialog('settings')} onLock={lock}
+      />
+      <Tips />
+      <div className="panes">
+        <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()} />
+        <main className="center">
+          {provider ? <ProviderPanel provider={provider} locations={locations} /> : <p className="empty">Select or add a provider.</p>}
+        </main>
+        <aside className="right" aria-label="Payer enrollment matrix">
+          {provider && locationId ? <EnrollmentMatrix providerId={provider.provider_id} locationId={locationId} /> : null}
+        </aside>
+      </div>
+      {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
+      {(dialog === 'backup' || dialog === 'restore') && (
+        <BackupDialog mode={dialog === 'backup' ? 'export' : 'restore'} onClose={() => setDialog(null)} />
+      )}
+      {plan && (
+        <ImportReviewModal
+          plan={plan}
+          onCancel={() => setPlan(null)}
+          onApply={async (accepted) => { await applyImport(plan, accepted); setPlan(null); }}
+        />
+      )}
+    </div>
+  );
 }

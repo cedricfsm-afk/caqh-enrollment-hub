@@ -1,0 +1,55 @@
+import type { Location } from '../model/types';
+import { CopyButton } from '../ui/CopyButton';
+
+export const billingAddress = (l: Location): string =>
+  l.billing_address_same === 'Yes'
+    ? [l.service_address_1, l.service_address_2, `${l.service_city}, ${l.service_state} ${l.service_zip}`].filter(Boolean).join(', ')
+    : [l.billing_address_1, `${l.billing_city}, ${l.billing_state} ${l.billing_zip}`].filter(Boolean).join(', ');
+
+interface Props {
+  locations: Location[];
+  locationId: string;
+  onLocation: (id: string) => void;
+  onImport: (files: File[]) => void;
+  onSample: () => void;
+  onBackup: () => void;
+  onRestore: () => void;
+  onSettings: () => void;
+  onLock: () => void;
+}
+
+export function TopBar(p: Props) {
+  const loc = p.locations.find((l) => l.location_id === p.locationId);
+  return (
+    <header className="topbar" role="banner">
+      <label className="loc-select">
+        Group / clinic location
+        <select value={p.locationId} onChange={(e) => p.onLocation(e.target.value)}>
+          {!p.locations.length && <option value="">No locations yet</option>}
+          {p.locations.map((l) => (
+            <option key={l.location_id} value={l.location_id}>{l.service_location_name || l.group_name || 'Untitled location'}</option>
+          ))}
+        </select>
+      </label>
+      {loc && (
+        <div className="quick">
+          <span className="quick-item"><b>Group NPI</b><CopyButton label="Group NPI" value={loc.group_npi} /></span>
+          <span className="quick-item"><b>Tax ID/EIN</b><CopyButton label="Tax ID/EIN" value={loc.ein_tin} /></span>
+          <span className="quick-item"><b>Billing</b><CopyButton label="Billing Address" value={billingAddress(loc)} /></span>
+        </div>
+      )}
+      <div className="actions">
+        <label className="button">
+          Import CAQH PDFs
+          <input type="file" accept="application/pdf" multiple hidden
+            onChange={(e) => { p.onImport([...(e.target.files ?? [])]); e.target.value = ''; }} />
+        </label>
+        <button type="button" onClick={p.onSample}>Load Synthetic Sample Data</button>
+        <button type="button" onClick={p.onBackup}>Export Encrypted Backup</button>
+        <button type="button" onClick={p.onRestore}>Restore Backup</button>
+        <button type="button" onClick={p.onSettings}>Settings</button>
+        <button type="button" onClick={p.onLock}>Lock</button>
+      </div>
+    </header>
+  );
+}
