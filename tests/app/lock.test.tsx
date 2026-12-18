@@ -83,6 +83,19 @@ describe('auto-lock', () => {
   });
 });
 
+describe('auto-lock after sleep', () => {
+  it('locks on wake when the clock jumped past 15 minutes without timers firing', async () => {
+    await setupPasscode('long enough');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    render(<Idle />);
+    // Simulate a Mac sleeping for 20 minutes: wall clock moves, timers don't.
+    vi.setSystemTime(Date.now() + 20 * 60 * 1000);
+    expect(() => getDataKey()).not.toThrow();
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(() => getDataKey()).toThrow(LockedError);
+  });
+});
+
 describe('update toast', () => {
   it('appears when an update is ready and reloads only on click', async () => {
     const onReload = vi.fn();
