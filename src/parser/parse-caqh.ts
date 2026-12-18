@@ -25,7 +25,7 @@ function splitSections(lines: TextLine[]): Map<SectionKey, string[]> {
       .find(([, names]) => names.some((n) => norm(n) === norm(text)));
     if (hit) {
       current = hit[0];
-      out.set(current, []);
+      if (!out.has(current)) out.set(current, []); // headers repeat across page breaks
     } else if (current) out.get(current)!.push(text);
   }
   return out;

@@ -71,3 +71,19 @@ describe('parseCaqh', () => {
     }
   });
 });
+
+describe('parseCaqh section handling', () => {
+  it('keeps fields when a section header repeats across a page break', () => {
+    const L = (text: string, page = 1) => ({ page, y: 0, text });
+    const r = parseCaqh([
+      L('Personal Information'), L('Last Name: SAMPLE-Repeat'), L('First Name: Rae'),
+      L('Professional IDs'), L('NPI Number (Type 1): 1234567893'),
+      L('Professional IDs', 2), L('CAQH Provider ID: 90009999', 2),
+      L('Practice Locations', 2), L('Location 1', 2), L('Practice Name: SAMPLE One', 2),
+    ]);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.provider.individual_npi).toBe('1234567893');
+    expect(r.provider.caqh_id).toBe('90009999');
+    expect(r.provider.legal_last_name).toBe('SAMPLE-Repeat');
+  });
+});
