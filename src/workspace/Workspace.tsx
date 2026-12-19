@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Settings } from '../app/Settings';
 import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
+import { RosterExportDialog } from '../export/RosterExportDialog';
 import { db } from '../db/db';
 import { upsert } from '../db/repo';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
@@ -18,7 +19,7 @@ import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
 import { TopBar } from './TopBar';
 
-type Dialog = null | 'settings' | 'backup' | 'restore' | 'location';
+type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'roster';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -58,6 +59,7 @@ export function Workspace() {
       <TopBar
         locations={locations} locationId={locationId} onLocation={setLocationId}
         onImport={(f) => void importFiles(f)} onSample={() => void loadSampleData()}
+        onRosterExport={() => setDialog('roster')}
         onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
         onSettings={() => setDialog('settings')} onLock={lock}
         onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
@@ -74,6 +76,7 @@ export function Workspace() {
         </aside>
       </div>
       {dialog === 'location' && editing && <LocationEditor location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
+      {dialog === 'roster' && <RosterExportDialog onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (
         <BackupDialog mode={dialog === 'backup' ? 'export' : 'restore'} onClose={() => setDialog(null)} />

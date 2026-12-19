@@ -1,0 +1,128 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../../src/db/db';
+import { SEED_PAYERS, seedPayers } from '../../src/db/payers';
+import { lock, setupPasscode } from '../../src/crypto/keyring';
+import { GETTERS, PRESETS, PRESET_ORDER } from '../../src/export/presets';
+import { buildRoster, joinRows, loadSnapshot, logRosterExport, rosterCsv, rosterFileName, rosterTsv } from '../../src/export/roster';
+import { upsert } from '../../src/db/repo';
+import { loadSampleData } from '../../src/sample/sample-data';
+
+beforeEach(async () => {
+  lock();
+  await db.delete();
+  await db.open();
+  await seedPayers();
+  await setupPasscode('long enough');
+  await loadSampleData();
+});
+
+const col = (preset: keyof typeof PRESETS, name: string) => PRESETS[preset].columns.indexOf(name);
+
+describe('preset definitions', () => {
+  it('every column has a getter, and required columns exist in the preset', () => {
+    for (const id of PRESET_ORDER) {
+      const p = PRESETS[id];
+      for (const c of p.columns) expect(GETTERS[c], `${id}.${c}`).toBeTypeOf('function');
+      for (const c of [...p.required, ...Object.keys(p.requiredWhen ?? {})]) expect(p.columns, `${id}.${c}`).toContain(c);
+    }
+  });
+  it('columns match the build plan exactly, in order', () => {
+    const plan = readFileSync('docs/caqh_enrollment_hub_plan.md', 'utf8');
+    const line = (first: string) => plan.split('\n').find((l) => l.startsWith(`${first},Effective_Date`))!.trim().split(',');
+    expect(PRESETS.commercial.columns).toEqual(line('Update_Type'));
+    expect(PRESETS.tx_medicaid.columns).toEqual(line('Action_Type'));
+    expect(PRESETS.medicare.columns).toEqual(line('Enrollment_Action'));
+  });
+  it('14 payers still seeded; each non-none payer maps to a preset', () => {
+    expect(SEED_PAYERS).toHaveLength(14);
+    for (const p of SEED_PAYERS) expect(['commercial', 'tx_medicaid', 'medicare', 'none']).toContain(p.preset);
+  });
+});
+
+describe('roster join', () => {
+  it('one row per existing enrollment in the preset, Denied left out by default', async () => {
+    const s = await loadSnapshot();
+    expect(joinRows(s, 'commercial').map((r) => r.payer.payer_id)).toEqual(['aetna']);
+    expect(joinRows(s, 'commercial', ['Denied']).map((r) => r.payer.payer_id)).toEqual(['uhc']);
+    expect(joinRows(s, 'tx_medicaid').map((r) => r.payer.payer_id).sort()).toEqual(['superior', 'tmhp']);
+    expect(joinRows(s, 'medicare').map((r) => r.payer.payer_id)).toEqual(['medicare', 'wellmed']);
+  });
+
+  it('fills columns from provider, location, assignment and enrollment', async () => {
+    const t = buildRoster(await loadSnapshot(), 'commercial');
+    const row = t.rows[0].cells.map((c) => c.value);
+    const v = (n: string) => row[col('commercial', n)];
+    expect(v('Update_Type')).toBe('Add');
+    expect(v('Group_Legal_Name')).toBe('SAMPLE Lone Star Family Clinic PLLC');
+    expect(v('Individual_NPI_Type1')).toBe('1987654328');
+    expect(v('DOB')).toBe('04/12/1979');
+    expect(v('Degree_Suffix')).toBe('MD');
+    expect(v('Board_Certified_YN')).toBe('Y');
+    expect(v('Malpractice_Coverage_Limits')).toBe('$1,000,000/$3,000,000');
+    expect(v('Billing_Address_Same_YN')).toBe('Y');
+    expect(v('Billing_Address_1')).toBe('1200 Example Pkwy');
+    expect(v('Accepting_New_Patients_YN')).toBe('Y');
+    expect(v('Office_Hours')).toBe('Mon–Fri 8–5');
+    expect(v('Languages_Spoken')).toBe('English, Spanish');
+  });
+
+  it('never exports a full SSN; TX and Medicare show it masked', async () => {
+    const s = await loadSnapshot();
+    for (const id of PRESET_ORDER) {
+      const t = buildRoster(s, id, ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied']);
+      const out = rosterCsv(t) + rosterTsv(t);
+      for (const ssn of ['900112222', '900-11-2222', '900334444', '900556666']) expect(out).not.toContain(ssn);
+    }
+    const tx = buildRoster(s, 'tx_medicaid');
+    const tmhp = tx.rows.find((r) => r.key.endsWith('|tmhp'))!;
+    expect(tmhp.cells[col('tx_medicaid', 'Effective_Date')].value).toMatch(/^\d{2}\/\d{2}\/\d{4}$/); // falls back to actual
+    expect(tx.rows.map((r) => r.cells[col('tx_medicaid', 'SSN_Last4_Masked')].value)).toContain('***-**-2222');
+  });
+
+  it('flags blank required cells, including conditional ones', async () => {
+    const s = await loadSnapshot();
+    const t = buildRoster(s, 'commercial');
+    const eff = t.rows[0].cells[col('commercial', 'Effective_Date')];
+    expect(eff).toMatchObject({ value: '', required: true, missing: true });
+    expect(t.rows[0].cells[col('commercial', 'Termination_Reason')].required).toBe(false);
+    expect(t.missingCount).toBeGreaterThan(0);
+
+    const e = s.enrollments.find((x) => x.payer_id === 'aetna')!;
+    await upsert('enrollments', { ...e, enrollment_action: 'Termination', effective_date_requested: '2027-01-31' }, 'ui');
+    const t2 = buildRoster(await loadSnapshot(), 'commercial');
+    expect(t2.rows[0].cells[col('commercial', 'Update_Type')].value).toBe('Term');
+    expect(t2.rows[0].cells[col('commercial', 'Effective_Date')]).toMatchObject({ value: '01/31/2027', missing: false });
+    expect(t2.rows[0].cells[col('commercial', 'Termination_Reason')]).toMatchObject({ required: true, missing: true });
+  });
+
+  it('medicare preset derives PECOS status and needs PTAN only after initial', async () => {
+    const t = buildRoster(await loadSnapshot(), 'medicare');
+    const [medicare, wellmed] = t.rows;
+    expect(medicare.cells[col('medicare', 'PECOS_Enrollment_Status')].value).toBe('Not Enrolled');
+    expect(medicare.cells[col('medicare', 'Medicare_PTAN')].required).toBe(false);
+    expect(wellmed.cells[col('medicare', 'Medicare_PTAN')]).toMatchObject({ required: true, missing: true });
+  });
+
+  it('skips enrollments whose provider or location is gone; blank assignment if none', async () => {
+    const s = await loadSnapshot();
+    s.providers = s.providers.filter((p) => p.provider_id !== 'sample-prov-2');
+    expect(joinRows(s, 'medicare').map((r) => r.payer.payer_id)).toEqual(['wellmed']);
+    s.assignments = [];
+    const t = buildRoster(s, 'medicare');
+    expect(t.rows[0].cells[col('medicare', 'Accepting_New_Medicare_Patients_YN')]).toMatchObject({ value: '', missing: true });
+  });
+
+  it('logs exports with counts only', async () => {
+    const t = buildRoster(await loadSnapshot(), 'tx_medicaid');
+    await logRosterExport(t, 'CSV');
+    const log = (await db.audit_log.toArray()).filter((l) => l.action_type === 'BULK_ROSTER_EXPORT');
+    expect(log).toHaveLength(1);
+    expect(log[0].entity_label).toContain('2 rows (CSV)');
+    expect(JSON.stringify(log[0])).not.toContain('SAMPLE-Rivera');
+  });
+
+  it('names files by preset and date', () => {
+    expect(rosterFileName('tx_medicaid', new Date(2026, 11, 19))).toBe('roster-tx-medicaid-2026-12-19.csv');
+  });
+});

@@ -4,6 +4,7 @@ A local-only, offline-capable web app for managing multi-provider CAQH credentia
 
 - Supported browser: **Chrome on macOS**. Install it from Chrome's address bar ("Install app") after the first visit.
 - Spec: `docs/caqh_enrollment_hub_plan.md`. Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
+- **Roster Export** (Phase 2): three fixed presets (Commercial, TX Medicaid & MCO, Medicare & WellMed), one row per provider × location × payer enrollment. Export CSV or Copy for Sheets (TSV). Yellow cells = required but blank. Column getters, required columns and action codes live in `src/export/presets.ts`.
 
 ## Develop
 
