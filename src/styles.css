@@ -69,3 +69,18 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .row-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .import-item { border-top: 1px solid var(--line); padding-top: 8px; }
 .toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 8px; display: flex; gap: 12px; align-items: center; }
+
+/* Roster export (Phase 2) */
+.modal.xwide { width: min(1320px, 96vw); top: 4vh; max-height: 92vh; }
+.export-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.status-filter { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 0; }
+.modal .status-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
+.roster-preview { overflow: auto; max-height: 52vh; border: 1px solid var(--line); border-radius: 8px; }
+.roster-preview table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.roster-preview th, .roster-preview td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 3px 6px; text-align: left; }
+.roster-preview thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.roster-preview thead th.req::after { content: ' *'; color: var(--bad); }
+.roster-preview tbody th { position: sticky; left: 0; background: var(--panel); font-weight: 600; }
+.roster-preview td.blank-required { background: #fff3a3; min-width: 48px; }
+.missing-note { background: #fff3a3; padding: 0 4px; border-radius: 4px; }
+.modal textarea { font: 12px ui-monospace, monospace; }
