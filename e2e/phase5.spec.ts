@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import JSZip from 'jszip';
+import { PDFDocument } from 'pdf-lib';
+
+const ORIGIN = 'http://localhost:4173';
+
+test('phase 5 smoke: sample form → map → save → batch zip + flattened single, all local', async ({ browser }) => {
+  const offenders: string[] = [];
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage();
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
+  });
+  await page.goto('/');
+  await page.getByLabel('New passcode').fill('phase five pass');
+  await page.getByLabel('Confirm passcode').fill('phase five pass');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
+  await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'PDF Forms' }).click();
+  const scr = page.getByRole('region', { name: 'PDF form filler' });
+  const [sample] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Download Sample Test PDF' }).click()]);
+  expect(sample.suggestedFilename()).toBe('SAMPLE_Test_Enrollment_Form.pdf');
+  await scr.locator('input[type=file]').setInputFiles(await sample.path());
+  await expect(scr.getByRole('status')).toContainText('Found 23 fillable fields');
+
+  await scr.getByRole('button', { name: 'Auto-Suggest Matches' }).click();
+  await expect(scr.getByLabel('Source for Individual NPI')).toHaveValue('provider.individual_npi');
+  await scr.getByLabel('Source for SSN').selectOption('provider.ssn_full');
+  await scr.getByLabel('Template name').fill('Test Form');
+  await scr.getByRole('button', { name: 'Save Template' }).click();
+  await expect(scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true })).toBeVisible();
+
+  await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
+  await scr.getByLabel('Select all').check();
+  const [zipDl] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Generate 3 PDFs (.zip)' }).click()]);
+  expect(zipDl.suggestedFilename()).toMatch(/^Batch_3_Test-Form_\d{4}-\d{2}-\d{2}\.zip$/);
+  const zip = await JSZip.loadAsync(readFileSync(await zipDl.path()));
+  const names = Object.keys(zip.files).sort();
+  expect(names).toHaveLength(3);
+  expect(names[0]).toMatch(/^SAMPLE-Nguyen_Grace_Test-Form_\d{4}-\d{2}-\d{2}\.pdf$/);
+  const rivera = names.find((n) => n.startsWith('SAMPLE-Rivera'))!;
+  const form = (await PDFDocument.load(await zip.file(rivera)!.async('uint8array'))).getForm();
+  expect(form.getTextField('SSN').getText()).toBe('900-11-2222');
+  expect(form.getTextField('Provider Last Name').getText()).toBe('SAMPLE-Rivera');
+
+  // Reopen the saved template after a reload: bytes + mapping persist in IndexedDB.
+  await page.reload();
+  await page.getByLabel('Passcode').fill('phase five pass');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await page.getByRole('button', { name: 'PDF Forms' }).click();
+  await scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true }).click();
+  await expect(scr.getByLabel('Source for SSN')).toHaveValue('provider.ssn_full');
+  await scr.getByRole('radio', { name: 'Flatten PDF' }).check();
+  await scr.getByRole('group', { name: 'Providers to generate' }).getByLabel(/SAMPLE-Okafor/).check();
+  const [one] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Generate PDF' }).click()]);
+  expect(one.suggestedFilename()).toMatch(/^SAMPLE-Okafor_Daniel_Test-Form_\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect((await PDFDocument.load(readFileSync(await one.path()))).getForm().getFields()).toHaveLength(0);
+
+  expect(offenders).toEqual([]);
+  await ctx.close();
+});

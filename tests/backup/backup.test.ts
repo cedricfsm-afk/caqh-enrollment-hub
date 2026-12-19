@@ -105,3 +105,17 @@ describe('restore robustness', () => {
     expect(await counts()).toEqual(before);
   });
 });
+describe('backup: PDF templates (Phase 5)', () => {
+  it('round-trips saved templates', async () => {
+    const { saveTemplate } = await import('../../src/pdfform/store');
+    const bytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
+    await saveTemplate({ name: 'Form A', file_name: 'a.pdf', pdf_bytes: bytes, mapping: { NPI: 'provider.individual_npi' } });
+    const blob = await exportBackup('backup phrase');
+    await fresh('second passcode');
+    expect((await restoreBackup(blob, 'backup phrase')).ok).toBe(true);
+    const [t] = await db.pdf_templates.toArray();
+    expect(t.name).toBe('Form A');
+    expect(new Uint8Array(t.pdf_bytes)).toEqual(bytes);
+    expect(t.mapping).toEqual({ NPI: 'provider.individual_npi' });
+  });
+});

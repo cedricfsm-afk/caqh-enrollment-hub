@@ -207,3 +207,15 @@ export interface MetaRow {
   key: string;
   value: unknown;
 }
+
+/** Phase 5: a reusable blank AcroForm plus its field → source mapping. */
+export interface PdfTemplate {
+  template_id: string;
+  name: string;
+  file_name: string;
+  pdf_bytes: Uint8Array;
+  /** PDF field name → source key (e.g. 'provider.individual_npi'); '' = leave blank. */
+  mapping: Record<string, string>;
+  created_at: string; // ISO
+  updated_at: string; // ISO
+}

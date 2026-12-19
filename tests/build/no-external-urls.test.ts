@@ -19,6 +19,10 @@ const ALLOW = [
   /^http:\/\/example\.com$/,
   /^https:\/\/foo\.bar$/,
   /^http:\/\/\$\{e\}$/,
+  // Phase 5: error-message doc links in pdf-lib, JSZip and the bundler's CJS require shim.
+  /^https:\/\/github\.com\/Hopding\/pdf-lib$/,
+  /^https:\/\/stuk\.github\.io\/jszip\/documentation\//,
+  /^https:\/\/rolldown\.rs\/in-depth\/bundling-cjs#require-external-modules$/,
 ];
 
 function newestMtime(dir: string): number {

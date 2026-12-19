@@ -10,7 +10,7 @@ beforeEach(async () => {
 describe('IndexedDB schema', () => {
   it('opens with all stores', () => {
     expect(db.tables.map((t) => t.name).sort()).toEqual(
-      ['assignments', 'audit_log', 'enrollments', 'locations', 'meta', 'payers', 'providers'],
+      ['assignments', 'audit_log', 'enrollments', 'locations', 'meta', 'payers', 'pdf_templates', 'providers'],
     );
   });
 
