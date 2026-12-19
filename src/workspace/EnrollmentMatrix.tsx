@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState } from 'react';
 import { db } from '../db/db';
 import { remove, upsert } from '../db/repo';
 import { blankEnrollment } from '../model/factories';
 import type { Enrollment, EnrollmentAction, EnrollmentStatus, Payer } from '../model/types';
+import { FindingsList, ReadinessPill } from '../readiness/ReadinessPill';
+import type { Readiness } from '../readiness/types';
 import { AddPayerDialog } from './AddPayerDialog';
 
 const STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
@@ -12,8 +14,8 @@ const ACTIONS: EnrollmentAction[] = ['Initial', 'Add Location', 'Update', 'Reass
 interface Props {
   providerId: string;
   locationId: string;
-  /** Slot for Phase 3 readiness pills. */
-  renderStatusExtra?: (payer: Payer, enrollment?: Enrollment) => ReactNode;
+  /** Readiness for an enrolled payer at this provider × location. */
+  readinessFor?: (payer: Payer) => Readiness | undefined;
 }
 
 function TextInput({ label, value, type = 'text', onSave }: { label: string; value: string; type?: string; onSave: (v: string) => void }) {
@@ -48,12 +50,13 @@ function Details({ payer, e }: { payer: Payer; e: Enrollment }) {
   );
 }
 
-export function EnrollmentMatrix({ providerId, locationId, renderStatusExtra }: Props) {
+export function EnrollmentMatrix({ providerId, locationId, readinessFor }: Props) {
   const payers = useLiveQuery(() => db.payers.orderBy('sort_order').toArray(), []);
   const enrollments = useLiveQuery(
     () => db.enrollments.where({ provider_id: providerId, location_id: locationId }).toArray(), [providerId, locationId]) ?? [];
   const assigned = useLiveQuery(async () => !!(await db.assignments.get([providerId, locationId])), [providerId, locationId]);
   const [open, setOpen] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{ payer: Payer; e: Enrollment } | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -74,14 +77,18 @@ export function EnrollmentMatrix({ providerId, locationId, renderStatusExtra }: 
         <tbody>
           {payers.map((p) => {
             const e = enrollments.find((x) => x.payer_id === p.payer_id);
+            const r = e ? readinessFor?.(p) : undefined;
             return (
               <Fragment key={p.payer_id}>
                 <tr>
                   <th scope="row">{p.name}{" "}<span className="sub">{p.category}</span></th>
                   <td><input type="checkbox" aria-label={`Enroll in ${p.name}`} checked={!!e} onChange={() => void toggle(p, e)} /></td>
-                  <td>{e && <span className={`status status-${e.status.replace(' ', '-').toLowerCase()}`}>{e.status}</span>}{renderStatusExtra?.(p, e)}</td>
+                  <td>{e && <span className={`status status-${e.status.replace(' ', '-').toLowerCase()}`}>{e.status}</span>}{' '}
+                    {r && <ReadinessPill status={r.status} count={r.findings.length} expanded={why === p.payer_id}
+                      onClick={() => setWhy(why === p.payer_id ? null : p.payer_id)} />}</td>
                   <td>{e && <button type="button" onClick={() => setOpen(open === p.payer_id ? null : p.payer_id)}>Details</button>}</td>
                 </tr>
+                {r && why === p.payer_id && <tr><td colSpan={4}><FindingsList readiness={r} title={`${p.name} readiness issues`} /></td></tr>}
                 {e && open === p.payer_id && <tr><td colSpan={4}><Details payer={p} e={e} /></td></tr>}
               </Fragment>
             );

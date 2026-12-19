@@ -106,11 +106,15 @@ export const rosterFileName = (preset: ExportPreset, now: Date): string => {
 };
 
 /** Audit entry for an export: counts only, never row values. */
-export async function logRosterExport(t: RosterTable, format: 'CSV' | 'TSV'): Promise<void> {
+export async function logRosterExport(t: RosterTable, format: 'CSV' | 'TSV', blockedRows = 0): Promise<void> {
+  const flag = blockedRows ? `, flagged: ${blockedRows} BLOCKED` : '';
   await logAction({
     action_type: 'BULK_ROSTER_EXPORT', entity_type: 'roster', entity_id: t.preset,
-    entity_label: `${PRESETS[t.preset].label}: ${t.rows.length} rows (${format})`, source: 'ui',
-    changes: [{ field: 'rows', before: null, after: t.rows.length }, { field: 'blank_required', before: null, after: t.missingCount }],
+    entity_label: `${PRESETS[t.preset].label}: ${t.rows.length} rows (${format}${flag})`, source: 'ui',
+    changes: [
+      { field: 'rows', before: null, after: t.rows.length }, { field: 'blank_required', before: null, after: t.missingCount },
+      ...(blockedRows ? [{ field: 'blocked_rows', before: null, after: blockedRows }] : []),
+    ],
     snapshot_before: null, reverted: false,
   });
 }

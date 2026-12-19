@@ -1,0 +1,31 @@
+import type { Finding, Readiness, ReadinessStatus } from './types';
+
+const SEV_LABEL: Record<Finding['severity'], string> = { BLOCKER: 'Blocker', WARN: 'Warning', MISSING_DOC: 'Missing doc' };
+
+/** Colored status pill. A button when `onClick` is given (opens the findings). */
+export function ReadinessPill({ status, count, onClick, expanded }: {
+  status: ReadinessStatus; count?: number; onClick?: () => void; expanded?: boolean;
+}) {
+  const cls = `pill pill-${status.toLowerCase()}`;
+  const text = count ? `${status} · ${count}` : status;
+  if (!onClick) return <span className={cls} data-testid="readiness-pill" title={`Readiness: ${status}`}>{text}</span>;
+  return (
+    <button type="button" className={cls} data-testid="readiness-pill" aria-expanded={expanded}
+      aria-label={`Readiness ${status}${count ? `, ${count} issues` : ''}. Show details`} onClick={onClick}>{text}</button>
+  );
+}
+
+export function FindingsList({ readiness, title }: { readiness: Readiness; title: string }) {
+  if (!readiness.findings.length) return <p className="findings-ok">No issues found. Ready to submit.</p>;
+  return (
+    <ul className="findings" aria-label={title}>
+      {readiness.findings.map((f) => (
+        <li key={f.rule} className={`finding sev-${f.severity.toLowerCase()}`}>
+          <span className="sev">{SEV_LABEL[f.severity]}</span>
+          <span className="msg">{f.message}</span>
+          <span className="fix">Fix: {f.fix}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
