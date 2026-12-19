@@ -1,0 +1,47 @@
+import { db } from '../db/db';
+import { upsert } from '../db/repo';
+import { todayIso } from '../model/dates';
+import type { DocItem } from '../model/types';
+import { sourceOf, type ExpirationItem, type RenewalStatus } from './items';
+
+/** Renewal status lives in `meta` (not on the three core tables): item id → status. */
+export const RENEWAL_KEY = 'renewal_status';
+
+export async function loadRenewals(): Promise<Record<string, RenewalStatus>> {
+  return ((await db.meta.get(RENEWAL_KEY))?.value as Record<string, RenewalStatus> | undefined) ?? {};
+}
+
+export async function setRenewal(id: string, status: RenewalStatus): Promise<void> {
+  await db.transaction('rw', db.meta, async () => {
+    const cur = ((await db.meta.get(RENEWAL_KEY))?.value as Record<string, RenewalStatus> | undefined) ?? {};
+    if (status === 'Not Started') delete cur[id];
+    else cur[id] = status;
+    await db.meta.put({ key: RENEWAL_KEY, value: cur });
+  });
+}
+
+const setDoc = (docs: DocItem[], type: string, date: string | null): DocItem[] => {
+  const d = docs.find((x) => x.doc_type === type) ?? { doc_type: type, file_present: true, expires_on: null, verified_at: null };
+  return [...docs.filter((x) => x.doc_type !== type), { ...d, expires_on: date, verified_at: todayIso() }];
+};
+
+/**
+ * Inline edit: writes the new date back to its source record through the audited repo,
+ * so readiness pills recompute live. A changed date marks the renewal "Updated".
+ */
+export async function updateStoredDate(item: ExpirationItem, date: string): Promise<void> {
+  const src = sourceOf(item);
+  if (src.kind === 'location_doc') {
+    const l = await db.locations.get(item.location_id!);
+    if (!l) return;
+    await upsert('locations', { ...l, documents: setDoc(l.documents, src.doc_type, date || null) }, 'ui');
+  } else {
+    const p = await db.providers.get(item.provider_id!);
+    if (!p) return;
+    const next = src.kind === 'provider_doc'
+      ? { ...p, documents: setDoc(p.documents, src.doc_type, date || null) }
+      : { ...p, [src.field]: date, field_confidence: { ...p.field_confidence, [src.field]: 'confirmed' as const } };
+    await upsert('providers', next, 'ui');
+  }
+  if (date && date !== item.stored_date) await setRenewal(item.id, 'Updated');
+}

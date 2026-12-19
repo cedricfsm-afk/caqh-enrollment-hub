@@ -3,7 +3,12 @@ import { fromB64, randomBytes, toB64 } from '../crypto/b64';
 import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
 import { isoDate } from '../model/dates';
-import type { Assignment, AuditEntry, Enrollment, Location, Payer, Provider } from '../model/types';
+import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, Provider } from '../model/types';
+import { DUP_IGNORED_KEY } from '../readiness/batch';
+import { RENEWAL_KEY } from '../expirations/store';
+
+/** App state kept in `meta` that belongs in a backup. The keyring rows never leave the device. */
+export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY];
 import { APP_VERSION } from '../version';
 
 export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate(d)}.enc.json`;
@@ -19,6 +24,8 @@ interface Payload {
   enrollments: Enrollment[];
   payers: Payer[];
   audit_log: AuditEntry[];
+  /** Added in Phase 4; older backups lack it. */
+  meta?: MetaRow[];
 }
 
 interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
@@ -38,6 +45,7 @@ export async function exportBackup(passphrase: string): Promise<Blob> {
     locations: await db.locations.toArray(), assignments: await db.assignments.toArray(),
     enrollments: await db.enrollments.toArray(), payers: await db.payers.toArray(),
     audit_log: await db.audit_log.toArray(),
+    meta: (await db.meta.bulkGet(BACKED_UP_META)).filter((r): r is MetaRow => !!r),
   };
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
@@ -84,9 +92,12 @@ export async function restoreBackup(file: Blob, passphrase: string): Promise<Res
     providers.push({ ...p, ssn_encrypted: ssn_plain ? await encryptSsn(ssn_plain) : null });
   }
 
+  const meta = (Array.isArray(payload.meta) ? payload.meta : []).filter((r) => BACKED_UP_META.includes(r?.key));
   const tables = [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.audit_log];
   try {
-    await db.transaction('rw', tables, async () => {
+    await db.transaction('rw', [...tables, db.meta], async () => {
+      await db.meta.bulkDelete(BACKED_UP_META);
+      await db.meta.bulkPut(meta);
       await Promise.all(tables.map((t) => t.clear()));
       await db.providers.bulkAdd(providers);
       await db.locations.bulkAdd(payload.locations);

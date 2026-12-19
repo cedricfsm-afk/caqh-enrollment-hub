@@ -4,6 +4,7 @@ import { seedPayers } from '../../src/db/payers';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { decryptSsn } from '../../src/crypto/ssn-crypto';
 import { loadSampleData } from '../../src/sample/sample-data';
+import { loadRenewals, setRenewal } from '../../src/expirations/store';
 import { backupFileName, exportBackup, restoreBackup } from '../../src/backup/backup';
 
 const SAMPLE_SSNS = ['900112222', '900334444', '900556666'];
@@ -53,6 +54,17 @@ describe('encrypted backup', () => {
     const ssns = await Promise.all((await db.providers.toArray()).map((p) => decryptSsn(p.ssn_encrypted!)));
     expect(ssns.sort()).toEqual(SAMPLE_SSNS);
     expect(await db.meta.get('keyring')).toBeTruthy();
+  });
+
+  it('carries renewal statuses but never the keyring', async () => {
+    await setRenewal('sample-prov-2|primary_license_exp', 'Requested');
+    const blob = await exportBackup('backup phrase');
+    await fresh('second passcode');
+    await setRenewal('stale|x', 'Received');
+    const keyring = await db.meta.toArray();
+    expect((await restoreBackup(blob, 'backup phrase')).ok).toBe(true);
+    expect(await loadRenewals()).toEqual({ 'sample-prov-2|primary_license_exp': 'Requested' });
+    for (const row of keyring.filter((r) => r.key !== 'renewal_status')) expect(await db.meta.get(row.key)).toEqual(row);
   });
 
   it('wrong passphrase leaves existing data untouched', async () => {
