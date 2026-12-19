@@ -1,0 +1,93 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '../../src/db/db';
+import { seedPayers } from '../../src/db/payers';
+import { upsert } from '../../src/db/repo';
+import { lock, setupPasscode } from '../../src/crypto/keyring';
+import { RosterExportDialog } from '../../src/export/RosterExportDialog';
+import { loadSampleData } from '../../src/sample/sample-data';
+import { Workspace } from '../../src/workspace/Workspace';
+
+beforeEach(async () => {
+  lock();
+  await db.delete();
+  await db.open();
+  await seedPayers();
+  await setupPasscode('long enough');
+  await loadSampleData();
+});
+
+describe('readiness pills', () => {
+  it('sidebar shows the worst status per provider', async () => {
+    render(<Workspace />);
+    const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
+    const pill = async (n: RegExp) => within(await within(roster).findByRole('button', { name: n })).findByTestId('readiness-pill');
+    expect(await pill(/SAMPLE-Rivera/)).toHaveTextContent('READY');
+    expect(await pill(/SAMPLE-Okafor/)).toHaveTextContent('BLOCKED');
+    expect(await pill(/SAMPLE-Nguyen/)).toHaveTextContent('WARN');
+  });
+
+  it('matrix pill opens findings with fixes', async () => {
+    const u = userEvent.setup();
+    render(<Workspace />);
+    const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
+    await u.click(await within(roster).findByRole('button', { name: /SAMPLE-Okafor/ }));
+    await u.selectOptions(screen.getByLabelText('Group / clinic location'), 'sample-loc-2');
+    const matrix = await screen.findByRole('complementary', { name: 'Payer enrollment matrix' });
+    const row = (await within(matrix).findByRole('rowheader', { name: /Superior/ })).closest('tr')!;
+    await u.click(await within(row).findByRole('button', { name: /Readiness BLOCKED/ }));
+    const list = await within(matrix).findByRole('list', { name: 'Superior readiness issues' });
+    expect(list).toHaveTextContent('DEA address does not match');
+    expect(list).toHaveTextContent('Fix:');
+  });
+
+  it('duplicate banner opens the merge window and merging removes the copy', async () => {
+    const u = userEvent.setup();
+    const rivera = (await db.providers.get('sample-prov-1'))!;
+    await upsert('providers', { ...rivera, provider_id: 'dup-1', caqh_id: '', legal_first_name: 'Alicia' }, 'ui');
+    render(<Workspace />);
+    await u.click(await screen.findByRole('button', { name: /1 possible duplicate/ }));
+    const dlg = await screen.findByRole('dialog', { name: 'Resolve duplicates' });
+    expect(dlg).toHaveTextContent('Same NPI 1987654328');
+    await u.click(within(dlg).getByRole('button', { name: /Merge into SAMPLE-Rivera/ }));
+    await waitFor(() => expect(within(dlg).getByText('No duplicates left.')).toBeInTheDocument());
+    expect(await db.providers.count()).toBe(3);
+  });
+});
+
+describe('pre-export gate', () => {
+  it('blocked rows ask Fix First vs Export Anyway (Flagged)', async () => {
+    const u = userEvent.setup();
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    const onClose = vi.fn();
+    render(<RosterExportDialog onClose={onClose} />);
+    await u.selectOptions(await screen.findByLabelText('Preset'), 'tx_medicaid');
+    await waitFor(() => expect(screen.getAllByTestId('readiness-pill').length).toBe(2));
+    await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
+    const gate = await screen.findByRole('alertdialog', { name: 'Pre-export gate' });
+    expect(gate).toHaveTextContent('1 row is BLOCKED');
+    expect(write).not.toHaveBeenCalled();
+    await u.click(within(gate).getByRole('button', { name: 'Export Anyway (Flagged)' }));
+    expect(write).toHaveBeenCalledOnce();
+    expect(await screen.findByRole('status')).toHaveTextContent('1 flagged BLOCKED');
+    const log = await db.audit_log.filter((e) => e.action_type === 'BULK_ROSTER_EXPORT').first();
+    expect(log?.changes).toContainEqual({ field: 'blocked_rows', before: null, after: 1 });
+
+    await u.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Fix First' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('no gate when nothing is blocked', async () => {
+    const u = userEvent.setup();
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    render(<RosterExportDialog onClose={() => {}} />);
+    await screen.findByTestId('readiness-pill');
+    await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
+    expect(write).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});

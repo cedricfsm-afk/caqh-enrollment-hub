@@ -25,7 +25,10 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   await expect(table.getByRole('row')).toHaveCount(3);
   await expect(table.locator('td.blank-required').first()).toHaveCSS('background-color', 'rgb(255, 243, 163)');
 
-  const [download] = await Promise.all([page.waitForEvent('download'), dlg.getByRole('button', { name: 'Export CSV' }).click()]);
+  // Phase 3: one TX Medicaid row is BLOCKED, so the pre-export gate asks first.
+  await dlg.getByRole('button', { name: 'Export CSV' }).click();
+  const anyway = dlg.getByRole('button', { name: 'Export Anyway (Flagged)' });
+  const [download] = await Promise.all([page.waitForEvent('download'), anyway.click()]);
   expect(download.suggestedFilename()).toMatch(/^roster-tx-medicaid-\d{4}-\d{2}-\d{2}\.csv$/);
   const csv = readFileSync(await download.path(), 'utf8');
   expect(csv.split('\r\n')[0]).toMatch(/^Action_Type,Effective_Date,Payer_MCO_Name,/);
@@ -33,6 +36,7 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   expect(csv).not.toMatch(/900-?11-?2222/);
 
   await dlg.getByRole('button', { name: 'Copy for Sheets (TSV)' }).click();
+  await anyway.click();
   await expect(dlg.getByRole('status')).toContainText('Copied 2 rows');
   const tsv = await page.evaluate(() => navigator.clipboard.readText());
   expect(tsv.split('\n')).toHaveLength(3);
