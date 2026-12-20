@@ -5,6 +5,7 @@ import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
 import { RosterExportDialog } from '../export/RosterExportDialog';
 import { db } from '../db/db';
+import { ExpirationsDashboard } from '../expirations/ExpirationsDashboard';
 import { upsert } from '../db/repo';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
 import { blankLocation, blankProvider } from '../model/factories';
@@ -34,6 +35,7 @@ export function Workspace() {
   const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
+  const [view, setView] = useState<'workspace' | 'expirations'>('workspace');
 
   useEffect(() => {
     if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
@@ -64,12 +66,14 @@ export function Workspace() {
         locations={locations} locationId={locationId} onLocation={setLocationId}
         onImport={(f) => void importFiles(f)} onSample={() => void loadSampleData()}
         onRosterExport={() => setDialog('roster')}
+        onExpirations={() => setView('expirations')}
         onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
         onSettings={() => setDialog('settings')} onLock={lock}
         onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
         onAddLocation={() => { const l = blankLocation(newId()); setEditing(l); setDialog('location'); }}
       />
       <Tips />
+      {view === 'expirations' ? <ExpirationsDashboard onBack={() => setView('workspace')} /> : (
       <div className="panes">
         <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
           readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
@@ -81,6 +85,7 @@ export function Workspace() {
             readinessFor={(payer) => readiness?.byEnrollment.get(enrollmentKey(provider.provider_id, locationId, payer.payer_id))} /> : null}
         </aside>
       </div>
+      )}
       {dialog === 'location' && editing && <LocationEditor location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
       {dialog === 'roster' && <RosterExportDialog onClose={() => setDialog(null)} />}
       {dialog === 'duplicates' && readiness && (
