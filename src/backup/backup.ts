@@ -1,4 +1,8 @@
 import { db } from '../db/db';
+import { keyOf } from '../db/repo';
+import { lock } from '../crypto/keyring';
+import { clearBackupStatus } from './status';
+import { APP_VERSION } from '../version';
 import { fromB64, randomBytes, toB64 } from '../crypto/b64';
 import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
@@ -9,14 +13,13 @@ import { RENEWAL_KEY } from '../expirations/store';
 
 /** App state kept in `meta` that belongs in a backup. The keyring rows never leave the device. */
 export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY];
-import { APP_VERSION } from '../version';
 
 export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate(d)}.enc.json`;
 
 type BackupProvider = Omit<Provider, 'ssn_encrypted'> & { ssn_plain: string };
 type BackupTemplate = Omit<PdfTemplate, 'pdf_bytes'> & { pdf_b64: string };
 
-interface Payload {
+export interface Payload {
   exported_at: string;
   app_version: string;
   providers: BackupProvider[];
@@ -32,10 +35,6 @@ interface Payload {
 }
 
 interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
-
-export type RestoreResult =
-  | { ok: true; counts: Record<string, number> }
-  | { ok: false; error: 'wrong_passphrase' | 'corrupt' | 'unsupported_version' };
 
 /** Full snapshot (everything but the local keyring), encrypted under a backup passphrase. */
 export async function exportBackup(passphrase: string): Promise<Blob> {
@@ -64,14 +63,49 @@ const isPayload = (p: unknown): p is Payload =>
   && ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log']
     .every((k) => Array.isArray((p as Record<string, unknown>)[k]));
 
-/** Replace All. Nothing changes unless decryption and validation both succeed. */
-export async function restoreBackup(file: Blob, passphrase: string): Promise<RestoreResult> {
-  let env: Envelope;
+export type RestoreMode = 'replace' | 'merge';
+export type BackupError = 'wrong_passphrase' | 'corrupt' | 'unsupported_version';
+export type BackupKind = 'encrypted' | 'plain' | 'corrupt';
+export const BACKUP_TABLES = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log', 'pdf_templates'] as const;
+export type BackupTable = (typeof BACKUP_TABLES)[number];
+export interface RestorePreview {
+  /** Rows in the file, per table. */
+  incoming: Record<BackupTable, number>;
+  /** Rows in the file whose id already exists here (Merge skips these). */
+  existing: Record<BackupTable, number>;
+  /** Rows in this browser now. */
+  current: Record<BackupTable, number>;
+  exported_at: string;
+  app_version: string;
+}
+
+export type RestoreResult =
+  | { ok: true; counts: Record<string, number> }
+  | { ok: false; error: BackupError };
+
+async function parseFile(file: Blob): Promise<unknown> {
   try {
-    env = JSON.parse(await file.text());
+    return JSON.parse(await file.text());
   } catch {
-    return { ok: false, error: 'corrupt' };
+    return undefined;
   }
+}
+
+/** Encrypted envelope, plain (unencrypted) payload JSON, or neither. Decides whether to ask for a passphrase. */
+export async function detectBackup(file: Blob): Promise<BackupKind> {
+  const j = await parseFile(file);
+  if (isPayload(j)) return 'plain';
+  if (j && typeof j === 'object' && (j as Envelope).encrypted === true && typeof (j as Envelope).ciphertext === 'string') return 'encrypted';
+  return 'corrupt';
+}
+
+export type ReadResult = { ok: true; payload: Payload; encrypted: boolean } | { ok: false; error: BackupError };
+
+/** Decrypts (when needed) and validates. Changes nothing. */
+export async function readBackup(file: Blob, passphrase = ''): Promise<ReadResult> {
+  const j = await parseFile(file);
+  if (isPayload(j)) return { ok: true, payload: j, encrypted: false };
+  const env = j as Envelope;
   if (!env || typeof env !== 'object' || typeof env.ciphertext !== 'string') return { ok: false, error: 'corrupt' };
   if (env.version !== 1) return { ok: false, error: 'unsupported_version' };
 
@@ -89,42 +123,103 @@ export async function restoreBackup(file: Blob, passphrase: string): Promise<Res
     return { ok: false, error: 'corrupt' };
   }
   if (!isPayload(payload)) return { ok: false, error: 'corrupt' };
+  return { ok: true, payload, encrypted: true };
+}
 
+const rowsOf = (p: Payload): Record<BackupTable, Array<Record<string, unknown>>> => ({
+  providers: p.providers, locations: p.locations, assignments: p.assignments, enrollments: p.enrollments,
+  payers: p.payers, audit_log: p.audit_log, pdf_templates: p.pdf_templates ?? [],
+} as unknown as Record<BackupTable, Array<Record<string, unknown>>>);
+
+function rowKey(t: BackupTable, r: Record<string, unknown>): string | string[] {
+  if (t === 'audit_log') return r.log_id as string;
+  if (t === 'pdf_templates') return r.template_id as string;
+  return keyOf(t, r) as string | string[];
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const tbl = (t: BackupTable) => db.table(t) as any;
+async function existingCount(t: BackupTable, rows: Array<Record<string, unknown>>): Promise<number> {
+  if (!rows.length) return 0;
+  const found = (await tbl(t).bulkGet(rows.map((r) => rowKey(t, r)))) as unknown[];
+  return found.filter(Boolean).length;
+}
+
+/** Counts for the Restore Preview modal. */
+export async function previewRestore(p: Payload): Promise<RestorePreview> {
+  const rows = rowsOf(p);
+  const incoming = {} as Record<BackupTable, number>;
+  const existing = {} as Record<BackupTable, number>;
+  const current = {} as Record<BackupTable, number>;
+  for (const t of BACKUP_TABLES) {
+    incoming[t] = rows[t].length;
+    existing[t] = await existingCount(t, rows[t]);
+    current[t] = await tbl(t).count();
+  }
+  return { incoming, existing, current, exported_at: p.exported_at ?? '', app_version: p.app_version ?? '' };
+}
+
+/**
+ * Replace All: wipes the backed-up tables and loads the file.
+ * Merge / Skip Existing IDs: adds only rows whose id is not here yet; nothing here is overwritten.
+ * Either way it is one transaction: nothing changes unless all of it succeeds.
+ */
+export async function applyRestore(payload: Payload, mode: RestoreMode): Promise<RestoreResult> {
   // Encrypt before the transaction: awaiting Web Crypto inside a Dexie transaction would commit it early.
   const providers: Provider[] = [];
   for (const { ssn_plain, ...p } of payload.providers) {
     providers.push({ ...p, ssn_encrypted: ssn_plain ? await encryptSsn(ssn_plain) : null });
   }
-
   const meta = (Array.isArray(payload.meta) ? payload.meta : []).filter((r) => BACKED_UP_META.includes(r?.key));
   const templates = Array.isArray(payload.pdf_templates)
     ? payload.pdf_templates.map(({ pdf_b64, ...t }) => ({ ...t, pdf_bytes: fromB64(pdf_b64) }))
     : null;
-  const tables = [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.audit_log];
+  const incoming: Record<BackupTable, Array<Record<string, unknown>>> = {
+    ...rowsOf(payload), providers, pdf_templates: templates ?? [],
+  } as unknown as Record<BackupTable, Array<Record<string, unknown>>>;
+  const counts: Record<string, number> = {};
   try {
-    await db.transaction('rw', [...tables, db.meta, db.pdf_templates], async () => {
-      if (templates) {
-        await db.pdf_templates.clear();
-        await db.pdf_templates.bulkAdd(templates);
+    await db.transaction('rw', [...BACKUP_TABLES.map(tbl), db.meta], async () => {
+      if (mode === 'replace') {
+        for (const t of BACKUP_TABLES) {
+          if (t === 'pdf_templates' && !templates) { counts[t] = 0; continue; } // older backup: leave saved templates alone
+          await tbl(t).clear();
+          await tbl(t).bulkAdd(incoming[t]);
+          counts[t] = incoming[t].length;
+        }
+        await db.meta.bulkDelete(BACKED_UP_META);
+        await db.meta.bulkPut(meta);
+      } else {
+        for (const t of BACKUP_TABLES) {
+          const rows = incoming[t];
+          const found = rows.length ? ((await tbl(t).bulkGet(rows.map((r) => rowKey(t, r)))) as unknown[]) : [];
+          const fresh = rows.filter((_, i) => !found[i]);
+          if (fresh.length) await tbl(t).bulkAdd(fresh);
+          counts[t] = fresh.length;
+        }
+        const have = new Set((await db.meta.bulkGet(BACKED_UP_META)).filter(Boolean).map((r) => r!.key));
+        await db.meta.bulkPut(meta.filter((r) => !have.has(r.key)));
       }
-      await db.meta.bulkDelete(BACKED_UP_META);
-      await db.meta.bulkPut(meta);
-      await Promise.all(tables.map((t) => t.clear()));
-      await db.providers.bulkAdd(providers);
-      await db.locations.bulkAdd(payload.locations);
-      await db.assignments.bulkAdd(payload.assignments);
-      await db.enrollments.bulkAdd(payload.enrollments);
-      await db.payers.bulkAdd(payload.payers);
-      await db.audit_log.bulkAdd(payload.audit_log);
     });
   } catch {
     return { ok: false, error: 'corrupt' }; // the transaction rolled back: nothing changed
   }
-  return {
-    ok: true,
-    counts: {
-      providers: providers.length, locations: payload.locations.length, assignments: payload.assignments.length,
-      enrollments: payload.enrollments.length, payers: payload.payers.length, audit_log: payload.audit_log.length,
-    },
-  };
+  return { ok: true, counts };
+}
+
+/** Replace All in one call (kept for callers and tests from earlier phases). */
+export async function restoreBackup(file: Blob, passphrase: string, mode: RestoreMode = 'replace'): Promise<RestoreResult> {
+  const r = await readBackup(file, passphrase);
+  return r.ok ? applyRestore(r.payload, mode) : r;
+}
+
+/**
+ * Clear All Data: deletes the whole IndexedDB database (every store, audit_log and PDF templates
+ * included, and the passcode keyring) plus the backup-reminder state. The caller reloads the page;
+ * the app then asks for a new passcode and re-seeds the 14 payers.
+ */
+export async function clearAllData(): Promise<void> {
+  lock();
+  clearBackupStatus();
+  await db.delete();
 }

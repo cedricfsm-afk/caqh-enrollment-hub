@@ -1,5 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { backupFileName, exportBackup, restoreBackup } from '../backup/backup';
+import {
+  BACKUP_TABLES, applyRestore, backupFileName, detectBackup, exportBackup, previewRestore, readBackup,
+  type BackupKind, type Payload, type RestoreMode, type RestorePreview,
+} from '../backup/backup';
+import { markBackedUp } from '../backup/status';
 
 const RESTORE_ERRORS = {
   wrong_passphrase: 'That backup passphrase is not right.',
@@ -7,11 +11,30 @@ const RESTORE_ERRORS = {
   unsupported_version: 'This backup was made by a newer version of the hub.',
 };
 
+const TABLE_LABELS: Record<string, string> = {
+  providers: 'Providers', locations: 'Locations', assignments: 'Assignments', enrollments: 'Enrollments',
+  payers: 'Payers', audit_log: 'Audit log entries', pdf_templates: 'PDF templates',
+};
+
 export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; onClose: () => void }) {
   const [pass, setPass] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [kind, setKind] = useState<BackupKind | null>(null);
+  const [payload, setPayload] = useState<Payload | null>(null);
+  const [preview, setPreview] = useState<RestorePreview | null>(null);
   const [msg, setMsg] = useState('');
+  const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const pickFile = async (f: File | null) => {
+    setFile(f);
+    setPreview(null);
+    setPayload(null);
+    setMsg('');
+    const k = f ? await detectBackup(f) : null;
+    setKind(k);
+    if (k === 'corrupt') setMsg(RESTORE_ERRORS.corrupt);
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -25,12 +48,13 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
         a.download = backupFileName(new Date());
         a.click();
         URL.revokeObjectURL(a.href);
-        await (await import('../db/db')).db.meta.put({ key: 'last_backup_at', value: new Date().toISOString() });
+        markBackedUp();
         onClose();
       } else if (file) {
-        const r = await restoreBackup(file, pass);
-        if (r.ok) onClose();
-        else setMsg(RESTORE_ERRORS[r.error]);
+        const r = await readBackup(file, pass);
+        if (!r.ok) return setMsg(RESTORE_ERRORS[r.error]);
+        setPayload(r.payload);
+        setPreview(await previewRestore(r.payload));
       }
     } catch (err) {
       setMsg(`${mode === 'export' ? 'Backup' : 'Restore'} failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -39,21 +63,75 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
     }
   }
 
+  async function restore(m: RestoreMode) {
+    if (!payload) return;
+    setBusy(true);
+    const r = await applyRestore(payload, m);
+    setBusy(false);
+    if (!r.ok) return setMsg(RESTORE_ERRORS[r.error]);
+    const added = Object.values(r.counts).reduce((a, b) => a + b, 0);
+    setDone(m === 'replace' ? 'Restored. All data was replaced with the backup.' : `Merged. Added ${added} new rows; existing IDs were skipped.`);
+  }
+
+  if (done) {
+    return (
+      <div className="modal" role="dialog" aria-label="Restore backup">
+        <h2>Restore Backup</h2>
+        <p role="status">{done}</p>
+        <button type="button" onClick={onClose}>Close</button>
+      </div>
+    );
+  }
+
+  if (preview) {
+    return (
+      <div className="modal wide" role="dialog" aria-label="Restore preview">
+        <h2>Restore Preview</h2>
+        <p className="hint">
+          {kind === 'encrypted' ? 'Encrypted backup' : 'Plain (unencrypted) JSON backup'}
+          {preview.exported_at && `, made ${new Date(preview.exported_at).toLocaleString()}`}
+          {preview.app_version && ` by version ${preview.app_version}`}.
+        </p>
+        <table className="restore-preview">
+          <thead><tr><th>Data</th><th>In backup</th><th>Here now</th><th>Same ID in both</th><th>Merge adds</th></tr></thead>
+          <tbody>
+            {BACKUP_TABLES.map((t) => (
+              <tr key={t}>
+                <td>{TABLE_LABELS[t]}</td><td>{preview.incoming[t]}</td><td>{preview.current[t]}</td>
+                <td>{preview.existing[t]}</td><td>{preview.incoming[t] - preview.existing[t]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p><b>Replace All</b> wipes the data here and loads the backup. <b>Merge / Skip Existing IDs</b> keeps everything here and adds only records whose ID is new.</p>
+        {msg && <p role="alert" className="error">{msg}</p>}
+        <div className="row-actions">
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="button" disabled={busy} onClick={() => void restore('merge')}>Merge / Skip Existing IDs</button>
+          <button type="button" className="danger" disabled={busy} onClick={() => void restore('replace')}>Replace All</button>
+        </div>
+      </div>
+    );
+  }
+
+  const needPass = mode === 'export' || kind === 'encrypted';
   return (
     <form className="modal" role="dialog" aria-label={mode === 'export' ? 'Export backup' : 'Restore backup'} onSubmit={submit}>
-      <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Restore Backup'}</h2>
+      <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Import Backup'}</h2>
       {mode === 'export'
         ? <p>Choose a backup passphrase. You will need it to restore. It can differ from your app passcode.</p>
-        : <p className="warning">Restoring replaces all data in this browser with the backup.</p>}
+        : <p>Pick a backup file. You will see what is in it before anything changes.</p>}
       {mode === 'restore' && (
-        <label>Backup file<input type="file" accept=".json,application/json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <label>Backup file<input type="file" accept=".json,application/json" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} /></label>
       )}
-      <label>Backup passphrase<input type="password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+      {mode === 'restore' && kind === 'encrypted' && <p className="hint">Encrypted backup: enter its passphrase.</p>}
+      {mode === 'restore' && kind === 'plain' && <p className="warning">Plain JSON backup (not encrypted). No passphrase needed.</p>}
+      {needPass && <label>Backup passphrase<input type="password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>}
       {msg && <p role="alert" className="error">{msg}</p>}
       <div className="row-actions">
         <button type="button" onClick={onClose}>Cancel</button>
-        <button type="submit" disabled={busy || pass.length < 8 || (mode === 'restore' && !file)}>
-          {mode === 'export' ? 'Export' : 'Replace All and Restore'}
+        <button type="submit" disabled={busy || (needPass && pass.length < 8) || (mode === 'restore' && (!file || kind === 'corrupt' || !kind))}>
+          {mode === 'export' ? 'Export' : 'Preview'}
         </button>
       </div>
       {mode === 'export' && pass.length > 0 && pass.length < 8 && <p className="hint">Use at least 8 characters.</p>}

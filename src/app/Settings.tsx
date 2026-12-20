@@ -1,9 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
+import { clearAllData } from '../backup/backup';
 import { db } from '../db/db';
 import { APP_VERSION } from '../version';
 import { requestPersistence } from './storage';
 
 export function Settings({ onClose }: { onClose: () => void }) {
+  const [confirm, setConfirm] = useState('');
+  const [clearing, setClearing] = useState(false);
+  const wipe = async () => {
+    setClearing(true);
+    await clearAllData();
+    window.location.reload();
+  };
   const persisted = useLiveQuery(async () => (await db.meta.get('persisted'))?.value as boolean | undefined, []);
   return (
     <div className="modal" role="dialog" aria-label="Settings">
@@ -16,6 +25,15 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={() => void requestPersistence()}>Ask again</button>
         </p>
       )}
+      <fieldset className="clear-all">
+        <legend>Clear All Data</legend>
+        <p className="warning">
+          Deletes everything in this browser: providers, locations, assignments, enrollments, audit log, PDF templates
+          and your passcode. The 14 payers come back on restart. Export a backup first.
+        </p>
+        <label>Type DELETE to confirm<input value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+        <button type="button" className="danger" disabled={confirm !== 'DELETE' || clearing} onClick={() => void wipe()}>Clear All Data</button>
+      </fieldset>
       <button type="button" onClick={onClose}>Close</button>
     </div>
   );

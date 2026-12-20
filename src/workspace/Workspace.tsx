@@ -15,6 +15,8 @@ import { newId } from '../model/id';
 import { enrollmentKey, loadReadinessIndex } from '../readiness/batch';
 import { DuplicatesDialog } from '../readiness/DuplicatesDialog';
 import { loadSampleData } from '../sample/sample-data';
+import { AuditLogView } from '../audit/AuditLogView';
+import { BackupBanner } from './BackupBanner';
 import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
 import { ImportReviewModal } from './ImportReviewModal';
@@ -36,7 +38,7 @@ export function Workspace() {
   const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
-  const [view, setView] = useState<'workspace' | 'expirations' | 'pdf'>('workspace');
+  const [view, setView] = useState<'workspace' | 'expirations' | 'pdf' | 'audit'>('workspace');
 
   useEffect(() => {
     if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
@@ -69,14 +71,17 @@ export function Workspace() {
         onRosterExport={() => setDialog('roster')}
         onExpirations={() => setView('expirations')}
         onPdfForms={() => setView('pdf')}
+        onAuditLog={() => setView('audit')}
         onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
         onSettings={() => setDialog('settings')} onLock={lock}
         onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
         onAddLocation={() => { const l = blankLocation(newId()); setEditing(l); setDialog('location'); }}
       />
+      <BackupBanner onExport={() => setDialog('backup')} />
       <Tips />
       {view === 'expirations' ? <ExpirationsDashboard onBack={() => setView('workspace')} />
-        : view === 'pdf' ? <PdfFormFiller onBack={() => setView('workspace')} /> : (
+        : view === 'pdf' ? <PdfFormFiller onBack={() => setView('workspace')} />
+        : view === 'audit' ? <AuditLogView onBack={() => setView('workspace')} /> : (
       <div className="panes">
         <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
           readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />

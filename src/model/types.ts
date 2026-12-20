@@ -182,7 +182,9 @@ export interface Payer {
 }
 
 export type AuditAction =
-  | 'CREATE' | 'UPDATE' | 'DELETE' | 'PDF_IMPORT_OVERWRITE' | 'MERGE' | 'BULK_ROSTER_EXPORT' | 'REVERT';
+  | 'CREATE' | 'UPDATE' | 'DELETE' | 'PDF_IMPORT_OVERWRITE' | 'MERGE' | 'BULK_ROSTER_EXPORT' | 'REVERT'
+  /** Phase 6: filled-PDF batch from the Phase 5 form filler (counts and names only). */
+  | 'PDF_FORM_GENERATE';
 
 export interface AuditChange {
   field: string;

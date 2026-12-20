@@ -1,16 +1,18 @@
 import { db } from './db';
 import { newId } from '../model/id';
 import { maskSsn } from '../model/ssn';
+import { countEdit } from '../backup/status';
 import type {
   Assignment, AuditAction, AuditChange, AuditEntry, Enrollment, Location, Payer, Provider,
 } from '../model/types';
 
 export type EntityTable = 'providers' | 'locations' | 'assignments' | 'enrollments' | 'payers';
-export type Source = 'ui' | 'import' | 'sample' | 'restore';
+export type Source = 'ui' | 'import' | 'sample' | 'restore' | 'revert';
+export const ENTITY_TABLES: EntityTable[] = ['providers', 'locations', 'assignments', 'enrollments', 'payers'];
 type EntityOf<T extends EntityTable> = {
   providers: Provider; locations: Location; assignments: Assignment; enrollments: Enrollment; payers: Payer;
 }[T];
-type Key = string | [string, string] | [string, string, string];
+export type Key = string | [string, string] | [string, string, string];
 
 export function keyOf(table: EntityTable, e: Record<string, unknown>): Key {
   switch (table) {
@@ -22,7 +24,7 @@ export function keyOf(table: EntityTable, e: Record<string, unknown>): Key {
   }
 }
 
-const idString = (k: Key) => (Array.isArray(k) ? k.join('|') : k);
+export const idString = (k: Key) => (Array.isArray(k) ? k.join('|') : k);
 
 function labelOf(table: EntityTable, e: Record<string, unknown>): string {
   if (table === 'providers') return [e.legal_last_name, e.legal_first_name].filter(Boolean).join(', ');
@@ -59,6 +61,13 @@ function diff(before: Record<string, unknown>, after: Record<string, unknown>): 
   return changes;
 }
 
+/** Inverse of idString: compound keys are stored joined with "|". */
+export function parseKey(t: EntityTable, id: string): Key {
+  if (t === 'assignments') return id.split('|') as [string, string];
+  if (t === 'enrollments') return id.split('|') as [string, string, string];
+  return id;
+}
+
 function table(t: EntityTable) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return db.table(t) as any;
@@ -84,6 +93,7 @@ async function write(
     entity_id: idString(id), entity_label: label, source, changes, snapshot_before: scrub(before ?? undefined),
     reverted: false,
   });
+  countEdit();
 }
 
 export async function upsert<T extends EntityTable>(
@@ -105,11 +115,11 @@ export async function upsert<T extends EntityTable>(
   });
 }
 
-export async function remove(t: EntityTable, id: Key, source: Source): Promise<void> {
+export async function remove(t: EntityTable, id: Key, source: Source, action: AuditAction = 'DELETE'): Promise<void> {
   await db.transaction('rw', db.table(t), db.audit_log, async () => {
     const before = (await table(t).get(id)) as Record<string, unknown> | undefined;
     if (!before) return;
     await table(t).delete(id);
-    await write('DELETE', t, id, labelOf(t, before), source, [], before);
+    await write(action, t, id, labelOf(t, before), source, [], before);
   });
 }

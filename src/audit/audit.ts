@@ -1,0 +1,115 @@
+import { db } from '../db/db';
+import { ENTITY_TABLES, logAction, parseKey, remove, upsert, type EntityTable } from '../db/repo';
+import { toCsv } from '../export/format';
+import { maskSsn } from '../model/ssn';
+import type { AuditAction, AuditEntry } from '../model/types';
+import { loadReadinessIndex } from '../readiness/batch';
+import type { ReadinessStatus } from '../readiness/types';
+
+export const AUDIT_WARN_AT = 1000;
+export const PRUNE_DAYS = 90;
+const DAY_MS = 86_400_000;
+
+const REVERTIBLE: ReadonlySet<AuditAction> = new Set(['CREATE', 'UPDATE', 'DELETE', 'PDF_IMPORT_OVERWRITE', 'MERGE']);
+const isEntityTable = (t: string): t is EntityTable => (ENTITY_TABLES as string[]).includes(t);
+
+/** Why an entry can't be reverted, or null when it can. */
+export function revertBlocker(e: AuditEntry): string | null {
+  if (e.reverted) return 'Already reverted.';
+  if (!REVERTIBLE.has(e.action_type) || !isEntityTable(e.entity_type)) return 'This kind of entry has nothing to restore.';
+  if (e.action_type !== 'CREATE' && !e.snapshot_before) return 'No snapshot was saved for this entry.';
+  return null;
+}
+
+/** Later, still-live entries for the same record. Reverting restores the old snapshot over them too. */
+export const laterChanges = (e: AuditEntry, all: AuditEntry[]): number =>
+  all.filter((x) => x.entity_type === e.entity_type && x.entity_id === e.entity_id && x.timestamp > e.timestamp && !x.reverted).length;
+
+export type RevertResult =
+  | { ok: true; changed: boolean; ssnKept: boolean; readiness: ReadinessStatus | null }
+  | { ok: false; error: string };
+
+/**
+ * One-click revert: restores `snapshot_before` (or deletes a CREATEd record), logs REVERT,
+ * marks the entry reverted, then re-runs the readiness engine for the affected provider.
+ * Audit snapshots never hold the SSN, so a provider keeps the SSN it has now.
+ */
+export async function revertEntry(logId: string): Promise<RevertResult> {
+  const entry = await db.audit_log.get(logId);
+  if (!entry) return { ok: false, error: 'Entry not found.' };
+  const blocked = revertBlocker(entry);
+  if (blocked) return { ok: false, error: blocked };
+  const t = entry.entity_type as EntityTable;
+  const key = parseKey(t, entry.entity_id);
+  let changed = false;
+  let ssnKept = false;
+  await db.transaction('rw', [db.table(t), db.audit_log], async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const current = (await (db.table(t) as any).get(key)) as Record<string, unknown> | undefined;
+    const before = await db.audit_log.count();
+    if (entry.action_type === 'CREATE') {
+      if (current) await remove(t, key, 'revert', 'REVERT');
+    } else {
+      const snap = { ...(entry.snapshot_before as Record<string, unknown>) };
+      if (t === 'providers') {
+        snap.ssn_encrypted = current?.ssn_encrypted ?? null;
+        snap.ssn_last4 = current?.ssn_last4 ?? '';
+        ssnKept = !!current && current.ssn_last4 !== (entry.snapshot_before as Record<string, unknown>).ssn_last4;
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await upsert(t, snap as any, 'revert', 'REVERT');
+    }
+    changed = (await db.audit_log.count()) > before;
+    await db.audit_log.update(logId, { reverted: true });
+  });
+  const pid = t === 'providers' ? entry.entity_id : t === 'assignments' || t === 'enrollments' ? entry.entity_id.split('|')[0] : null;
+  const readiness = pid ? (await loadReadinessIndex()).byProvider.get(pid) ?? null : null;
+  return { ok: true, changed, ssnKept, readiness };
+}
+
+/** Deletes entries older than `days`. Returns how many went. */
+export async function pruneOlderThan(days = PRUNE_DAYS, now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - days * DAY_MS).toISOString();
+  return db.audit_log.where('timestamp').below(cutoff).delete();
+}
+
+const SSN_DIGITS = /\b(\d{3})-?(\d{2})-?(\d{4})\b/g;
+/** Text for one diff cell. SSN fields and anything shaped like a full SSN come out masked. */
+export function showValue(field: string, v: unknown): string {
+  if (v === null || v === undefined || v === '') return '';
+  const s = typeof v === 'string' ? v : JSON.stringify(v);
+  if (/ssn/i.test(field) && !s.startsWith('***')) return maskSsn(s.replace(/\D/g, '').slice(-4));
+  return s.replace(SSN_DIGITS, (_m, _a, _b, last4: string) => maskSsn(last4));
+}
+
+export const AUDIT_CSV_HEADERS = ['timestamp', 'action_type', 'entity_type', 'entity_id', 'entity_label', 'source', 'field', 'before', 'after', 'reverted'];
+
+/** One row per changed field (one row for entries with no field changes). Snapshots are left out. */
+export function auditCsv(entries: AuditEntry[]): string {
+  const rows: string[][] = [];
+  for (const e of [...entries].sort((a, b) => a.timestamp.localeCompare(b.timestamp))) {
+    const base = [e.timestamp, e.action_type, e.entity_type, e.entity_id, e.entity_label, e.source];
+    const tail = e.reverted ? 'Yes' : 'No';
+    if (!e.changes.length) rows.push([...base, '', '', '', tail]);
+    for (const c of e.changes) rows.push([...base, c.field, showValue(c.field, c.before), showValue(c.field, c.after), tail]);
+  }
+  return toCsv(AUDIT_CSV_HEADERS, rows);
+}
+
+export const auditCsvFileName = (d: Date): string => {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `audit-log-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.csv`;
+};
+
+/** Phase 5 hand-off: a filled-PDF batch is logged with counts and names only, never field values. */
+export async function logPdfGeneration(templateName: string, providerLabels: string[], fullSsn: boolean): Promise<void> {
+  await logAction({
+    action_type: 'PDF_FORM_GENERATE', entity_type: 'pdf_form', entity_id: templateName,
+    entity_label: `${templateName}: ${providerLabels.length} PDF${providerLabels.length === 1 ? '' : 's'}`, source: 'ui',
+    changes: [
+      { field: 'providers', before: null, after: providerLabels.join('; ') },
+      { field: 'full_ssn_filled', before: null, after: fullSsn ? 'Yes' : 'No' },
+    ],
+    snapshot_before: null, reverted: false,
+  });
+}
