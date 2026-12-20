@@ -1,0 +1,200 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
+import { db } from '../db/db';
+import type { PdfTemplate } from '../model/types';
+import { generateFiles, packageFiles, usesFullSsn } from './batch';
+import { inspectPdf, type Mapping, type PdfFieldInfo } from './pdf';
+import { SAMPLE_FORM_FILE, makeSampleForm } from './sample-form';
+import { SOURCES, SSN_FULL } from './sources';
+import { deleteTemplate, listTemplates, saveTemplate } from './store';
+import { suggestMapping } from './suggest';
+
+interface Draft {
+  template_id?: string;
+  name: string;
+  file_name: string;
+  bytes: Uint8Array;
+  fields: PdfFieldInfo[];
+  mapping: Mapping;
+}
+
+const GROUPS = ['Provider', 'Location', 'Assignment', 'Other'] as const;
+const REASON: Record<'flat' | 'encrypted' | 'not_pdf', string> = {
+  flat: 'This PDF has no fillable fields (it is flat). Get the fillable AcroForm version of this form, then upload that.',
+  encrypted: 'This PDF is password-protected. Remove the protection (or get an unlocked copy), then upload it again.',
+  not_pdf: 'This file could not be read as a PDF.',
+};
+
+function download(blob: Blob, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+const baseName = (f: string) => f.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+
+export function PdfFormFiller({ onBack }: { onBack: () => void }) {
+  const templates = useLiveQuery(listTemplates, []) ?? [];
+  const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
+  const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
+  const assignments = useLiveQuery(() => db.assignments.toArray(), []) ?? [];
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [locationId, setLocationId] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [editable, setEditable] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const say = (m: string) => { setMsg(m); setError(''); };
+  const fail = (m: string) => { setError(m); setMsg(''); };
+
+  const open = async (bytes: Uint8Array, file_name: string, saved?: PdfTemplate) => {
+    const r = await inspectPdf(bytes);
+    if (!r.ok) { fail(REASON[r.reason]); if (!saved) setDraft(null); return; }
+    setDraft({
+      template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, bytes, fields: r.fields,
+      mapping: saved?.mapping ?? Object.fromEntries(r.fields.map((f) => [f.name, ''])),
+    });
+    say(saved ? `Opened "${saved.name}".` : `Found ${r.fields.length} fillable fields. Map them, then save.`);
+  };
+
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    await open(new Uint8Array(await file.arrayBuffer()), file.name);
+  };
+
+  const setMap = (field: string, key: string) => setDraft((d) => (d ? { ...d, mapping: { ...d.mapping, [field]: key } } : d));
+  const mappedCount = draft ? Object.values(draft.mapping).filter(Boolean).length : 0;
+  const ssnMapped = draft ? usesFullSsn(draft) : false;
+  const atLocation = new Set(assignments.filter((a) => a.location_id === locationId).map((a) => a.provider_id));
+
+  const save = async () => {
+    if (!draft) return;
+    const id = await saveTemplate({ template_id: draft.template_id, name: draft.name, file_name: draft.file_name, pdf_bytes: draft.bytes, mapping: draft.mapping });
+    setDraft({ ...draft, template_id: id });
+    say(`Saved template "${draft.name.trim() || 'Untitled form'}".`);
+  };
+
+  const generate = async () => {
+    if (!draft || !picked.length) return;
+    setBusy(true);
+    try {
+      const t: PdfTemplate = {
+        template_id: draft.template_id ?? '', name: draft.name.trim() || 'Untitled form', file_name: draft.file_name,
+        pdf_bytes: draft.bytes, mapping: draft.mapping, created_at: '', updated_at: '',
+      };
+      const files = await generateFiles(t, { providerIds: picked, locationId, flatten: !editable });
+      const out = await packageFiles(files, t.name);
+      download(out.blob, out.name);
+      say(`Generated ${files.length} PDF${files.length === 1 ? '' : 's'}: ${out.name}`);
+    } catch (e) {
+      fail(`Could not generate: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="expirations pdf-filler" aria-label="PDF form filler">
+      <header className="exp-head">
+        <button type="button" onClick={onBack}>← Back to workspace</button>
+        <h2>PDF Form Filler</h2>
+        <div className="actions">
+          <button type="button" onClick={() => void makeSampleForm().then((b) => download(new Blob([b as BlobPart], { type: 'application/pdf' }), SAMPLE_FORM_FILE))}>
+            Download Sample Test PDF
+          </button>
+          <label className="button">
+            Upload blank fillable PDF
+            <input type="file" accept="application/pdf" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+        </div>
+      </header>
+      {error && <p role="alert" className="pdf-error">{error}</p>}
+      {msg && <p role="status" className="exp-msg">{msg}</p>}
+
+      <div className="pdf-templates" role="group" aria-label="Saved templates">
+        <b>Saved templates:</b>
+        {!templates.length && <span className="muted">None yet.</span>}
+        {templates.map((t) => (
+          <span key={t.template_id} className="pdf-template">
+            <button type="button" aria-pressed={draft?.template_id === t.template_id} onClick={() => void open(t.pdf_bytes, t.file_name, t)}>{t.name}</button>
+            <button type="button" aria-label={`Delete template ${t.name}`} onClick={() => {
+              if (!window.confirm(`Delete template "${t.name}"?`)) return;
+              void deleteTemplate(t.template_id).then(() => { if (draft?.template_id === t.template_id) setDraft(null); say(`Deleted "${t.name}".`); });
+            }}>✕</button>
+          </span>
+        ))}
+      </div>
+
+      {draft && (
+        <>
+          <div className="exp-filters">
+            <label>Template name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+            <button type="button" onClick={() => { setDraft({ ...draft, mapping: suggestMapping(draft.fields, draft.mapping) }); say('Suggested matches filled in for blank fields. Check each one.'); }}>
+              Auto-Suggest Matches
+            </button>
+            <button type="button" onClick={() => void save()}>Save Template</button>
+            <span className="muted">{mappedCount} of {draft.fields.length} fields mapped</span>
+          </div>
+          {ssnMapped && (
+            <p role="note" className="pdf-warn">A field is mapped to the FULL SSN. Generated PDFs will contain it unmasked. Handle and send them securely.</p>
+          )}
+          <table className="pdf-map" aria-label="Field mapper">
+            <thead><tr><th>PDF Field</th><th>Fill with</th></tr></thead>
+            <tbody>
+              {draft.fields.map((f) => (
+                <tr key={f.name}>
+                  <td><code>{f.name}</code> <span className="muted">{f.type}{f.options.length ? `: ${f.options.join(' / ')}` : ''}</span></td>
+                  <td>
+                    <select aria-label={`Source for ${f.name}`} value={draft.mapping[f.name] ?? ''} onChange={(e) => setMap(f.name, e.target.value)}>
+                      <option value="">(leave blank)</option>
+                      {GROUPS.map((g) => (
+                        <optgroup key={g} label={g}>
+                          {SOURCES.filter((s) => s.group === g).map((s) => (
+                            <option key={s.key} value={s.key}>{s.key === SSN_FULL ? '⚠ ' : ''}{s.label} ({s.key})</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <fieldset className="pdf-generate">
+            <legend>Generate</legend>
+            <label>Location (for location / assignment fields)
+              <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+                <option value="">(none)</option>
+                {locations.map((l) => <option key={l.location_id} value={l.location_id}>{l.service_location_name || l.group_name || 'Untitled location'}</option>)}
+              </select>
+            </label>
+            <div role="group" aria-label="Providers to generate">
+              <label className="inline"><input type="checkbox" checked={!!providers.length && picked.length === providers.length}
+                onChange={(e) => setPicked(e.target.checked ? providers.map((p) => p.provider_id) : [])} />Select all</label>
+              {providers.map((p) => (
+                <label key={p.provider_id} className="inline">
+                  <input type="checkbox" checked={picked.includes(p.provider_id)}
+                    onChange={(e) => setPicked((c) => (e.target.checked ? [...c, p.provider_id] : c.filter((x) => x !== p.provider_id)))} />
+                  {p.legal_last_name || '(no last name)'}, {p.legal_first_name}
+                  {locationId && !atLocation.has(p.provider_id) && <span className="muted"> (not at this location)</span>}
+                </label>
+              ))}
+            </div>
+            <div role="radiogroup" aria-label="Output">
+              <label className="inline"><input type="radio" name="pdf-out" checked={editable} onChange={() => setEditable(true)} />Keep Fields Editable</label>
+              <label className="inline"><input type="radio" name="pdf-out" checked={!editable} onChange={() => setEditable(false)} />Flatten PDF</label>
+            </div>
+            <button type="button" disabled={!picked.length || busy} onClick={() => void generate()}>
+              {busy ? 'Generating…' : picked.length > 1 ? `Generate ${picked.length} PDFs (.zip)` : 'Generate PDF'}
+            </button>
+          </fieldset>
+        </>
+      )}
+    </section>
+  );
+}

@@ -3,7 +3,7 @@ import { fromB64, randomBytes, toB64 } from '../crypto/b64';
 import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
 import { isoDate } from '../model/dates';
-import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, Provider } from '../model/types';
+import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider } from '../model/types';
 import { DUP_IGNORED_KEY } from '../readiness/batch';
 import { RENEWAL_KEY } from '../expirations/store';
 
@@ -14,6 +14,7 @@ import { APP_VERSION } from '../version';
 export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate(d)}.enc.json`;
 
 type BackupProvider = Omit<Provider, 'ssn_encrypted'> & { ssn_plain: string };
+type BackupTemplate = Omit<PdfTemplate, 'pdf_bytes'> & { pdf_b64: string };
 
 interface Payload {
   exported_at: string;
@@ -26,6 +27,8 @@ interface Payload {
   audit_log: AuditEntry[];
   /** Added in Phase 4; older backups lack it. */
   meta?: MetaRow[];
+  /** Added in Phase 5; older backups lack it (restore then leaves saved templates alone). */
+  pdf_templates?: BackupTemplate[];
 }
 
 interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
@@ -46,6 +49,7 @@ export async function exportBackup(passphrase: string): Promise<Blob> {
     enrollments: await db.enrollments.toArray(), payers: await db.payers.toArray(),
     audit_log: await db.audit_log.toArray(),
     meta: (await db.meta.bulkGet(BACKED_UP_META)).filter((r): r is MetaRow => !!r),
+    pdf_templates: (await db.pdf_templates.toArray()).map(({ pdf_bytes, ...t }) => ({ ...t, pdf_b64: toB64(pdf_bytes) })),
   };
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
@@ -93,9 +97,16 @@ export async function restoreBackup(file: Blob, passphrase: string): Promise<Res
   }
 
   const meta = (Array.isArray(payload.meta) ? payload.meta : []).filter((r) => BACKED_UP_META.includes(r?.key));
+  const templates = Array.isArray(payload.pdf_templates)
+    ? payload.pdf_templates.map(({ pdf_b64, ...t }) => ({ ...t, pdf_bytes: fromB64(pdf_b64) }))
+    : null;
   const tables = [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.audit_log];
   try {
-    await db.transaction('rw', [...tables, db.meta], async () => {
+    await db.transaction('rw', [...tables, db.meta, db.pdf_templates], async () => {
+      if (templates) {
+        await db.pdf_templates.clear();
+        await db.pdf_templates.bulkAdd(templates);
+      }
       await db.meta.bulkDelete(BACKED_UP_META);
       await db.meta.bulkPut(meta);
       await Promise.all(tables.map((t) => t.clear()));
