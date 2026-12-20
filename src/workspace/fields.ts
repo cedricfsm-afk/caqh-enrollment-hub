@@ -1,0 +1,78 @@
+import type { Location, Provider } from '../model/types';
+
+export type FieldKind = 'text' | 'date' | 'yesno' | 'list';
+export interface FieldDef<T> { field: keyof T & string; label: string; kind?: FieldKind }
+export interface CardDef<T> { title: string; fields: FieldDef<T>[] }
+
+const yn = <T,>(field: keyof T & string, label: string): FieldDef<T> => ({ field, label, kind: 'yesno' });
+const dt = <T,>(field: keyof T & string, label: string): FieldDef<T> => ({ field, label, kind: 'date' });
+
+export const PROVIDER_CARDS: CardDef<Provider>[] = [
+  { title: 'Identity', fields: [
+    { field: 'legal_last_name', label: 'Last name' }, { field: 'legal_first_name', label: 'First name' },
+    { field: 'middle_name', label: 'Middle name' }, { field: 'suffix', label: 'Suffix' },
+    { field: 'degree', label: 'Degree' }, { field: 'gender', label: 'Gender' }, dt('dob', 'Date of birth'),
+    { field: 'languages', label: 'Languages', kind: 'list' },
+  ] },
+  { title: 'IDs & CAQH', fields: [
+    { field: 'individual_npi', label: 'Individual NPI' }, { field: 'caqh_id', label: 'CAQH ID' },
+    { field: 'caqh_status', label: 'CAQH status' }, dt('caqh_last_attest_date', 'CAQH last attestation'),
+    { field: 'taxonomy_primary', label: 'Primary taxonomy' }, { field: 'taxonomy_secondary', label: 'Secondary taxonomy' },
+    { field: 'primary_specialty', label: 'Primary specialty' }, { field: 'secondary_specialty', label: 'Secondary specialty' },
+    { field: 'texas_specialty_type', label: 'Texas specialty type' }, { field: 'primary_specialty_cms', label: 'CMS specialty code' },
+    { field: 'pcp_or_specialist', label: 'PCP or specialist' },
+  ] },
+  { title: 'TX license & DEA', fields: [
+    { field: 'primary_license_state', label: 'License state' }, { field: 'primary_license_number', label: 'License number' },
+    dt('primary_license_effective', 'License effective'), dt('primary_license_exp', 'License expiration'),
+    { field: 'dea_number', label: 'DEA number' }, dt('dea_exp', 'DEA expiration'),
+    yn('dea_tx_address_match', 'DEA address matches TX practice'),
+  ] },
+  { title: 'Board & education', fields: [
+    yn('board_certified', 'Board certified'), { field: 'board_name', label: 'Certifying board' },
+    dt('board_cert_exp', 'Board cert expiration'), { field: 'medical_school', label: 'Medical school' },
+    { field: 'graduation_year', label: 'Graduation year' }, { field: 'residency_completion_year', label: 'Residency completion year' },
+    { field: 'hospital_affiliation', label: 'Primary hospital affiliation' },
+  ] },
+  { title: 'Malpractice', fields: [
+    { field: 'malpractice_carrier', label: 'Carrier' }, { field: 'malpractice_policy_no', label: 'Policy number' },
+    { field: 'malpractice_per_claim', label: 'Per claim' }, { field: 'malpractice_aggregate', label: 'Aggregate' },
+    dt('malpractice_exp', 'Malpractice expiration'),
+  ] },
+  { title: 'Medicare, Medicaid & disclosures', fields: [
+    yn('pecos_enrolled', 'PECOS enrolled'), { field: 'ptan_medicare', label: 'Medicare PTAN' },
+    yn('reassignment_855r', '855R reassignment'), yn('eft_588_on_file', 'EFT 588 on file'),
+    { field: 'medicaid_id', label: 'Medicaid ID' }, { field: 'medicaid_tpi_api', label: 'Medicaid TPI/API' },
+    { field: 'tmhp_pems_enrollment_type', label: 'TMHP PEMS enrollment type' },
+    yn('oig_sam_cleared', 'OIG/SAM cleared'), yn('adverse_action_disclosed', 'Adverse action disclosed'),
+    yn('pif2_ownership_disclosed', 'PIF-2 ownership disclosed'),
+  ] },
+  { title: 'Directory', fields: [
+    yn('telehealth_available', 'Telehealth available'), yn('directory_display', 'Display in directory'),
+    { field: 'age_range_served', label: 'Age range served' },
+  ] },
+];
+
+export const LOCATION_FIELDS: FieldDef<Location>[] = [
+  { field: 'group_name', label: 'Group legal name' }, { field: 'dba_name', label: 'DBA name' },
+  { field: 'group_npi', label: 'Group NPI' }, { field: 'ein_tin', label: 'Tax ID/EIN' },
+  { field: 'service_location_name', label: 'Service location name' },
+  { field: 'service_address_1', label: 'Service address 1' }, { field: 'service_address_2', label: 'Service address 2' },
+  { field: 'service_city', label: 'Service city' }, { field: 'service_state', label: 'Service state' },
+  { field: 'service_zip', label: 'Service ZIP' }, { field: 'service_county', label: 'Service county' },
+  { field: 'service_phone', label: 'Service phone' }, { field: 'service_fax', label: 'Service fax' },
+  yn('billing_address_same', 'Billing same as service'),
+  { field: 'billing_address_1', label: 'Billing address' }, { field: 'billing_city', label: 'Billing city' },
+  { field: 'billing_state', label: 'Billing state' }, { field: 'billing_zip', label: 'Billing ZIP' },
+  { field: 'correspondence_address_1', label: 'Correspondence address' }, { field: 'correspondence_city', label: 'Correspondence city' },
+  { field: 'correspondence_state', label: 'Correspondence state' }, { field: 'correspondence_zip', label: 'Correspondence ZIP' },
+  { field: 'payto_address_1', label: 'Pay-to address' }, { field: 'payto_city', label: 'Pay-to city' },
+  { field: 'payto_state', label: 'Pay-to state' }, { field: 'payto_zip', label: 'Pay-to ZIP' },
+  { field: 'clia_number', label: 'CLIA number' }, yn('after_hours_access', 'After-hours access'),
+  yn('handicap_accessible', 'Handicap accessible'), yn('cultural_competency', 'Cultural competency training'),
+  { field: 'panel_id_or_ipa_site_code', label: 'Panel ID / IPA site code' },
+];
+
+const LABELS = new Map<string, string>(PROVIDER_CARDS.flatMap((c) => c.fields.map((f) => [f.field, f.label] as [string, string])));
+LABELS.set('ssn', 'SSN');
+export const providerFieldLabel = (f: string): string => LABELS.get(f) ?? f;

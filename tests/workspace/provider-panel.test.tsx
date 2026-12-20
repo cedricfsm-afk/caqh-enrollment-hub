@@ -1,0 +1,216 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '../../src/db/db';
+import { seedPayers } from '../../src/db/payers';
+import { upsert } from '../../src/db/repo';
+import { lock, setupPasscode } from '../../src/crypto/keyring';
+import { decryptSsn } from '../../src/crypto/ssn-crypto';
+import { blankProvider } from '../../src/model/factories';
+import type { ImportPlanItem } from '../../src/import/import-batch';
+import { loadSampleData } from '../../src/sample/sample-data';
+import { ImportReviewModal } from '../../src/workspace/ImportReviewModal';
+import { LocationEditor } from '../../src/workspace/LocationEditor';
+import { ProviderPanel } from '../../src/workspace/ProviderPanel';
+import { REVEAL_MS } from '../../src/workspace/SsnField';
+
+beforeEach(async () => {
+  lock();
+  await db.delete();
+  await db.open();
+  await seedPayers();
+  await setupPasscode('long enough');
+  await loadSampleData();
+});
+afterEach(() => vi.useRealTimers());
+
+async function renderPanel(id = 'sample-prov-1') {
+  const provider = (await db.providers.get(id))!;
+  const locations = await db.locations.toArray();
+  const utils = render(<ProviderPanel provider={provider} locations={locations} />);
+  return { ...utils, rerenderFresh: async (pid = id) => utils.rerender(
+    <ProviderPanel provider={(await db.providers.get(pid))!} locations={await db.locations.toArray()} />) };
+}
+
+describe('field cards', () => {
+  it('flags missing/uncertain fields and clears them on edit or confirm', async () => {
+    await upsert('providers', {
+      ...blankProvider('p-new'), legal_last_name: 'SAMPLE-New', legal_first_name: 'Nia', dob: '1990-01-01',
+      gender: 'Female', field_confidence: { gender: 'uncertain', dob: 'parsed', middle_name: 'missing' },
+    }, 'ui');
+    const u = userEvent.setup();
+    const { rerenderFresh } = await renderPanel('p-new');
+    const gender = screen.getByTestId('field-gender');
+    expect(gender).toHaveClass('needs-review');
+    expect(within(gender).getByText('Needs Review')).toBeInTheDocument();
+    expect(screen.getByTestId('field-dob')).not.toHaveClass('needs-review');
+
+    await u.click(within(gender).getByRole('button', { name: 'Confirm' }));
+    await waitFor(async () => expect((await db.providers.get('p-new'))!.field_confidence.gender).toBe('confirmed'));
+
+    await rerenderFresh('p-new');
+    expect(screen.getByTestId('field-gender')).not.toHaveClass('needs-review');
+    const middle = within(screen.getByTestId('field-middle_name')).getByRole('textbox');
+    await u.type(middle, 'Q');
+    await u.tab();
+    await waitFor(async () => {
+      const p = (await db.providers.get('p-new'))!;
+      expect(p.middle_name).toBe('Q');
+      expect(p.field_confidence.middle_name).toBe('confirmed');
+    });
+  });
+});
+
+describe('SSN field', () => {
+  it('is masked, reveals for 30 seconds, then re-masks', async () => {
+    await renderPanel();
+    // Fake timers that still advance with real time, so async decryption and polling work.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const ssn = screen.getByTestId('ssn-field');
+    expect(ssn).toHaveTextContent('***-**-2222');
+    expect(ssn).not.toHaveTextContent('900112222');
+    await u.click(within(ssn).getByRole('button', { name: 'Reveal' }));
+    expect(await within(ssn).findByText('900-11-2222')).toBeInTheDocument();
+    expect(REVEAL_MS).toBe(30_000);
+    act(() => vi.advanceTimersByTime(REVEAL_MS - 1000));
+    expect(within(ssn).getByText('900-11-2222')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1001));
+    expect(within(ssn).queryByText('900-11-2222')).toBeNull();
+    expect(ssn).toHaveTextContent('***-**-2222');
+  });
+
+  it('re-masks when the provider changes', async () => {
+    const u = userEvent.setup();
+    const { rerenderFresh } = await renderPanel();
+    await u.click(within(screen.getByTestId('ssn-field')).getByRole('button', { name: 'Reveal' }));
+    await screen.findByText('900-11-2222');
+    await rerenderFresh('sample-prov-2');
+    expect(screen.queryByText('900-11-2222')).toBeNull();
+    expect(screen.getByTestId('ssn-field')).toHaveTextContent('***-**-4444');
+  });
+
+  it('rejects a malformed SSN and saves a valid one encrypted', async () => {
+    const u = userEvent.setup();
+    await renderPanel();
+    const ssn = screen.getByTestId('ssn-field');
+    await u.click(within(ssn).getByRole('button', { name: 'Change' }));
+    await u.type(within(ssn).getByLabelText('New SSN'), '12-345');
+    await u.click(within(ssn).getByRole('button', { name: 'Save SSN' }));
+    expect(within(ssn).getByRole('alert')).toHaveTextContent('Enter a 9-digit SSN');
+    expect((await db.providers.get('sample-prov-1'))!.ssn_last4).toBe('2222');
+    await u.clear(within(ssn).getByLabelText('New SSN'));
+    await u.type(within(ssn).getByLabelText('New SSN'), '123 45 6789');
+    await u.click(within(ssn).getByRole('button', { name: 'Save SSN' }));
+    await waitFor(async () => expect((await db.providers.get('sample-prov-1'))!.ssn_last4).toBe('6789'));
+    expect(await decryptSsn((await db.providers.get('sample-prov-1'))!.ssn_encrypted!)).toBe('123456789');
+  });
+});
+
+describe('copy button', () => {
+  it('falls back to selecting the text when the clipboard is unavailable', async () => {
+    const u = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) },
+    });
+    await renderPanel();
+    await u.click(screen.getByRole('button', { name: 'Copy Individual NPI' }));
+    expect(await screen.findByRole('button', { name: 'Copy Individual NPI' })).toHaveTextContent('Press ⌘C');
+    // The visible field input is focused with its whole value selected (a hidden node can't be copied in Chrome).
+    const input = within(screen.getByTestId('field-individual_npi')).getByRole('textbox') as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, '1987654328'.length]);
+  });
+
+  it('shows Copied! on success', async () => {
+    const u = userEvent.setup();
+    await renderPanel();
+    await u.click(screen.getByRole('button', { name: 'Copy Individual NPI' }));
+    expect(screen.getByRole('button', { name: 'Copy Individual NPI' })).toHaveTextContent('Copied!');
+    expect(await navigator.clipboard.readText()).toBe('1987654328');
+  });
+});
+
+describe('location assignments', () => {
+  it('checking and unchecking locations creates and deletes assignments', async () => {
+    const u = userEvent.setup();
+    const { rerenderFresh } = await renderPanel('sample-prov-2');
+    const box = screen.getByRole('checkbox', { name: /North Austin/ });
+    expect(box).not.toBeChecked();
+    await u.click(box);
+    await waitFor(async () => expect(await db.assignments.get(['sample-prov-2', 'sample-loc-1'])).toBeTruthy());
+    await rerenderFresh('sample-prov-2');
+    await u.click(await screen.findByRole('radio', { name: /Primary: .*North Austin/ }));
+    await waitFor(async () => {
+      expect((await db.assignments.get(['sample-prov-2', 'sample-loc-1']))!.is_primary_location).toBe(true);
+      expect((await db.assignments.get(['sample-prov-2', 'sample-loc-2']))!.is_primary_location).toBe(false);
+    });
+    await u.click(screen.getByRole('checkbox', { name: /North Austin/ }));
+    await waitFor(async () => expect(await db.assignments.get(['sample-prov-2', 'sample-loc-1'])).toBeUndefined());
+  });
+
+  it('will not unassign a location that still has enrollments', async () => {
+    const u = userEvent.setup();
+    await renderPanel('sample-prov-1');
+    const box = await screen.findByRole('checkbox', { name: /North Austin/ });
+    await waitFor(() => expect(box).toBeChecked());
+    await u.click(box);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Remove the 2 enrollments at this location first.');
+    expect(await db.assignments.get(['sample-prov-1', 'sample-loc-1'])).toBeTruthy();
+  });
+
+  it('creates a location from a CAQH practice location', async () => {
+    const p = (await db.providers.get('sample-prov-1'))!;
+    await upsert('providers', { ...p, caqh_practice_locations: [
+      { name: 'SAMPLE From CAQH', address_1: '1 Parsed St', address_2: '', city: 'Waco', state: 'TX', zip: '76701', phone: '(254) 555-0000' },
+    ] }, 'ui');
+    const u = userEvent.setup();
+    await renderPanel();
+    await u.click(screen.getByRole('button', { name: 'Create location from SAMPLE From CAQH' }));
+    await waitFor(async () => {
+      const l = (await db.locations.toArray()).find((x) => x.service_location_name === 'SAMPLE From CAQH');
+      expect(l).toMatchObject({ service_address_1: '1 Parsed St', service_city: 'Waco', service_zip: '76701' });
+    });
+  });
+});
+
+describe('location editor', () => {
+  it('edits a location and its group documents', async () => {
+    const u = userEvent.setup();
+    const loc = (await db.locations.get('sample-loc-2'))!;
+    render(<LocationEditor location={loc} onClose={() => {}} />);
+    const county = screen.getByLabelText('Service county');
+    await u.clear(county);
+    await u.type(county, 'Fort Bend');
+    await u.click(screen.getByRole('checkbox', { name: 'EFT / Voided Check on file' }));
+    await u.click(screen.getByRole('button', { name: 'Save location' }));
+    await waitFor(async () => {
+      const l = (await db.locations.get('sample-loc-2'))!;
+      expect(l.service_county).toBe('Fort Bend');
+      expect(l.documents.find((d) => d.doc_type === 'EFT / Voided Check')?.file_present).toBe(true);
+    });
+  });
+});
+
+describe('import review modal', () => {
+  it('lists per-file diffs; user-edited fields start unchecked', async () => {
+    const plan: ImportPlanItem[] = [
+      { id: 'u1', fileName: 'a.pdf', kind: 'update', providerId: 'sample-prov-1', diff: [
+        { field: 'legal_first_name', current: 'Ally', incoming: 'Alicia', userEdited: true },
+        { field: 'primary_license_number', current: 'S0', incoming: 'S9001', userEdited: false },
+      ] },
+      { id: 'e1', fileName: 'b.pdf', kind: 'error', error: 'No readable CAQH text found' },
+    ];
+    const onApply = vi.fn(async () => {});
+    const u = userEvent.setup();
+    render(<ImportReviewModal plan={plan} onCancel={() => {}} onApply={onApply} />);
+    expect(screen.getByText('b.pdf: No readable CAQH text found')).toBeInTheDocument();
+    const first = screen.getByRole('checkbox', { name: /legal_first_name|First name/ });
+    const lic = screen.getByRole('checkbox', { name: /License number/ });
+    expect(first).not.toBeChecked();
+    expect(lic).toBeChecked();
+    await u.click(first);
+    await u.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(onApply).toHaveBeenCalledWith({ u1: ['legal_first_name', 'primary_license_number'] });
+  });
+});

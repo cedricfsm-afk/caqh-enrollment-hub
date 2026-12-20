@@ -1,0 +1,115 @@
+import { db } from './db';
+import { newId } from '../model/id';
+import { maskSsn } from '../model/ssn';
+import type {
+  Assignment, AuditAction, AuditChange, AuditEntry, Enrollment, Location, Payer, Provider,
+} from '../model/types';
+
+export type EntityTable = 'providers' | 'locations' | 'assignments' | 'enrollments' | 'payers';
+export type Source = 'ui' | 'import' | 'sample' | 'restore';
+type EntityOf<T extends EntityTable> = {
+  providers: Provider; locations: Location; assignments: Assignment; enrollments: Enrollment; payers: Payer;
+}[T];
+type Key = string | [string, string] | [string, string, string];
+
+export function keyOf(table: EntityTable, e: Record<string, unknown>): Key {
+  switch (table) {
+    case 'providers': return e.provider_id as string;
+    case 'locations': return e.location_id as string;
+    case 'payers': return e.payer_id as string;
+    case 'assignments': return [e.provider_id as string, e.location_id as string];
+    case 'enrollments': return [e.provider_id as string, e.location_id as string, e.payer_id as string];
+  }
+}
+
+const idString = (k: Key) => (Array.isArray(k) ? k.join('|') : k);
+
+function labelOf(table: EntityTable, e: Record<string, unknown>): string {
+  if (table === 'providers') return [e.legal_last_name, e.legal_first_name].filter(Boolean).join(', ');
+  if (table === 'locations') return String(e.service_location_name || e.group_name || '');
+  if (table === 'payers') return String(e.name ?? '');
+  return idString(keyOf(table, e));
+}
+
+/** Copy safe for the audit log: no SSN ciphertext, no full SSN. */
+function scrub(e: Record<string, unknown> | undefined): Record<string, unknown> | null {
+  if (!e) return null;
+  const { ssn_encrypted: _drop, ...rest } = e;
+  void _drop;
+  return rest;
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function diff(before: Record<string, unknown>, after: Record<string, unknown>): AuditChange[] {
+  const changes: AuditChange[] = [];
+  const ssnChanged = !same(before.ssn_encrypted, after.ssn_encrypted) || before.ssn_last4 !== after.ssn_last4;
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  for (const k of keys) {
+    if (k === 'ssn_encrypted' || k === 'ssn_last4') continue;
+    if (!same(before[k], after[k])) changes.push({ field: k, before: before[k], after: after[k] });
+  }
+  if (ssnChanged && ('ssn_last4' in after || 'ssn_encrypted' in after)) {
+    changes.push({
+      field: 'ssn',
+      before: maskSsn(String(before.ssn_last4 ?? '')),
+      after: maskSsn(String(after.ssn_last4 ?? '')),
+    });
+  }
+  return changes;
+}
+
+function table(t: EntityTable) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return db.table(t) as any;
+}
+
+export async function logAction(entry: Omit<AuditEntry, 'log_id' | 'timestamp'>): Promise<void> {
+  await db.audit_log.add({ ...entry, log_id: newId(), timestamp: new Date().toISOString() });
+}
+
+let lastTs = 0;
+/** Strictly increasing ISO timestamps so log order is stable within one millisecond. */
+function nextTimestamp(): string {
+  lastTs = Math.max(Date.now(), lastTs + 1);
+  return new Date(lastTs).toISOString();
+}
+
+async function write(
+  action: AuditAction, t: EntityTable, id: Key, label: string, source: string,
+  changes: AuditChange[], before: Record<string, unknown> | null,
+) {
+  await db.audit_log.add({
+    log_id: newId(), timestamp: nextTimestamp(), action_type: action, entity_type: t,
+    entity_id: idString(id), entity_label: label, source, changes, snapshot_before: scrub(before ?? undefined),
+    reverted: false,
+  });
+}
+
+export async function upsert<T extends EntityTable>(
+  t: T, entity: EntityOf<T>, source: Source, action?: AuditAction,
+): Promise<void> {
+  const e = entity as unknown as Record<string, unknown>;
+  const key = keyOf(t, e);
+  await db.transaction('rw', db.table(t), db.audit_log, async () => {
+    const before = (await table(t).get(key)) as Record<string, unknown> | undefined;
+    if (before) {
+      const changes = diff(before, e);
+      if (!changes.length) return;
+      await table(t).put(entity);
+      await write(action ?? 'UPDATE', t, key, labelOf(t, e), source, changes, before);
+    } else {
+      await table(t).put(entity);
+      await write(action ?? 'CREATE', t, key, labelOf(t, e), source, [], null);
+    }
+  });
+}
+
+export async function remove(t: EntityTable, id: Key, source: Source): Promise<void> {
+  await db.transaction('rw', db.table(t), db.audit_log, async () => {
+    const before = (await table(t).get(id)) as Record<string, unknown> | undefined;
+    if (!before) return;
+    await table(t).delete(id);
+    await write('DELETE', t, id, labelOf(t, before), source, [], before);
+  });
+}

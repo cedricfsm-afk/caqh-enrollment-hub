@@ -1,0 +1,27 @@
+# CAQH Enrollment Hub
+
+A local-only, offline-capable web app for managing multi-provider CAQH credentialing data, clinic locations and payer enrollments. **All provider data stays in your browser (IndexedDB).** The hosted page serves code only.
+
+- Supported browser: **Chrome on macOS**. Install it from Chrome's address bar ("Install app") after the first visit.
+- Spec: `docs/caqh_enrollment_hub_plan.md`. Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
+
+## Develop
+
+```bash
+npm ci
+npm run dev      # local dev server (CSP is stripped in dev only)
+npm run build    # production build to dist/
+npm test         # unit tests (run after build; one test scans dist/ for external URLs)
+npm run e2e      # Playwright, Chromium only, against the production build
+                 # (set CHROME_PATH=/path/to/chrome to use an installed Chrome)
+```
+
+## Host (one-time)
+
+Any static host works. Recommended: **Cloudflare Pages** connected to this private repo.
+
+1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → pick this repo.
+2. Framework preset: none. Build command: `npm run build`. Output directory: `dist`.
+3. Share the resulting `https://<name>.pages.dev` URL with your colleague. Each person's data is separate and never leaves their browser.
+
+New versions show a "Reload to update" toast; the app never reloads mid-edit.
