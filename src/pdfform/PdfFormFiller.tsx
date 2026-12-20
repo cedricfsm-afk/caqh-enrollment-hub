@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db/db';
 import type { PdfTemplate } from '../model/types';
+import { logPdfGeneration } from '../audit/audit';
 import { generateFiles, packageFiles, usesFullSsn } from './batch';
 import { inspectPdf, type Mapping, type PdfFieldInfo } from './pdf';
 import { SAMPLE_FORM_FILE, makeSampleForm } from './sample-form';
@@ -89,6 +90,9 @@ export function PdfFormFiller({ onBack }: { onBack: () => void }) {
       const files = await generateFiles(t, { providerIds: picked, locationId, flatten: !editable });
       const out = await packageFiles(files, t.name);
       download(out.blob, out.name);
+      const names = picked.map((id) => providers.find((p) => p.provider_id === id)).filter((p) => !!p)
+        .map((p) => [p.legal_last_name, p.legal_first_name].filter(Boolean).join(', '));
+      await logPdfGeneration(t.name, names.slice(0, files.length), usesFullSsn(t));
       say(`Generated ${files.length} PDF${files.length === 1 ? '' : 's'}: ${out.name}`);
     } catch (e) {
       fail(`Could not generate: ${e instanceof Error ? e.message : String(e)}`);

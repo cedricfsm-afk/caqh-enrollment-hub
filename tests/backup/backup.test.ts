@@ -119,3 +119,69 @@ describe('backup: PDF templates (Phase 5)', () => {
     expect(t.mapping).toEqual({ NPI: 'provider.individual_npi' });
   });
 });
+
+describe('import backup (Phase 6)', () => {
+  it('detects encrypted, plain JSON and junk', async () => {
+    const { detectBackup } = await import('../../src/backup/backup');
+    expect(await detectBackup(await exportBackup('backup phrase'))).toBe('encrypted');
+    const plain = { providers: [], locations: [], assignments: [], enrollments: [], payers: [], audit_log: [] };
+    expect(await detectBackup(new Blob([JSON.stringify(plain)]))).toBe('plain');
+    expect(await detectBackup(new Blob(['not json']))).toBe('corrupt');
+  });
+
+  it('restores a plain JSON backup with no passphrase and encrypts its SSNs', async () => {
+    const { readBackup, applyRestore } = await import('../../src/backup/backup');
+    const r = await readBackup(await exportBackup('backup phrase'), 'backup phrase');
+    if (!r.ok) throw new Error('read failed');
+    const plainFile = new Blob([JSON.stringify(r.payload)]);
+    await fresh('second passcode');
+    const p = await readBackup(plainFile);
+    expect(p).toMatchObject({ ok: true, encrypted: false });
+    if (!p.ok) return;
+    expect((await applyRestore(p.payload, 'replace')).ok).toBe(true);
+    const ssns = await Promise.all((await db.providers.toArray()).map((x) => decryptSsn(x.ssn_encrypted!)));
+    expect(ssns.sort()).toEqual(SAMPLE_SSNS);
+  });
+
+  it('preview counts rows and existing IDs without changing anything', async () => {
+    const { readBackup, previewRestore } = await import('../../src/backup/backup');
+    const r = await readBackup(await exportBackup('backup phrase'), 'backup phrase');
+    if (!r.ok) throw new Error('read failed');
+    await db.providers.delete('sample-prov-3');
+    const before = await counts();
+    const pv = await previewRestore(r.payload);
+    expect(pv.incoming.providers).toBe(3);
+    expect(pv.existing.providers).toBe(2);
+    expect(pv.current.providers).toBe(2);
+    expect(pv.incoming.payers).toBe(14);
+    expect(await counts()).toEqual(before);
+  });
+
+  it('Merge / Skip Existing IDs adds only new IDs and never overwrites', async () => {
+    const { readBackup, applyRestore } = await import('../../src/backup/backup');
+    const r = await readBackup(await exportBackup('backup phrase'), 'backup phrase');
+    if (!r.ok) throw new Error('read failed');
+    await db.providers.delete('sample-prov-3');
+    await db.providers.update('sample-prov-1', { legal_last_name: 'SAMPLE-Edited' });
+    const res = await applyRestore(r.payload, 'merge');
+    expect(res).toMatchObject({ ok: true });
+    if (res.ok) expect(res.counts.providers).toBe(1);
+    expect(await db.providers.count()).toBe(3);
+    expect((await db.providers.get('sample-prov-1'))!.legal_last_name).toBe('SAMPLE-Edited');
+    expect(await db.payers.count()).toBe(14);
+  });
+
+  it('Clear All Data wipes every store incl. audit log, templates and keyring', async () => {
+    const { clearAllData } = await import('../../src/backup/backup');
+    const { saveTemplate } = await import('../../src/pdfform/store');
+    await saveTemplate({ name: 'Form A', file_name: 'a.pdf', pdf_bytes: new Uint8Array([1]), mapping: {} });
+    localStorage.setItem('edits_since_backup', '9');
+    expect(await db.audit_log.count()).toBeGreaterThan(0);
+    await clearAllData();
+    await db.open();
+    for (const t of db.tables) expect(await t.count(), t.name).toBe(0);
+    expect(localStorage.getItem('edits_since_backup')).toBeNull();
+    await seedPayers();
+    expect(await db.payers.count()).toBe(14);
+  });
+});
