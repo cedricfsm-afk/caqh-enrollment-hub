@@ -12,6 +12,7 @@ interface Props {
   onLocation: (id: string) => void;
   onImport: (files: File[]) => void;
   onSample: () => void;
+  onRosterExport: () => void;
   onBackup: () => void;
   onRestore: () => void;
   onSettings: () => void;
@@ -48,6 +49,7 @@ export function TopBar(p: Props) {
           <input type="file" accept="application/pdf" multiple hidden
             onChange={(e) => { p.onImport([...(e.target.files ?? [])]); e.target.value = ''; }} />
         </label>
+        <button type="button" onClick={p.onRosterExport}>Roster Export</button>
         <button type="button" onClick={p.onSample}>Load Synthetic Sample Data</button>
         <button type="button" onClick={p.onBackup}>Export Encrypted Backup</button>
         <button type="button" onClick={p.onRestore}>Restore Backup</button>
