@@ -10,6 +10,8 @@ import { applyImport, planImport, type ImportPlanItem } from '../import/import-b
 import { blankLocation, blankProvider } from '../model/factories';
 import type { Location } from '../model/types';
 import { newId } from '../model/id';
+import { enrollmentKey, loadReadinessIndex } from '../readiness/batch';
+import { DuplicatesDialog } from '../readiness/DuplicatesDialog';
 import { loadSampleData } from '../sample/sample-data';
 import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
@@ -19,11 +21,13 @@ import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
 import { TopBar } from './TopBar';
 
-type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'roster';
+type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'roster' | 'duplicates';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
+  const readiness = useLiveQuery(loadReadinessIndex, []);
+  const openDups = readiness ? readiness.duplicates.filter((d) => d.kind === 'exact' || !readiness.ignored.has(d.key)) : [];
   const [locationId, setLocationId] = useState('');
   const [providerId, setProviderId] = useState('');
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -67,16 +71,21 @@ export function Workspace() {
       />
       <Tips />
       <div className="panes">
-        <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()} />
+        <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
+          readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
           {provider ? <ProviderPanel provider={provider} locations={locations} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">
-          {provider && locationId ? <EnrollmentMatrix providerId={provider.provider_id} locationId={locationId} /> : null}
+          {provider && locationId ? <EnrollmentMatrix providerId={provider.provider_id} locationId={locationId}
+            readinessFor={(payer) => readiness?.byEnrollment.get(enrollmentKey(provider.provider_id, locationId, payer.payer_id))} /> : null}
         </aside>
       </div>
       {dialog === 'location' && editing && <LocationEditor location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
       {dialog === 'roster' && <RosterExportDialog onClose={() => setDialog(null)} />}
+      {dialog === 'duplicates' && readiness && (
+        <DuplicatesDialog pairs={readiness.duplicates} ignored={readiness.ignored} onClose={() => setDialog(null)} />
+      )}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (
         <BackupDialog mode={dialog === 'backup' ? 'export' : 'restore'} onClose={() => setDialog(null)} />

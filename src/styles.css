@@ -84,3 +84,23 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .roster-preview td.blank-required { background: #fff3a3; min-width: 48px; }
 .missing-note { background: #fff3a3; padding: 0 4px; border-radius: 4px; }
 .modal textarea { font: 12px ui-monospace, monospace; }
+
+/* Phase 3: readiness */
+.pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 1px 8px; border-radius: 10px; border: 1px solid transparent; line-height: 1.5; }
+button.pill { cursor: pointer; }
+.pill-ready { background: #dcf5e3; color: #146c2e; border-color: #9fd9b0; }
+.pill-warn { background: #fff1d1; color: #7a4b00; border-color: #f0c766; }
+.pill-blocked { background: #fde4e1; color: #a4161a; border-color: #f2a39b; }
+.row-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.dup-banner { background: #fde4e1; border: 1px solid #f2a39b; color: #a4161a; font-weight: 600; }
+.findings { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
+.finding { display: grid; grid-template-columns: 90px 1fr; gap: 2px 8px; font-size: 12px; padding: 4px 6px; border-radius: 6px; background: #f6f7f9; }
+.finding .sev { font-weight: 700; grid-row: span 2; } .finding .fix { color: var(--muted); }
+.sev-blocker .sev { color: #a4161a; } .sev-warn .sev, .sev-missing_doc .sev { color: #7a4b00; }
+.findings-ok { font-size: 12px; color: #146c2e; margin: 4px 0; }
+.dup-list { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; }
+.dup-list .row { width: 100%; text-align: left; border: 1px solid transparent; } .dup-list .row.selected { border-color: var(--brand); background: #eef4fb; }
+.merge-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.merge-table th, .merge-table td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+.modal label.inline, .merge-table label.inline { display: inline-flex; gap: 6px; align-items: center; }
+.gate ul { flex-basis: 100%; margin: 0; padding-left: 18px; font-size: 12px; }

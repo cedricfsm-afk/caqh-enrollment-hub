@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+
+const ORIGIN = 'http://localhost:4173';
+
+test('phase 3 smoke: readiness pills, findings, pre-export gate, all local', async ({ browser }) => {
+  const offenders: string[] = [];
+  const ctx = await browser.newContext({ acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
+  });
+  await page.goto('/');
+  await page.getByLabel('New passcode').fill('phase three pass');
+  await page.getByLabel('Confirm passcode').fill('phase three pass');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
+  const roster = page.getByRole('navigation', { name: 'Provider roster' });
+  const okafor = roster.getByRole('button', { name: /SAMPLE-Okafor/ });
+  await expect(okafor.getByTestId('readiness-pill')).toHaveText('BLOCKED');
+  await expect(okafor.getByTestId('readiness-pill')).toHaveCSS('background-color', 'rgb(253, 228, 225)');
+  await expect(roster.getByRole('button', { name: /SAMPLE-Rivera/ }).getByTestId('readiness-pill')).toHaveText('READY');
+
+  await okafor.click();
+  await page.getByLabel('Group / clinic location').selectOption('sample-loc-2');
+  const matrix = page.getByRole('complementary', { name: 'Payer enrollment matrix' });
+  await matrix.getByRole('row', { name: /Medicare/ }).getByRole('button', { name: /Readiness BLOCKED/ }).click();
+  await expect(matrix.getByRole('list', { name: 'Medicare readiness issues' })).toContainText('Work history gap of 7 months');
+
+  await page.getByRole('button', { name: 'Roster Export' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Roster export' });
+  await dlg.getByLabel('Preset').selectOption('tx_medicaid');
+  await dlg.getByRole('button', { name: 'Export CSV' }).click();
+  const gate = dlg.getByRole('alertdialog', { name: 'Pre-export gate' });
+  await expect(gate).toContainText('1 row is BLOCKED');
+  const [download] = await Promise.all([page.waitForEvent('download'), gate.getByRole('button', { name: 'Export Anyway (Flagged)' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^roster-tx-medicaid-/);
+  await expect(dlg.getByRole('status')).toContainText('1 flagged BLOCKED');
+
+  expect(offenders).toEqual([]);
+  await ctx.close();
+});
