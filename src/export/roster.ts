@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { db } from '../db/db';
 import { logAction } from '../db/repo';
 import { blankAssignment, blankEnrollment } from '../model/factories';
@@ -216,6 +215,7 @@ export async function packageRosterCsv(tables: RosterTable[], now: Date): Promis
   if (tables.length === 1) {
     return { name: stemFileName(tables[0].fileStem, now), blob: new Blob([rosterCsv(tables[0])], { type: 'text/csv;charset=utf-8' }) };
   }
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const used = new Set<string>();
   for (const t of tables) {

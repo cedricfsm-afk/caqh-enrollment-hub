@@ -32,7 +32,7 @@ export function HospitalPrivilegesEditor({ provider }: { provider: Provider }) {
       <h3>Hospital / facility privileges</h3>
       {list.length > 0 && (
         <table>
-          <thead><tr>{HOSP_COLS.map(([, l]) => <th key={l}>{l}</th>)}<th /></tr></thead>
+          <thead><tr>{HOSP_COLS.map(([, l]) => <th key={l}>{l}</th>)}<th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {list.map((h, i) => (
               <tr key={h.id}>
@@ -64,7 +64,7 @@ export function TaxonomiesEditor({ provider }: { provider: Provider }) {
       <h3>Taxonomies (NPPES)</h3>
       {list.length > 0 && (
         <table>
-          <thead><tr>{TAX_COLS.map(([, l]) => <th key={l}>{l}</th>)}<th>Primary</th><th /></tr></thead>
+          <thead><tr>{TAX_COLS.map(([, l]) => <th key={l}>{l}</th>)}<th>Primary</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {list.map((t, i) => (
               <tr key={t.id}>

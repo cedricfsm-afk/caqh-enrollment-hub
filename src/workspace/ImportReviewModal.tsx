@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ImportPlanItem } from '../import/import-batch';
 import { providerFieldLabel } from './fields';
+import { Modal } from '../ui/Modal';
 
 const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')) || '(blank)';
 
@@ -34,7 +35,7 @@ export function ImportReviewModal({ plan, onCancel, onApply }: {
   }
 
   return (
-    <div className="modal wide" role="dialog" aria-label="Review CAQH import">
+    <Modal label="Review CAQH import" onClose={onCancel} className="wide">
       <h2>Review CAQH import</h2>
       {plan.map((p) => (
         <section key={p.id} className="import-item">
@@ -70,6 +71,6 @@ export function ImportReviewModal({ plan, onCancel, onApply }: {
         <button type="button" onClick={onCancel}>Cancel</button>
         <button type="button" disabled={busy || plan.every((p) => p.kind === 'error')} onClick={() => void apply()}>Apply</button>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -46,6 +46,8 @@ export function TopBar(p: Props) {
   }, []);
   return (
     <header className="topbar" role="banner" ref={ref}>
+      <h1 className="sr-only">CAQH Enrollment Hub</h1>
+      <div className="topbar-row">
       {p.away && <button type="button" className="back-pinned" onClick={p.onBackToWorkspace}>← Back to Workspace</button>}
       <label className="loc-select">
         Facility/Group Name
@@ -66,7 +68,9 @@ export function TopBar(p: Props) {
           <span className="quick-item"><b>Billing</b><CopyButton label="Billing Address" value={billingAddress(loc)} /></span>
         </div>
       )}
-      <div className="actions">
+      </div>
+      <div className="topbar-row actions">
+        <div className="tool-group" role="group" aria-label="Work">
         <label className="button">
           Import CAQH PDFs
           <input type="file" accept="application/pdf" multiple hidden
@@ -77,11 +81,16 @@ export function TopBar(p: Props) {
         <button type="button" onClick={p.onPdfForms}>PDF Forms</button>
         <button type="button" onClick={p.onSheetForms}>Excel/CSV Forms</button>
         <button type="button" onClick={p.onAuditLog}>Audit Log</button>
+        </div>
+        <div className="tool-group" role="group" aria-label="Data">
         <button type="button" onClick={p.onSample}>Load Synthetic Sample Data</button>
         <button type="button" onClick={p.onBackup}>Export Encrypted Backup</button>
         <button type="button" onClick={p.onRestore}>Import Backup</button>
+        </div>
+        <div className="tool-group end" role="group" aria-label="App">
         <button type="button" onClick={p.onSettings}>Settings</button>
         <button type="button" onClick={p.onLock}>Lock</button>
+        </div>
       </div>
     </header>
   );

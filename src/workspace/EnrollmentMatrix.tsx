@@ -76,7 +76,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor }: Props
     <section className="matrix">
       <h2>Payer enrollments</h2>
       <table>
-        <thead><tr><th>Payer</th><th>Enrolled</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>Payer</th><th>Enrolled</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {payers.map((p) => {
             const e = enrollments.find((x) => x.payer_id === p.payer_id);

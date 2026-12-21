@@ -12,13 +12,13 @@ export function Tips() {
   const show = TIPS.filter((t) => !dismissed.includes(t.id));
   if (!show.length) return null;
   return (
-    <div className="tips">
+    <aside className="tips" aria-label="Tips">
       {show.map((t) => (
         <div key={t.id} className="tip">
           <span>{t.text}</span>
           <button type="button" onClick={() => void db.meta.put({ key: 'tips_dismissed', value: [...dismissed, t.id] })}>Dismiss</button>
         </div>
       ))}
-    </div>
+    </aside>
   );
 }

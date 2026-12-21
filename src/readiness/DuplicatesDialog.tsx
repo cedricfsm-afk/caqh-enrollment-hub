@@ -3,6 +3,7 @@ import type { Provider } from '../model/types';
 import { ignorePair } from './batch';
 import type { DuplicatePair } from './duplicates';
 import { defaultChoices, differingFields, displayValue, mergeProviders, type Side } from './merge';
+import { Modal } from '../ui/Modal';
 
 const name = (p: Provider) => [p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'Unnamed provider';
 
@@ -86,7 +87,7 @@ export function DuplicatesDialog({ pairs, ignored, onClose }: { pairs: Duplicate
   const [sel, setSel] = useState<string | null>(null);
   const pair = open.find((p) => p.key === sel) ?? open[0];
   return (
-    <div className="modal wide" role="dialog" aria-label="Resolve duplicates">
+    <Modal label="Resolve duplicates" onClose={onClose} className="wide">
       <h2>Merge / Resolve Duplicates</h2>
       {!open.length ? <p className="empty">No duplicates left.</p> : (
         <>
@@ -104,6 +105,6 @@ export function DuplicatesDialog({ pairs, ignored, onClose }: { pairs: Duplicate
         </>
       )}
       <div className="row-actions"><button type="button" onClick={onClose}>Close</button></div>
-    </div>
+    </Modal>
   );
 }

@@ -5,6 +5,7 @@ import {
 } from '../backup/backup';
 import { markBackedUp } from '../backup/status';
 import { hasSessionPasscode, sessionPasscode } from '../crypto/keyring';
+import { Modal } from '../ui/Modal';
 
 const RESTORE_ERRORS = {
   wrong_passphrase: 'That backup passphrase is not right.',
@@ -85,17 +86,17 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
 
   if (done) {
     return (
-      <div className="modal" role="dialog" aria-label="Restore backup">
+      <Modal label="Restore backup" onClose={onClose}>
         <h2>Restore Backup</h2>
         <p role="status">{done}</p>
         <button type="button" onClick={onClose}>Close</button>
-      </div>
+      </Modal>
     );
   }
 
   if (preview) {
     return (
-      <div className="modal wide" role="dialog" aria-label="Restore preview">
+      <Modal label="Restore preview" onClose={onClose} className="wide">
         <h2>Restore Preview</h2>
         <p className="hint">
           {kind === 'encrypted' ? 'Encrypted backup' : 'Plain (unencrypted) JSON backup'}
@@ -120,14 +121,14 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
           <button type="button" disabled={busy} onClick={() => void restore('merge')}>Merge / Skip Existing IDs</button>
           <button type="button" className="danger" disabled={busy} onClick={() => void restore('replace')}>Replace All</button>
         </div>
-      </div>
+      </Modal>
     );
   }
 
   const askPass = mode === 'export' || kind === 'encrypted';
   const needPass = askPass && !reuse;
   return (
-    <form className="modal" role="dialog" aria-label={mode === 'export' ? 'Export backup' : 'Restore backup'} onSubmit={submit}>
+    <Modal label={mode === 'export' ? 'Export backup' : 'Restore backup'} onClose={onClose} onSubmit={submit}>
       <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Import Backup'}</h2>
       {mode === 'export'
         ? <p>{reuse ? 'The backup is encrypted with your app passcode. You will need it to restore.' : 'Choose a backup passphrase. You will need it to restore. It can differ from your app passcode.'}</p>
@@ -152,6 +153,6 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
         </button>
       </div>
       {mode === 'export' && pass.length > 0 && pass.length < 8 && <p className="hint">Use at least 8 characters.</p>}
-    </form>
+    </Modal>
   );
 }

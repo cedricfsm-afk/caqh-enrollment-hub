@@ -45,7 +45,7 @@ export function CopyButton({ value, label, selectTarget }: Props) {
 
   return (
     <span className="copy">
-      {!selectTarget && <span ref={ref} className="copy-value" data-testid={`copy-${label}`}>{value}</span>}
+      {!selectTarget && <span ref={ref} className="copy-value" title={value || undefined} data-testid={`copy-${label}`}>{value}</span>}
       <button type="button" aria-label={`Copy ${label}`} onClick={() => void copy()} disabled={!value}>
         {state === 'copied' ? 'Copied!' : state === 'manual' ? 'Press ⌘C' : 'Copy'}
       </button>
