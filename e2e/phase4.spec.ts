@@ -15,6 +15,7 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
   await page.getByLabel('New passcode').fill('phase four pass');
   await page.getByLabel('Confirm passcode').fill('phase four pass');
   await page.getByRole('button', { name: 'Set passcode' }).click();
+  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })
     .getByTestId('readiness-pill')).toHaveText('BLOCKED');
@@ -46,7 +47,7 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
   expect(icsText).toContain('BEGIN:VCALENDAR');
   expect(icsText).not.toMatch(/SAMPLE|Okafor|Rivera|Nguyen|S900/);
 
-  await page.getByRole('button', { name: '← Back to Workspace' }).click();
+  await page.getByRole('button', { name: 'Back to Workspace' }).click();
   const okafor = page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ });
   await expect(okafor).toBeVisible();
 

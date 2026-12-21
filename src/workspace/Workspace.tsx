@@ -23,7 +23,7 @@ import { ImportReviewModal } from './ImportReviewModal';
 import { LocationEditor } from './LocationEditor';
 import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
-import { TopBar } from './TopBar';
+import { TopBar, type View } from './TopBar';
 
 // PDF and Excel form tools pull in pdf-lib and JSZip: load them only when opened.
 const PdfFormFiller = lazy(() => import('../pdfform/PdfFormFiller').then((m) => ({ default: m.PdfFormFiller })));
@@ -43,7 +43,7 @@ export function Workspace() {
   const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
-  const [view, setView] = useState<'workspace' | 'expirations' | 'pdf' | 'sheet' | 'audit' | 'facility'>('workspace');
+  const [view, setView] = useState<View>('workspace');
 
   useEffect(() => {
     if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
@@ -74,20 +74,19 @@ export function Workspace() {
         locations={locations} locationId={locationId} onLocation={setLocationId}
         onImport={(f) => void importFiles(f)} onSample={() => void loadSampleData()}
         onRosterExport={() => setDialog('roster')}
-        onExpirations={() => setView('expirations')}
-        onPdfForms={() => setView('pdf')}
-        onSheetForms={() => setView('sheet')}
-        onAuditLog={() => setView('audit')}
+        view={view}
+        onView={(v) => { setDialog(null); setEditing(null); setPlan(null); setView(v); }}
         onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
         onSettings={() => setDialog('settings')} onLock={lock}
         onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
         onAddLocation={() => { const l = blankLocation(newId()); setEditing(l); setDialog('location'); }}
         onFacility={() => { setDialog(null); setView('facility'); }}
         away={view !== 'workspace' || dialog !== null || plan !== null}
-        onBackToWorkspace={() => { setDialog(null); setEditing(null); setPlan(null); setView('workspace'); }}
       />
-      <BackupBanner onExport={() => setDialog('backup')} />
-      <Tips />
+      <div className="notices">
+        <BackupBanner onExport={() => setDialog('backup')} />
+        <Tips />
+      </div>
       {view !== 'workspace' ? (
         <main className="view">
           <Suspense fallback={<p className="empty" role="status">Loading…</p>}>

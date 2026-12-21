@@ -2,23 +2,20 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 
 const TIPS = [
-  { id: 'install', text: 'Tip: In Chrome, use the Install app icon in the address bar so the hub opens from your Dock and keeps its data safe.' },
-  { id: 'filevault', text: 'Tip: Turn on FileVault (System Settings → Privacy & Security) so the data on this Mac is encrypted at rest.' },
+  { id: 'install', text: 'In Chrome, use the Install app icon in the address bar so the hub opens from your Dock and keeps its data safe.' },
+  { id: 'filevault', text: 'Turn on FileVault (System Settings → Privacy & Security) so the data on this Mac is encrypted at rest.' },
 ];
 
 export function Tips() {
   const dismissed = useLiveQuery(async () => ((await db.meta.get('tips_dismissed'))?.value as string[]) ?? [], []);
   if (!dismissed) return null;
-  const show = TIPS.filter((t) => !dismissed.includes(t.id));
-  if (!show.length) return null;
+  // One tip at a time: the next shows once this one is dismissed.
+  const t = TIPS.find((x) => !dismissed.includes(x.id));
+  if (!t) return null;
   return (
-    <aside className="tips" aria-label="Tips">
-      {show.map((t) => (
-        <div key={t.id} className="tip">
-          <span>{t.text}</span>
-          <button type="button" onClick={() => void db.meta.put({ key: 'tips_dismissed', value: [...dismissed, t.id] })}>Dismiss</button>
-        </div>
-      ))}
+    <aside className="notice tip" aria-label="Tips">
+      <span><b>Tip.</b> {t.text}</span>
+      <button type="button" onClick={() => void db.meta.put({ key: 'tips_dismissed', value: [...dismissed, t.id] })}>Dismiss</button>
     </aside>
   );
 }

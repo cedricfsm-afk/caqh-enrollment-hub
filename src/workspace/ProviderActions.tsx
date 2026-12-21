@@ -18,7 +18,7 @@ export function ProviderActions({ provider, onDeleted }: { provider: Provider; o
       {terminated
         ? <button type="button" onClick={() => void upsert('providers', { ...provider, status: 'Active', termination_date: '' }, 'ui')}>Reactivate</button>
         : <button type="button" onClick={() => { setDate(todayIso()); setMode('terminate'); }}>Terminate</button>}
-      <button type="button" className="danger" onClick={() => setMode('delete')}>Delete</button>
+      <button type="button" className="danger-quiet" onClick={() => setMode('delete')}>Delete</button>
       {mode === 'terminate' && (
         <form className="confirm" aria-label="Terminate provider"
           onSubmit={(e) => { e.preventDefault(); if (!date) return; void upsert('providers', { ...provider, status: 'Terminated', termination_date: date }, 'ui'); setMode(null); }}>
