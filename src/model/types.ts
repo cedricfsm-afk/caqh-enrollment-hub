@@ -43,6 +43,26 @@ export interface CaqhPracticeLocation {
   phone: string;
 }
 
+/** One license as listed in CAQH (all active ones are kept; the primary_license_* fields hold the main one). */
+export interface ProviderLicense {
+  state: string;
+  number: string;
+  type: string; // e.g. APN, RN, MD
+  status: string;
+  issue_date: string; // YYYY-MM-DD
+  exp_date: string; // YYYY-MM-DD
+}
+
+/** A malpractice policy from CAQH. Provider.malpractice_policies holds the latest, then the one before it. */
+export interface MalpracticePolicy {
+  carrier: string;
+  policy_no: string;
+  per_claim: string;
+  aggregate: string;
+  effective_date: string; // YYYY-MM-DD
+  exp_date: string; // YYYY-MM-DD
+}
+
 export interface EncryptedValue {
   iv: string; // base64
   ct: string; // base64
@@ -106,6 +126,10 @@ export interface Provider {
   work_history: WorkHistoryItem[];
   documents: DocItem[];
   caqh_practice_locations: CaqhPracticeLocation[];
+  /** Missing on records saved before this field existed: read with `?? []`. */
+  licenses?: ProviderLicense[];
+  /** Latest policy first, then the prior one. Missing on older records. */
+  malpractice_policies?: MalpracticePolicy[];
   field_confidence: Record<string, Confidence>;
 }
 

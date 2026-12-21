@@ -1,4 +1,4 @@
-import type { CaqhPracticeLocation, Confidence, Provider } from '../model/types';
+import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense } from '../model/types';
 import { CAQH_FIELD_MAP, CAQH_SECTIONS, LOCATION_LABELS, type SectionKey } from './caqh-field-map';
 import type { TextLine } from './extract';
 import { isProview, parseProview } from './parse-proview';
@@ -9,6 +9,10 @@ export type ParseResult =
       provider: Partial<Provider>;
       confidence: Record<string, Confidence>;
       practiceLocations: CaqhPracticeLocation[];
+      /** All active licenses, main one first. */
+      licenses: ProviderLicense[];
+      /** Latest malpractice policy, then the one before it. */
+      malpracticePolicies: MalpracticePolicy[];
       /** Plain SSN for the caller to encrypt immediately. Never stored as-is. */
       ssnPlain?: string;
     }
@@ -102,5 +106,14 @@ export function parseCaqh(lines: TextLine[]): ParseResult {
     }
   }
 
-  return { ok: true, provider, confidence, practiceLocations: parseLocations(sections.get('locations') ?? []), ssnPlain };
+  const p = provider;
+  const licenses: ProviderLicense[] = p.primary_license_number ? [{
+    state: p.primary_license_state ?? '', number: p.primary_license_number, type: p.degree ?? '', status: '',
+    issue_date: p.primary_license_effective ?? '', exp_date: p.primary_license_exp ?? '',
+  }] : [];
+  const malpracticePolicies: MalpracticePolicy[] = p.malpractice_carrier || p.malpractice_policy_no ? [{
+    carrier: p.malpractice_carrier ?? '', policy_no: p.malpractice_policy_no ?? '', per_claim: p.malpractice_per_claim ?? '',
+    aggregate: p.malpractice_aggregate ?? '', effective_date: '', exp_date: p.malpractice_exp ?? '',
+  }] : [];
+  return { ok: true, provider, confidence, practiceLocations: parseLocations(sections.get('locations') ?? []), licenses, malpracticePolicies, ssnPlain };
 }

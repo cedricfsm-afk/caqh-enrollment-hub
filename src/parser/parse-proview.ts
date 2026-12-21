@@ -1,4 +1,5 @@
-import type { CaqhPracticeLocation, Confidence, Provider } from '../model/types';
+import { todayIso } from '../model/dates';
+import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense } from '../model/types';
 import {
   CAQH_FIELD_MAP, PROVIEW_HEADER, PROVIEW_LABELS as L, PROVIEW_SECTIONS, type ProviewSection,
 } from './caqh-field-map';
@@ -119,23 +120,45 @@ function blocks(ps: Pair[], start: string[]): Pair[][] {
   return out;
 }
 const yes = (s?: string) => /^y/i.test(s ?? '');
-const mdy = (s?: string) => {
-  const m = (s ?? '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  return m ? `${m[3]}${m[1].padStart(2, '0')}${m[2].padStart(2, '0')}` : '';
-};
+const money = (s: string) => s.replace(/[$,\s]/g, '').replace(/\.00$/, '');
 const year = (s?: string) => (s ?? '').match(/(\d{4})\s*$/)?.[1] ?? s;
 
-function pickLicense(ps: Pair[]): { lic?: Pair[]; ambiguous: boolean } {
-  const all = blocks(ps.slice(0, Math.max(0, idx(ps, L.deaHave)) || ps.length), L.licenseState);
-  if (!all.length) return { ambiguous: false };
-  const tx = all.filter((b) => (get(b, L.licenseState) ?? '').toUpperCase() === 'TX');
-  const pool = tx.length ? tx : all;
-  const score = (b: Pair[]) =>
-    (/^(RN|LVN|LPN)$/i.test(get(b, L.licenseType) ?? '') ? 0 : 4)
-    + (yes(get(b, L.licensePractice)) ? 2 : 0)
-    + (/^active$/i.test(get(b, L.licenseStatus) ?? '') ? 1 : 0);
-  const best = [...pool].sort((a, b) => score(b) - score(a))[0];
-  return { lic: best, ambiguous: pool.length > 1 };
+const iso = (s?: string) => {
+  const m = (s ?? '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : (s ?? '').trim();
+};
+
+/**
+ * Every active license, main one first. Active = status not inactive/expired, and
+ * not past its expiration date. Main = TX, not an RN/LVN base license, practicing there.
+ */
+function activeLicenses(ps: Pair[], today: string): ProviderLicense[] {
+  const end = idx(ps, L.deaHave);
+  const all = blocks(end < 0 ? ps : ps.slice(0, end), L.licenseState).map((b) => ({
+    practice: yes(get(b, L.licensePractice)),
+    lic: {
+      state: (get(b, L.licenseState) ?? '').toUpperCase(), number: get(b, L.licenseNumber) ?? '',
+      type: get(b, L.licenseType) ?? '', status: get(b, L.licenseStatus) ?? '',
+      issue_date: iso(get(b, L.licenseIssue)), exp_date: iso(get(b, L.licenseExp)),
+    },
+  }));
+  const active = all.filter(({ lic }) => lic.number && !L.inactiveStatus.test(lic.status)
+    && !(/^\d{4}-\d{2}-\d{2}$/.test(lic.exp_date) && lic.exp_date < today));
+  const score = ({ lic, practice }: (typeof all)[number]) =>
+    (lic.state === 'TX' ? 8 : 0) + (/^(RN|LVN|LPN)$/i.test(lic.type) ? 0 : 4) + (practice ? 2 : 0) + (/^active$/i.test(lic.status) ? 1 : 0);
+  return active.sort((a, b) => score(b) - score(a)).map((x) => x.lic);
+}
+
+/** Latest policy (by current expiration date), then the one before it. */
+function latestPolicies(ins: Pair[]): MalpracticePolicy[] {
+  return blocks(ins, L.policyNumber)
+    .map((b) => ({
+      carrier: get(b, L.carrier) ?? '', policy_no: get(b, L.policyNumber) ?? '',
+      per_claim: get(b, L.perClaim) ?? '', aggregate: get(b, L.aggregate) ?? '',
+      effective_date: iso(get(b, L.policyEffective)), exp_date: iso(get(b, L.policyExp)),
+    }))
+    .sort((a, b) => b.exp_date.localeCompare(a.exp_date) || b.effective_date.localeCompare(a.effective_date))
+    .slice(0, 2);
 }
 
 function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
@@ -169,7 +192,7 @@ function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
   });
 }
 
-export function parseProview(lines: TextLine[]): ParseResult {
+export function parseProview(lines: TextLine[], today = todayIso()): ParseResult {
   const sec = bySection(proviewEntries(lines));
   const P = (s: ProviewSection) => pairsOf(sec.get(s));
   const personal = P('personal'), ids = P('ids'), edu = P('education'), spec = P('specialty'), ins = P('insurance');
@@ -208,13 +231,13 @@ export function parseProview(lines: TextLine[]): ParseResult {
     raw.board_cert_exp = get(board, L.boardExp);
   }
 
-  const { lic, ambiguous } = pickLicense(ids);
+  const licenses = activeLicenses(ids, today);
+  const lic = licenses[0];
   if (lic) {
-    raw.primary_license_state = get(lic, L.licenseState);
-    raw.primary_license_number = get(lic, L.licenseNumber);
-    raw.primary_license_effective = get(lic, L.licenseIssue);
-    raw.primary_license_exp = get(lic, L.licenseExp);
-    if (ambiguous && raw.primary_license_number) forced.primary_license_number = 'uncertain';
+    raw.primary_license_state = lic.state;
+    raw.primary_license_number = lic.number;
+    raw.primary_license_effective = lic.issue_date;
+    raw.primary_license_exp = lic.exp_date;
   }
   const dIdx = idx(ids, L.deaHave);
   if (dIdx >= 0) {
@@ -235,19 +258,14 @@ export function parseProview(lines: TextLine[]): ParseResult {
   const res = get([...P('training'), ...edu], L.residencyEnd);
   raw.residency_completion_year = res === undefined ? undefined : year(res);
 
-  const policies = blocks(ins, L.policyNumber);
-  if (policies.length) {
-    // The policy that runs the longest is the current one.
-    // Prefer a real policy number, then the policy that runs the longest.
-    const real = (b: Pair[]) => (/^(n\/?a|none)?$/i.test((get(b, L.policyNumber) ?? '').trim()) ? 0 : 1);
-    const pol = [...policies].sort((a, b) => real(b) - real(a)
-      || mdy(get(b, L.policyExp)).localeCompare(mdy(get(a, L.policyExp))))[0];
-    raw.malpractice_policy_no = get(pol, L.policyNumber);
-    raw.malpractice_carrier = get(pol, L.carrier);
-    raw.malpractice_per_claim = get(pol, L.perClaim);
-    raw.malpractice_aggregate = get(pol, L.aggregate);
-    raw.malpractice_exp = get(pol, L.policyExp);
-    if (policies.length > 1 && raw.malpractice_carrier) forced.malpractice_carrier = 'uncertain';
+  const malpracticePolicies = latestPolicies(ins);
+  const pol = malpracticePolicies[0];
+  if (pol) {
+    raw.malpractice_policy_no = pol.policy_no;
+    raw.malpractice_carrier = pol.carrier;
+    raw.malpractice_per_claim = pol.per_claim;
+    raw.malpractice_aggregate = pol.aggregate;
+    raw.malpractice_exp = pol.exp_date;
   }
 
   const answers = P('disclosures').filter((p) => /^\d+\./.test(p.label) && p.value);
@@ -273,5 +291,6 @@ export function parseProview(lines: TextLine[]): ParseResult {
       confidence[rule.field] = conf;
     }
   }
-  return { ok: true, provider, confidence, practiceLocations: parseLocations(sec.get('locations')), ssnPlain };
+  return { ok: true, provider, confidence, practiceLocations: parseLocations(sec.get('locations')),
+    licenses, malpracticePolicies: malpracticePolicies.map((m) => ({ ...m, per_claim: money(m.per_claim), aggregate: money(m.aggregate) })), ssnPlain };
 }

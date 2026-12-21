@@ -19,12 +19,12 @@ describe('parseCaqh on the ProView print layout', () => {
       caqh_id: '90007777', caqh_last_attest_date: '2026-10-15',
       primary_specialty: 'Nurse Practitioner, Pediatrics', taxonomy_primary: '363LP0200X',
       primary_license_state: 'TX', primary_license_number: 'AP90022',
-      primary_license_effective: '2015-03-01', primary_license_exp: '2027-06-30',
+      primary_license_effective: '2015-03-01', primary_license_exp: '2031-06-30',
       dea_number: 'N/A', dea_exp: '',
       medical_school: 'Sample State University, Health Science Center', graduation_year: '2010',
       board_certified: 'Yes', board_name: 'Sample Pediatric Nursing Board', board_cert_exp: '2030-01-31',
-      malpractice_carrier: 'SAMPLE Mutual Liability', malpractice_policy_no: 'SMP-1234567',
-      malpractice_per_claim: '1000000', malpractice_aggregate: '3000000', malpractice_exp: '2027-06-01',
+      malpractice_carrier: 'SAMPLE County Hospital District', malpractice_policy_no: 'n/a',
+      malpractice_per_claim: '100000', malpractice_aggregate: '300000', malpractice_exp: '2027-12-31',
       adverse_action_disclosed: 'No', ssn_last4: '4321',
     });
     for (const f of ['legal_last_name', 'dob', 'individual_npi', 'caqh_id', 'taxonomy_primary', 'dea_number',
@@ -33,11 +33,24 @@ describe('parseCaqh on the ProView print layout', () => {
     }
   });
 
-  it('flags picks between several licenses or policies for review', async () => {
+  it('keeps every active license, main one first, and skips inactive or expired ones', async () => {
     const r = await parse(fixture('caqh_proview_sample.pdf'));
     if (!r.ok) throw new Error(r.error);
-    expect(r.confidence.primary_license_number).toBe('uncertain');
-    expect(r.confidence.malpractice_carrier).toBe('uncertain');
+    expect(r.licenses).toEqual([
+      { state: 'TX', number: 'AP90022', type: 'APN', status: '', issue_date: '2015-03-01', exp_date: '2031-06-30' },
+      { state: 'TX', number: '900111', type: 'RN', status: 'Active', issue_date: '', exp_date: '2031-06-30' },
+    ]);
+    expect(r.confidence.primary_license_number).toBe('parsed');
+  });
+
+  it('keeps the latest malpractice policy and the one before it', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.malpracticePolicies).toEqual([
+      { carrier: 'SAMPLE County Hospital District', policy_no: 'n/a', per_claim: '100000', aggregate: '300000', effective_date: '2026-01-01', exp_date: '2027-12-31' },
+      { carrier: 'SAMPLE Mutual Liability', policy_no: 'SMP-1234567', per_claim: '1000000', aggregate: '3000000', effective_date: '2026-01-01', exp_date: '2027-06-01' },
+    ]);
+    expect(r.confidence.malpractice_carrier).toBe('parsed');
   });
 
   it('returns the SSN separately, never on the provider', async () => {

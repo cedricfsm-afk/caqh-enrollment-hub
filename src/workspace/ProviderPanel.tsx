@@ -3,6 +3,7 @@ import { blankLocation } from '../model/factories';
 import { newId } from '../model/id';
 import { DOC_TYPES, GROUP_DOC_TYPES, type Location, type Provider } from '../model/types';
 import { AssignmentsCard } from './AssignmentsCard';
+import { CaqhCredentialsCard } from './CaqhCredentialsCard';
 import { DocumentsChecklist } from './DocumentsChecklist';
 import { FieldCard } from './FieldCard';
 import { PROVIDER_CARDS } from './fields';
@@ -45,6 +46,7 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
           </section>
         ))}
       </div>
+      <CaqhCredentialsCard provider={provider} />
       <AssignmentsCard provider={provider} locations={locations} />
       {provider.caqh_practice_locations.length > 0 && (
         <section className="card" aria-label="CAQH practice locations">

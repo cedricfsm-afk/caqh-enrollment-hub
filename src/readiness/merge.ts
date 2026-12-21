@@ -59,6 +59,10 @@ export function mergedProvider(keep: Provider, drop: Provider, choices: Record<s
   const locKey = (c: Provider['caqh_practice_locations'][number]) => `${normalizeAddress(c.address_1)}|${c.zip.slice(0, 5)}`;
   const locs = new Set(out.caqh_practice_locations.map(locKey));
   out.caqh_practice_locations = [...out.caqh_practice_locations, ...drop.caqh_practice_locations.filter((c) => !locs.has(locKey(c)))];
+  const licKey = (l: NonNullable<Provider['licenses']>[number]) => `${l.state}|${l.number.trim().toUpperCase()}`;
+  const lics = new Set((out.licenses ?? []).map(licKey));
+  out.licenses = [...(keep.licenses ?? []), ...(drop.licenses ?? []).filter((l) => !lics.has(licKey(l)))];
+  if (!(out.malpractice_policies ?? []).length) out.malpractice_policies = drop.malpractice_policies ?? [];
   if (choices.languages !== 'drop') out.languages = [...new Set([...keep.languages, ...drop.languages])];
   return out;
 }

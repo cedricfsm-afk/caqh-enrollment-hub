@@ -121,6 +121,8 @@ export const PROVIEW_LABELS = {
   licenseNumber: ['License Number'],
   licenseType: ['License Type'],
   licenseStatus: ['License Status'],
+  /** Statuses that mean the license is not in force. */
+  inactiveStatus: /\b(inactive|expired|lapsed|revoked|suspended|surrendered|retired|cancel+ed|closed|denied)\b/i,
   licensePractice: ['Do you currently practice in this state?'],
   licenseIssue: ['Issue Date'],
   licenseExp: ['Expiration Date'],
@@ -141,6 +143,7 @@ export const PROVIEW_LABELS = {
   perClaim: ['Amount of coverage per occurrence'],
   aggregate: ['Amount of coverage aggregate'],
   policyExp: ['Current Expiration Date'],
+  policyEffective: ['Current Effective Date'],
   locStart: ['General Information'],
   locName: ['Practice Name'],
   locStreet1: ['Street 1'],
