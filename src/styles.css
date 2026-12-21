@@ -206,3 +206,10 @@ button.danger { background: #b3261e; color: #fff; }
 .owner-ssn { display: inline-flex; gap: 6px; align-items: center; }
 .copy-list.owner { border-top: 1px dashed var(--line); padding-top: 4px; }
 .bad-date { border-color: var(--bad) !important; background: #fde4e1; }
+.provider-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.provider-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge.bad { background: #fde4e1; color: #a4161a; border: 1px solid #f2a39b; font-weight: 700; }
+.npi-lookup { font-size: 12px; display: inline-block; margin: 0 0 6px; }
+.roster-group { margin: 6px 0; } .roster-group > button.group-head { width: 100%; display: flex; justify-content: space-between; font-weight: 700; background: #eef1f5; }
+.roster-group ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.row.terminated .name { text-decoration: line-through; color: var(--muted); }

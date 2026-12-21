@@ -22,7 +22,7 @@ describe('readiness pills', () => {
   it('sidebar shows the worst status per provider', async () => {
     render(<Workspace />);
     const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
-    const pill = async (n: RegExp) => within(await within(roster).findByRole('button', { name: n })).findByTestId('readiness-pill');
+    const pill = async (n: RegExp) => within((await within(roster).findAllByRole('button', { name: n }))[0]).findByTestId('readiness-pill');
     expect(await pill(/SAMPLE-Rivera/)).toHaveTextContent('READY');
     expect(await pill(/SAMPLE-Okafor/)).toHaveTextContent('BLOCKED');
     expect(await pill(/SAMPLE-Nguyen/)).toHaveTextContent('WARN');

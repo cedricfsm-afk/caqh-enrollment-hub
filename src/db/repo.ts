@@ -86,11 +86,12 @@ function nextTimestamp(): string {
 
 async function write(
   action: AuditAction, t: EntityTable, id: Key, label: string, source: string,
-  changes: AuditChange[], before: Record<string, unknown> | null,
+  changes: AuditChange[], before: Record<string, unknown> | null, keepSsn = false,
 ) {
   await db.audit_log.add({
     log_id: newId(), timestamp: nextTimestamp(), action_type: action, entity_type: t,
-    entity_id: idString(id), entity_label: label, source, changes, snapshot_before: scrub(before ?? undefined),
+    entity_id: idString(id), entity_label: label, source, changes,
+    snapshot_before: keepSsn ? before : scrub(before ?? undefined),
     reverted: false,
   });
   countEdit();
@@ -115,11 +116,33 @@ export async function upsert<T extends EntityTable>(
   });
 }
 
-export async function remove(t: EntityTable, id: Key, source: Source, action: AuditAction = 'DELETE'): Promise<void> {
+/**
+ * Deletes one row and logs it with a snapshot. `keepSsn` keeps the SSN ciphertext in the snapshot
+ * (provider hard delete only), so undoing the delete brings the SSN back; it stays encrypted.
+ */
+export async function remove(
+  t: EntityTable, id: Key, source: Source | string, action: AuditAction = 'DELETE', keepSsn = false,
+): Promise<void> {
   await db.transaction('rw', db.table(t), db.audit_log, async () => {
     const before = (await table(t).get(id)) as Record<string, unknown> | undefined;
     if (!before) return;
     await table(t).delete(id);
-    await write(action, t, id, labelOf(t, before), source, [], before);
+    await write(action, t, id, labelOf(t, before), source, [], before, keepSsn);
+  });
+}
+
+/** Source on the audit entries of a provider hard delete (the provider and its assignments + enrollments). */
+export const DELETE_PROVIDER_SOURCE = 'delete-provider';
+
+/** Hard delete: the provider, its assignments and enrollments, each logged so one revert brings all back. */
+export async function deleteProvider(providerId: string): Promise<void> {
+  await db.transaction('rw', [db.providers, db.assignments, db.enrollments, db.audit_log], async () => {
+    for (const e of await db.enrollments.where('provider_id').equals(providerId).toArray()) {
+      await remove('enrollments', keyOf('enrollments', e as unknown as Record<string, unknown>), DELETE_PROVIDER_SOURCE);
+    }
+    for (const a of await db.assignments.where('provider_id').equals(providerId).toArray()) {
+      await remove('assignments', keyOf('assignments', a as unknown as Record<string, unknown>), DELETE_PROVIDER_SOURCE);
+    }
+    await remove('providers', providerId, DELETE_PROVIDER_SOURCE, 'DELETE', true);
   });
 }

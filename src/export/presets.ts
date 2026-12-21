@@ -152,6 +152,14 @@ export const GETTERS: Record<string, Getter> = {
   Cultural_Competency_YN: (r) => yn(r.location.cultural_competency),
   PCP_or_Specialist: (r) => r.provider.pcp_or_specialist,
   Panel_ID_Or_IPA_Site_Code: (r) => r.location.panel_id_or_ipa_site_code,
+  // Provider status, privileges, taxonomies
+  Provider_Status: (r) => r.provider.status ?? 'Active',
+  Provider_Termination_Date: (r) => d(r.provider.termination_date ?? ''),
+  Provider_Ethnicity: (r) => r.provider.ethnicity || 'N/A',
+  Hospital_Privileges_Name: (r) => r.provider.hospital_privileges?.[0]?.hospital_name ?? '',
+  Hospital_Privileges_NPI: (r) => r.provider.hospital_privileges?.[0]?.hospital_npi ?? '',
+  Hospital_Privileges_EIN: (r) => digitsOnly(r.provider.hospital_privileges?.[0]?.hospital_ein),
+  Hospital_Privileges_Address: (r) => r.provider.hospital_privileges?.[0]?.hospital_address ?? '',
   // Facility/Group details
   Facility_Group_Type: (r) => r.location.group_type ?? '',
   Authorized_Signer_Name: (r) => r.location.authorized_signer_name ?? '',

@@ -4,7 +4,7 @@ import type {
 } from '../model/types';
 import { normalizeAddress } from '../readiness/hygiene';
 import { formatSchedule } from '../model/schedule';
-import { maskSsn } from '../model/ssn';
+import { digitsOnly, maskSsn } from '../model/ssn';
 
 /** What a fill can read. `caqhLocation` is the provider's CAQH practice location that matches the chosen location. */
 export interface ExtraContext {
@@ -17,7 +17,7 @@ export interface ExtraContext {
 export interface ExtraSource {
   key: string;
   label: string;
-  group: 'CAQH details' | 'Location';
+  group: 'Provider' | 'CAQH details' | 'Location';
   /** Value as text, already formatted (dates MM-DD-YYYY, months MM/YYYY, Yes/No). */
   get: (c: ExtraContext) => string;
 }
@@ -312,6 +312,25 @@ export const EXTRA_SOURCES: ExtraSource[] = [
       if (!x) return '';
       return f === 'street' ? street(x) : x[f] ?? '';
     }, 'Location'))),
+  ...[0, 1, 2].flatMap((i) => {
+    const h = (c: ExtraContext) => (c.provider.hospital_privileges ?? [])[i];
+    const t = (c: ExtraContext) => {
+      const list = [...(c.provider.taxonomies ?? [])].sort((a, b) => Number(b.primary) - Number(a.primary));
+      return list[i];
+    };
+    return [
+      S(`provider.hosp.${i}.name`, `Hospital privileges ${n(i)} name`, (c) => h(c)?.hospital_name ?? '', 'Provider'),
+      S(`provider.hosp.${i}.npi`, `Hospital privileges ${n(i)} NPI`, (c) => h(c)?.hospital_npi ?? '', 'Provider'),
+      S(`provider.hosp.${i}.ein`, `Hospital privileges ${n(i)} EIN`, (c) => digitsOnly(h(c)?.hospital_ein ?? ''), 'Provider'),
+      S(`provider.hosp.${i}.address`, `Hospital privileges ${n(i)} address`, (c) => h(c)?.hospital_address ?? '', 'Provider'),
+      S(`provider.tax.${i}.code`, `Taxonomy ${n(i)} code (primary first)`, (c) => t(c)?.code ?? '', 'Provider'),
+      S(`provider.tax.${i}.desc`, `Taxonomy ${n(i)} description`, (c) => t(c)?.desc ?? '', 'Provider'),
+      S(`provider.tax.${i}.state`, `Taxonomy ${n(i)} state`, (c) => t(c)?.state ?? '', 'Provider'),
+      S(`provider.tax.${i}.license`, `Taxonomy ${n(i)} license`, (c) => t(c)?.license ?? '', 'Provider'),
+    ];
+  }),
+  S('provider.status', 'Provider status (Active / Terminated)', (c) => c.provider.status ?? 'Active', 'Provider'),
+  S('provider.termination_date', 'Provider termination date', (c) => date(c.provider.termination_date), 'Provider'),
   S('location.schedule', 'Location schedule (open days and hours)', (c) => formatSchedule(c.location?.schedule), 'Location'),
   S('location.office_hours', 'Office hours (provider at location, else location schedule, else CAQH)', (c) => officeHours(c), 'Location'),
   ...[0, 1, 2].flatMap((i) => {

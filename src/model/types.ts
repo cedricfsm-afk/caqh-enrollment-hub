@@ -207,6 +207,27 @@ export interface CaqhProfile {
   disclosures: Record<string, YesNo>;
 }
 
+export type ProviderStatus = 'Active' | 'Terminated';
+export const isTerminated = (p: Pick<Provider, 'status'>): boolean => p.status === 'Terminated';
+
+export interface HospitalPrivilege {
+  id: string;
+  hospital_name: string;
+  hospital_npi: string; // 10 digits
+  hospital_ein: string; // digits only
+  hospital_address: string;
+}
+
+/** One NPPES taxonomy row. */
+export interface Taxonomy {
+  id: string;
+  code: string; // e.g. 207Q00000X
+  desc: string;
+  state: string;
+  license: string;
+  primary: boolean;
+}
+
 export interface EncryptedValue {
   iv: string; // base64
   ct: string; // base64
@@ -276,6 +297,13 @@ export interface Provider {
   malpractice_policies?: MalpracticePolicy[];
   /** Extra CAQH details for long forms. Missing on older records and hand-made providers. */
   caqh_profile?: CaqhProfile;
+  /** Hospital / facility privileges (repeatable). Missing on older records. */
+  hospital_privileges?: HospitalPrivilege[];
+  /** NPPES taxonomies. The primary one is mirrored into taxonomy_primary. Missing on older records. */
+  taxonomies?: Taxonomy[];
+  /** Missing = Active. Terminated providers are hidden from rosters unless shown on purpose. */
+  status?: ProviderStatus;
+  termination_date?: string; // YYYY-MM-DD
   /** Default 'N/A'. Missing on older records. */
   ethnicity?: string;
   /** Practice limitations (e.g. age, gender, new patients). Default 'None'. Missing on older records. */

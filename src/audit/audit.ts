@@ -1,8 +1,9 @@
 import { db } from '../db/db';
-import { ENTITY_TABLES, logAction, parseKey, remove, upsert, type EntityTable } from '../db/repo';
+import { DELETE_PROVIDER_SOURCE, ENTITY_TABLES, logAction, parseKey, remove, upsert, type EntityTable } from '../db/repo';
 import { toCsv } from '../export/format';
 import { maskSsn } from '../model/ssn';
-import type { AuditAction, AuditEntry } from '../model/types';
+import type { AuditAction, AuditEntry, EncryptedValue } from '../model/types';
+import { decryptSsn } from '../crypto/ssn-crypto';
 import { loadReadinessIndex } from '../readiness/batch';
 import type { ReadinessStatus } from '../readiness/types';
 
@@ -43,7 +44,19 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   const key = parseKey(t, entry.entity_id);
   let changed = false;
   let ssnKept = false;
-  await db.transaction('rw', [db.table(t), db.audit_log], async () => {
+  // Undoing a provider hard delete also brings back its assignments and enrollments.
+  const cascade = t === 'providers' && entry.action_type === 'DELETE' && entry.source === DELETE_PROVIDER_SOURCE
+    ? (await db.audit_log.where('timestamp').belowOrEqual(entry.timestamp).toArray()).filter((x) => !x.reverted
+      && x.action_type === 'DELETE' && x.source === DELETE_PROVIDER_SOURCE && (x.entity_type === 'assignments' || x.entity_type === 'enrollments')
+      && x.entity_id.startsWith(`${entry.entity_id}|`))
+    : [];
+  // The kept ciphertext only opens with this device's key (a snapshot from a restored backup may not): check before the transaction.
+  const snapEnc = (entry.snapshot_before as Record<string, unknown> | null)?.ssn_encrypted as EncryptedValue | undefined;
+  let snapSsnOk = false;
+  if (t === 'providers' && entry.action_type === 'DELETE' && snapEnc) {
+    try { await decryptSsn(snapEnc); snapSsnOk = true; } catch { snapSsnOk = false; }
+  }
+  await db.transaction('rw', [...new Set([db.table(t), db.assignments, db.enrollments, db.audit_log])], async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const current = (await (db.table(t) as any).get(key)) as Record<string, unknown> | undefined;
     const before = await db.audit_log.count();
@@ -51,13 +64,20 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
       if (current) await remove(t, key, 'revert', 'REVERT');
     } else {
       const snap = { ...(entry.snapshot_before as Record<string, unknown>) };
-      if (t === 'providers') {
+      // A hard-delete snapshot keeps the SSN ciphertext; other snapshots never hold it, so the current SSN stays.
+      if (t === 'providers' && !(entry.action_type === 'DELETE' && !current && snapSsnOk)) {
         snap.ssn_encrypted = current?.ssn_encrypted ?? null;
         snap.ssn_last4 = current?.ssn_last4 ?? '';
         ssnKept = !!current && current.ssn_last4 !== (entry.snapshot_before as Record<string, unknown>).ssn_last4;
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await upsert(t, snap as any, 'revert', 'REVERT');
+    }
+    for (const c of cascade) {
+      const ct = c.entity_type as EntityTable;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (!(await (db.table(ct) as any).get(parseKey(ct, c.entity_id)))) await upsert(ct, c.snapshot_before as any, 'revert', 'REVERT');
+      await db.audit_log.update(c.log_id, { reverted: true });
     }
     changed = (await db.audit_log.count()) > before;
     await db.audit_log.update(logId, { reverted: true });

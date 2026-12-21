@@ -25,7 +25,9 @@ describe('roster sidebar', () => {
     render(<Workspace />);
     const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
     const rows = await within(roster).findAllByRole('button', { name: /SAMPLE-/ });
-    expect(rows).toHaveLength(4);
+    // Grouped by location: Nguyen works at both sample locations, the new provider has none.
+    expect(rows).toHaveLength(5);
+    expect(within(roster).getByRole('region', { name: 'No location assigned providers' })).toHaveTextContent('SAMPLE-Incomplete');
     const okafor = within(roster).getByRole('button', { name: /SAMPLE-Okafor, Daniel/ });
     expect(okafor).toHaveTextContent('1456789019');
     expect(okafor).toHaveTextContent(/Lic exp \d{2}-\d{2}-\d{4}/);
@@ -43,7 +45,38 @@ describe('roster sidebar', () => {
     expect(within(roster).getAllByRole('button', { name: /SAMPLE-/ })).toHaveLength(1);
     await u.clear(screen.getByRole('searchbox', { name: 'Search providers' }));
     await u.type(screen.getByRole('searchbox', { name: 'Search providers' }), '17654');
-    expect(within(roster).getByRole('button', { name: /SAMPLE-/ })).toHaveTextContent('SAMPLE-Nguyen');
+    expect(within(roster).getAllByRole('button', { name: /SAMPLE-/ }).map((b) => b.textContent)).toEqual([
+      expect.stringContaining('SAMPLE-Nguyen'), expect.stringContaining('SAMPLE-Nguyen'),
+    ]);
+  });
+});
+
+describe('roster grouped by Facility/Group location', () => {
+  it('shows collapsible location headers with provider counts', async () => {
+    const u = userEvent.setup();
+    render(<Workspace />);
+    const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
+    const north = await within(roster).findByRole('region', { name: 'SAMPLE Lone Star – North Austin providers' });
+    expect(within(north).getByTestId('group-count')).toHaveTextContent('2');
+    expect(within(north).getAllByRole('button', { name: /SAMPLE-/ }).map((b) => b.textContent)).toEqual([
+      expect.stringContaining('SAMPLE-Nguyen'), expect.stringContaining('SAMPLE-Rivera'),
+    ]);
+    const head = within(north).getByRole('button', { name: /North Austin/, expanded: true });
+    await u.click(head);
+    expect(head).toHaveAttribute('aria-expanded', 'false');
+    expect(within(north).queryAllByRole('button', { name: /SAMPLE-/ })).toHaveLength(0);
+  });
+
+  it('hides terminated providers unless shown', async () => {
+    const u = userEvent.setup();
+    const p = (await db.providers.get('sample-prov-2'))!;
+    await upsert('providers', { ...p, status: 'Terminated', termination_date: '2026-12-01' }, 'ui');
+    render(<Workspace />);
+    const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
+    await within(roster).findAllByRole('button', { name: /SAMPLE-Rivera/ });
+    expect(within(roster).queryByRole('button', { name: /SAMPLE-Okafor/ })).toBeNull();
+    await u.click(within(roster).getByLabelText(/Show terminated \(1\)/));
+    expect(within(roster).getByRole('button', { name: /SAMPLE-Okafor/ })).toHaveTextContent('Terminated');
   });
 });
 

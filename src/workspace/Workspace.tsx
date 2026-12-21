@@ -32,6 +32,7 @@ type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'roster' |
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
+  const assignments = useLiveQuery(() => db.assignments.toArray(), []) ?? [];
   const readiness = useLiveQuery(loadReadinessIndex, []);
   const openDups = readiness ? readiness.duplicates.filter((d) => d.kind === 'exact' || !readiness.ignored.has(d.key)) : [];
   const [locationId, setLocationId] = useState('');
@@ -92,7 +93,7 @@ export function Workspace() {
         : view === 'facility' ? <FacilityDetails location={locations.find((l) => l.location_id === locationId)}
             onEdit={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }} /> : (
       <div className="panes">
-        <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
+        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
           readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
           {provider ? <ProviderPanel provider={provider} locations={locations} /> : <p className="empty">Select or add a provider.</p>}

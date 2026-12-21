@@ -2,8 +2,8 @@ import JSZip from 'jszip';
 import { db } from '../db/db';
 import { logAction } from '../db/repo';
 import { blankAssignment, blankEnrollment } from '../model/factories';
-import type {
-  Assignment, Enrollment, EnrollmentStatus, Location, Payer, Provider,
+import {
+  isTerminated, type Assignment, type Enrollment, type EnrollmentStatus, type Location, type Payer, type Provider,
 } from '../model/types';
 import { toCsv, toTsv } from './format';
 import { GETTERS, PRESETS, payerDef, type ExportPreset, type PresetDef, type RowCtx } from './presets';
@@ -51,6 +51,16 @@ export async function loadSnapshot(): Promise<Snapshot> {
   ]);
   return { providers, locations, assignments, enrollments, payers };
 }
+
+/** The snapshot without terminated providers (and their rows): what active rosters use. */
+export const withoutTerminated = (s: Snapshot): Snapshot => {
+  const gone = new Set(s.providers.filter(isTerminated).map((p) => p.provider_id));
+  if (!gone.size) return s;
+  return {
+    ...s, providers: s.providers.filter((p) => !gone.has(p.provider_id)),
+    assignments: s.assignments.filter((a) => !gone.has(a.provider_id)), enrollments: s.enrollments.filter((e) => !gone.has(e.provider_id)),
+  };
+};
 
 /** Key for one provider at one location (same format as assignments). */
 export const pairKey = (providerId: string, locationId: string): string => `${providerId}|${locationId}`;
