@@ -11,6 +11,8 @@ export interface RowCtx {
   assignment: Assignment;
   enrollment: Enrollment;
   payer: Payer;
+  /** Provider assigned to the location with no enrollment for the chosen payers: action/payer cells blank. */
+  noEnrollment?: boolean;
 }
 
 export type ExportPreset = Exclude<PayerPreset, 'none'>;
@@ -45,9 +47,9 @@ const effective = (r: RowCtx) =>
 /** Every column name used by any preset, mapped to how it is filled. */
 export const GETTERS: Record<string, Getter> = {
   // Action and dates
-  Update_Type: (r, p) => p.actionCodes[r.enrollment.enrollment_action] ?? r.enrollment.enrollment_action,
-  Action_Type: (r, p) => p.actionCodes[r.enrollment.enrollment_action] ?? r.enrollment.enrollment_action,
-  Enrollment_Action: (r, p) => p.actionCodes[r.enrollment.enrollment_action] ?? r.enrollment.enrollment_action,
+  Update_Type: (r, p) => r.noEnrollment ? '' : p.actionCodes[r.enrollment.enrollment_action] ?? r.enrollment.enrollment_action,
+  Action_Type: (r, p) => r.noEnrollment ? '' : p.actionCodes[r.enrollment.enrollment_action] ?? r.enrollment.enrollment_action,
+  Enrollment_Action: (r, p) => r.noEnrollment ? '' : p.actionCodes[r.enrollment.enrollment_action] ?? r.enrollment.enrollment_action,
   Effective_Date: (r) => d(effective(r)),
   Termination_Reason: (r) => r.enrollment.termination_reason,
   // Payer

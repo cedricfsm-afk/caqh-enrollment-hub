@@ -131,8 +131,8 @@ describe('roster join', () => {
   it('filters rows to picked provider-at-location pairs and lists providers per location', async () => {
     const s = await loadSnapshot();
     const picked = new Set([pairKey('sample-prov-1', 'sample-loc-1')]);
-    expect(joinRows(s, 'tx_medicaid', undefined, picked).map((r) => r.payer.payer_id)).toEqual(['tmhp']);
-    expect(buildRoster(s, 'tx_medicaid', undefined, new Set()).rows).toHaveLength(0);
+    expect(joinRows(s, 'tx_medicaid', undefined, { pairs: picked }).map((r) => r.payer.payer_id)).toEqual(['tmhp']);
+    expect(buildRoster(s, 'tx_medicaid', undefined, { pairs: new Set() }).rows).toHaveLength(0);
     const opts = scopeOptions(s);
     expect(opts.map((o) => o.location.location_id).sort()).toEqual(['sample-loc-1', 'sample-loc-2']);
     const loc1 = opts.find((o) => o.location.location_id === 'sample-loc-1')!;

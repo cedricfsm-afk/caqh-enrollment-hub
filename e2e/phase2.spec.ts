@@ -20,6 +20,7 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
 
   await page.getByRole('button', { name: 'Roster Export' }).click();
   const dlg = page.getByRole('dialog', { name: 'Roster export' });
+  await dlg.getByRole('checkbox', { name: 'No enrollment' }).uncheck();
   await dlg.getByLabel('Preset').selectOption('tx_medicaid');
   const table = dlg.getByRole('table', { name: 'Roster preview' });
   await expect(table.getByRole('row')).toHaveCount(3);
@@ -46,6 +47,10 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   await dlg.getByRole('checkbox', { name: 'SAMPLE Gulf Coast – Houston Medical Center' }).uncheck();
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).not.toContainText('SAMPLE-Okafor');
+  // "No enrollment" adds Nguyen, assigned to North Austin with no TX Medicaid enrollment.
+  await dlg.getByRole('checkbox', { name: 'No enrollment' }).check();
+  await expect(table.getByRole('row')).toHaveCount(3);
+  await expect(table).toContainText('SAMPLE-Nguyen, Grace · SAMPLE Lone Star – North Austin · No enrollment');
 
   expect(offenders).toEqual([]);
   await ctx.close();
