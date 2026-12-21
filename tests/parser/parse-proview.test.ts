@@ -61,6 +61,16 @@ describe('parseCaqh on the ProView print layout', () => {
     expect(JSON.stringify(r.provider)).not.toContain('900-55-4321');
   });
 
+  it('reads work history with the gap explanation on the job before the gap', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.workHistory).toEqual([
+      { organization: 'SAMPLE Example Pediatrics PA', role: 'Pediatrics', start_date: '2019-07', end_date: 'Present', gap_explanation: '' },
+      { organization: "SAMPLE Children's Hospital, PLLC", role: '', start_date: '2010-06', end_date: '2018-08',
+        gap_explanation: 'Academic/Training leave (gap 2018-09 to 2019-06)' },
+    ]);
+  });
+
   it('reads only active practice locations', async () => {
     const r = await parse(fixture('caqh_proview_sample.pdf'));
     if (!r.ok) throw new Error(r.error);

@@ -1,4 +1,4 @@
-import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense } from '../model/types';
+import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem } from '../model/types';
 import { CAQH_FIELD_MAP, CAQH_SECTIONS, LOCATION_LABELS, type SectionKey } from './caqh-field-map';
 import type { TextLine } from './extract';
 import { isProview, parseProview } from './parse-proview';
@@ -13,6 +13,8 @@ export type ParseResult =
       licenses: ProviderLicense[];
       /** Latest malpractice policy, then the one before it. */
       malpracticePolicies: MalpracticePolicy[];
+      /** Jobs from CAQH work history (ids are added on import). Gap explanations sit on the job before the gap. */
+      workHistory: Array<Omit<WorkHistoryItem, 'id'>>;
       /** Plain SSN for the caller to encrypt immediately. Never stored as-is. */
       ssnPlain?: string;
     }
@@ -115,5 +117,5 @@ export function parseCaqh(lines: TextLine[]): ParseResult {
     carrier: p.malpractice_carrier ?? '', policy_no: p.malpractice_policy_no ?? '', per_claim: p.malpractice_per_claim ?? '',
     aggregate: p.malpractice_aggregate ?? '', effective_date: '', exp_date: p.malpractice_exp ?? '',
   }] : [];
-  return { ok: true, provider, confidence, practiceLocations: parseLocations(sections.get('locations') ?? []), licenses, malpracticePolicies, ssnPlain };
+  return { ok: true, provider, confidence, practiceLocations: parseLocations(sections.get('locations') ?? []), licenses, malpracticePolicies, workHistory: [], ssnPlain };
 }

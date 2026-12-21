@@ -1,5 +1,5 @@
 import { todayIso } from '../model/dates';
-import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense } from '../model/types';
+import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem } from '../model/types';
 import {
   CAQH_FIELD_MAP, PROVIEW_HEADER, PROVIEW_LABELS as L, PROVIEW_SECTIONS, type ProviewSection,
 } from './caqh-field-map';
@@ -161,6 +161,48 @@ function latestPolicies(ins: Pair[]): MalpracticePolicy[] {
     .slice(0, 2);
 }
 
+/** MM/YYYY (or MM/DD/YYYY) to YYYY-MM. */
+const ym = (s?: string) => {
+  const m = (s ?? '').trim().match(/^(\d{1,2})\/(?:\d{1,2}\/)?(\d{4})$/);
+  return m ? `${m[2]}-${m[1].padStart(2, '0')}` : (s ?? '').trim();
+};
+
+/**
+ * Jobs from WORK HISTORY INFORMATION, in CAQH order. Each "Employment Gap Record"
+ * explanation goes on the job that ended last before the gap (else the job after it).
+ */
+function parseWork(es: Entry[] = []): Array<Omit<WorkHistoryItem, 'id'>> {
+  // Sub-headings can print in either font, so match them as headings or as labels.
+  const at = (labels: string[]) => es.findIndex((e) => labels.map(key).includes(key(e.kind === 'head' ? e.text : e.kind === 'pair' ? e.label : '')));
+  const stop = at(L.workEnd);
+  const gi = at(L.gapStart);
+  const g = gi >= 0 && (stop < 0 || gi < stop) ? gi : -1;
+  const jobPairs = pairsOf(es.slice(0, g >= 0 ? g : stop >= 0 ? stop : es.length));
+  const gapPairs = g < 0 ? [] : pairsOf(es.slice(g + 1, stop > g ? stop : es.length));
+  const jobs = blocks(jobPairs, L.jobName).map((b) => ({
+    organization: b[0].value,
+    role: get(b, L.jobDept) ?? '',
+    start_date: ym(get(b, L.jobStart)),
+    end_date: yes(get(b, L.jobCurrent)) ? 'Present' : ym(get(b, L.jobEnd)),
+    gap_explanation: '',
+  }));
+  if (gapPairs.length && jobs.length) {
+    // Gap records repeat Start Date / End Date / Gap Explanation.
+    const gaps = blocks(gapPairs, L.jobStart);
+    for (const gp of gaps) {
+      const why = get(gp, L.gapExplain) ?? '';
+      if (!why) continue;
+      const from = ym(get(gp, L.jobStart)), to = ym(get(gp, L.jobEnd));
+      const before = jobs.filter((j) => j.end_date !== 'Present' && j.end_date <= from).sort((x, y) => y.end_date.localeCompare(x.end_date))[0];
+      const after = jobs.filter((j) => j.start_date >= to).sort((x, y) => x.start_date.localeCompare(y.start_date))[0];
+      const job = before ?? after ?? jobs[0];
+      const note = `${why} (gap ${from} to ${to})`;
+      job.gap_explanation = job.gap_explanation ? `${job.gap_explanation}; ${note}` : note;
+    }
+  }
+  return jobs;
+}
+
 function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
   // Sub-headings can print in either font, so match them as headings or as empty labels.
   const text = (e: Entry) => key(e.kind === 'head' ? e.text : e.kind === 'pair' ? e.label : '');
@@ -291,6 +333,6 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
       confidence[rule.field] = conf;
     }
   }
-  return { ok: true, provider, confidence, practiceLocations: parseLocations(sec.get('locations')),
+  return { ok: true, provider, confidence, practiceLocations: parseLocations(sec.get('locations')), workHistory: parseWork(sec.get('work')),
     licenses, malpracticePolicies: malpracticePolicies.map((m) => ({ ...m, per_claim: money(m.per_claim), aggregate: money(m.aggregate) })), ssnPlain };
 }
