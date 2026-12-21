@@ -24,7 +24,7 @@ function download(text: string, type: string, name: string) {
   URL.revokeObjectURL(a.href);
 }
 
-export function ExpirationsDashboard({ onBack }: { onBack: () => void }) {
+export function ExpirationsDashboard() {
   const today = todayIso();
   const data = useLiveQuery(async () => {
     const [providers, locations, enrollments, payers, renewals] = await Promise.all([
@@ -72,7 +72,6 @@ export function ExpirationsDashboard({ onBack }: { onBack: () => void }) {
     <section className="expirations" aria-label="Expirations dashboard">
       <header className="exp-head">
         <h2>Expirations</h2>
-        <button type="button" onClick={onBack}>← Back to workspace</button>
         <div className="actions">
           <button type="button" disabled={!shown.length}
             onClick={() => { download(renewalCsv(shown, renewals), 'text/csv;charset=utf-8', renewalFileName(today)); setMsg(`Exported ${shown.length} rows.`); }}>

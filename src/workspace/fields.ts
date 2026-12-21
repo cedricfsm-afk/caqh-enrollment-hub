@@ -84,3 +84,12 @@ export const locationFieldLabel = (f: string): string => LOC_LABELS.get(f) ?? f;
 const LABELS = new Map<string, string>(PROVIDER_CARDS.flatMap((c) => c.fields.map((f) => [f.field, f.label] as [string, string])));
 LABELS.set('ssn', 'SSN');
 export const providerFieldLabel = (f: string): string => LABELS.get(f) ?? f;
+
+/** Facility/Group Details sections (field names from LOCATION_FIELDS; any field not listed shows under "Other"). */
+export const LOCATION_SECTIONS: Array<{ title: string; fields: Array<keyof Location & string> }> = [
+  { title: 'Facility/Group', fields: ['group_name', 'dba_name', 'group_npi', 'ein_tin', 'group_medicaid_number', 'group_medicare_number', 'clia_number', 'panel_id_or_ipa_site_code'] },
+  { title: 'Service location', fields: ['service_location_name', 'service_address_1', 'service_address_2', 'service_city', 'service_state', 'service_zip', 'service_county', 'service_phone', 'service_fax', 'service_email'] },
+  { title: 'Billing, correspondence & pay-to', fields: ['billing_address_same', 'billing_address_1', 'billing_city', 'billing_state', 'billing_zip', 'correspondence_address_same', 'correspondence_address_1', 'correspondence_city', 'correspondence_state', 'correspondence_zip', 'payto_address_1', 'payto_city', 'payto_state', 'payto_zip'] },
+  { title: 'Office manager', fields: ['office_manager_name', 'office_manager_phone', 'office_manager_fax', 'office_manager_email'] },
+  { title: 'Access & services', fields: ['after_hours_access', 'handicap_accessible', 'cultural_competency'] },
+];

@@ -20,6 +20,7 @@ import { AuditLogView } from '../audit/AuditLogView';
 import { BackupBanner } from './BackupBanner';
 import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
+import { FacilityDetails } from './FacilityDetails';
 import { ImportReviewModal } from './ImportReviewModal';
 import { LocationEditor } from './LocationEditor';
 import { ProviderPanel } from './ProviderPanel';
@@ -39,7 +40,7 @@ export function Workspace() {
   const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
-  const [view, setView] = useState<'workspace' | 'expirations' | 'pdf' | 'sheet' | 'audit'>('workspace');
+  const [view, setView] = useState<'workspace' | 'expirations' | 'pdf' | 'sheet' | 'audit' | 'facility'>('workspace');
 
   useEffect(() => {
     if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
@@ -78,13 +79,18 @@ export function Workspace() {
         onSettings={() => setDialog('settings')} onLock={lock}
         onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
         onAddLocation={() => { const l = blankLocation(newId()); setEditing(l); setDialog('location'); }}
+        onFacility={() => { setDialog(null); setView('facility'); }}
+        away={view !== 'workspace' || dialog !== null || plan !== null}
+        onBackToWorkspace={() => { setDialog(null); setEditing(null); setPlan(null); setView('workspace'); }}
       />
       <BackupBanner onExport={() => setDialog('backup')} />
       <Tips />
-      {view === 'expirations' ? <ExpirationsDashboard onBack={() => setView('workspace')} />
-        : view === 'pdf' ? <PdfFormFiller onBack={() => setView('workspace')} />
-        : view === 'sheet' ? <SheetFormFiller onBack={() => setView('workspace')} />
-        : view === 'audit' ? <AuditLogView onBack={() => setView('workspace')} /> : (
+      {view === 'expirations' ? <ExpirationsDashboard />
+        : view === 'pdf' ? <PdfFormFiller />
+        : view === 'sheet' ? <SheetFormFiller />
+        : view === 'audit' ? <AuditLogView />
+        : view === 'facility' ? <FacilityDetails location={locations.find((l) => l.location_id === locationId)}
+            onEdit={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }} /> : (
       <div className="panes">
         <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
           readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />

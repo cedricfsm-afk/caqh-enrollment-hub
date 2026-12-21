@@ -70,7 +70,7 @@ async function logSheetGeneration(name: string, providers: string[], rows: numbe
   });
 }
 
-export function SheetFormFiller({ onBack }: { onBack: () => void }) {
+export function SheetFormFiller() {
   const templates = useLiveQuery(listSheetTemplates, []) ?? [];
   const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
@@ -173,7 +173,6 @@ export function SheetFormFiller({ onBack }: { onBack: () => void }) {
   return (
     <section className="expirations pdf-filler" aria-label="Excel and CSV form filler">
       <header className="exp-head">
-        <button type="button" onClick={onBack}>← Back to workspace</button>
         <h2>Excel / CSV Forms</h2>
         <div className="actions">
           <label className="button">

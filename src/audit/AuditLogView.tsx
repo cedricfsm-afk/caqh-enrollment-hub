@@ -48,7 +48,7 @@ function Diff({ e }: { e: AuditEntry }) {
   return <p className="hint">{e.action_type === 'CREATE' ? 'New record. Revert deletes it.' : 'No field changes recorded.'}</p>;
 }
 
-export function AuditLogView({ onBack }: { onBack: () => void }) {
+export function AuditLogView() {
   const entries = useLiveQuery(() => db.audit_log.orderBy('timestamp').reverse().toArray(), []) ?? [];
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState('');
@@ -76,7 +76,6 @@ export function AuditLogView({ onBack }: { onBack: () => void }) {
   return (
     <section className="audit-view" aria-label="Audit log">
       <div className="row-actions">
-        <button type="button" onClick={onBack}>← Back</button>
         <h2>Audit Log</h2>
         <span className="hint">{entries.length} entries</span>
         <input type="search" placeholder="Filter by action or name" aria-label="Filter audit log" value={filter} onChange={(e) => setFilter(e.target.value)} />

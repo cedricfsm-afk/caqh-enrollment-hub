@@ -23,7 +23,7 @@ const uploadInput = () => screen.getByText('Upload payer Excel or CSV template')
 describe('Excel / CSV form filler screen', () => {
   it('rejects old .xls files with a clear message', async () => {
     const u = userEvent.setup({ applyAccept: false });
-    render(<SheetFormFiller onBack={() => {}} />);
+    render(<SheetFormFiller />);
     await u.upload(uploadInput(), new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], 'old.xls'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Save As → Excel Workbook \(\.xlsx\)/);
   });
@@ -34,7 +34,7 @@ describe('Excel / CSV form filler screen', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => { created.push(b as Blob); return 'blob:x'; });
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    render(<SheetFormFiller onBack={() => {}} />);
+    render(<SheetFormFiller />);
     const file = new File([await makeRosterXlsx() as BlobPart], 'SAMPLE_Payer_Roster.xlsx');
     await u.upload(uploadInput(), file);
     expect(await screen.findByRole('status')).toHaveTextContent('Found 14 columns on sheet "Roster & Locations"');

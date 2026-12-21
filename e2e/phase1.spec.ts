@@ -45,7 +45,7 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   await locs.getByRole('checkbox', { name: /Houston/ }).click();
   await expect(locs.getByRole('checkbox', { name: /Houston/ })).toBeChecked();
 
-  await page.getByLabel('Group / clinic location').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
+  await page.getByLabel('Facility/Group Name').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await page.getByRole('checkbox', { name: 'Enroll in TMHP' }).click();
   await expect(page.getByRole('row', { name: /^TMHP\b.*Draft/ })).toBeVisible();
 
@@ -78,7 +78,7 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   const locs2 = page2.getByRole('region', { name: 'Location assignments' });
   await expect(locs2.getByRole('checkbox', { name: /North Austin/ })).toBeChecked();
   await expect(locs2.getByRole('checkbox', { name: /Houston/ })).toBeChecked();
-  await page2.getByLabel('Group / clinic location').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
+  await page2.getByLabel('Facility/Group Name').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await expect(page2.getByRole('checkbox', { name: 'Enroll in TMHP' })).toBeChecked();
 
   const ssn = page2.getByTestId('ssn-field');

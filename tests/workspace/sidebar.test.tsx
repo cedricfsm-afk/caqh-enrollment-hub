@@ -52,7 +52,7 @@ describe('top bar', () => {
     const u = userEvent.setup();
     render(<Workspace />);
     const bar = await screen.findByRole('banner');
-    const select = within(bar).getByLabelText('Group / clinic location');
+    const select = within(bar).getByLabelText('Facility/Group Name');
     await within(bar).findByRole('option', { name: /North Austin/ });
     await u.selectOptions(select, 'sample-loc-1');
     expect(within(bar).getByTestId('copy-Group NPI')).toHaveTextContent('1333444556');

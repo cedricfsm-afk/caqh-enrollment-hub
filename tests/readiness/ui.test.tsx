@@ -33,7 +33,7 @@ describe('readiness pills', () => {
     render(<Workspace />);
     const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
     await u.click(await within(roster).findByRole('button', { name: /SAMPLE-Okafor/ }));
-    await u.selectOptions(screen.getByLabelText('Group / clinic location'), 'sample-loc-2');
+    await u.selectOptions(screen.getByLabelText('Facility/Group Name'), 'sample-loc-2');
     const matrix = await screen.findByRole('complementary', { name: 'Payer enrollment matrix' });
     const row = (await within(matrix).findByRole('rowheader', { name: /Superior/ })).closest('tr')!;
     await u.click(await within(row).findByRole('button', { name: /Readiness BLOCKED/ }));

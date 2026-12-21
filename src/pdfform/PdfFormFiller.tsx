@@ -62,7 +62,7 @@ function download(blob: Blob, name: string) {
 
 const baseName = (f: string) => f.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
 
-export function PdfFormFiller({ onBack }: { onBack: () => void }) {
+export function PdfFormFiller() {
   const templates = useLiveQuery(listTemplates, []) ?? [];
   const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
@@ -130,7 +130,6 @@ export function PdfFormFiller({ onBack }: { onBack: () => void }) {
   return (
     <section className="expirations pdf-filler" aria-label="PDF form filler">
       <header className="exp-head">
-        <button type="button" onClick={onBack}>← Back to workspace</button>
         <h2>PDF Form Filler</h2>
         <div className="actions">
           <button type="button" onClick={() => void makeSampleForm().then((b) => download(new Blob([b as BlobPart], { type: 'application/pdf' }), SAMPLE_FORM_FILE))}>

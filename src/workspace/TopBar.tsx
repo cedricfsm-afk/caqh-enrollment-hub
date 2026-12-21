@@ -23,14 +23,19 @@ interface Props {
   onLock: () => void;
   onEditLocation: () => void;
   onAddLocation: () => void;
+  onFacility: () => void;
+  /** Shows the pinned "← Back to Workspace" button (a sub-view or dialog is open). */
+  away: boolean;
+  onBackToWorkspace: () => void;
 }
 
 export function TopBar(p: Props) {
   const loc = p.locations.find((l) => l.location_id === p.locationId);
   return (
     <header className="topbar" role="banner">
+      {p.away && <button type="button" className="back-pinned" onClick={p.onBackToWorkspace}>← Back to Workspace</button>}
       <label className="loc-select">
-        Group / clinic location
+        Facility/Group Name
         <select value={p.locationId} onChange={(e) => p.onLocation(e.target.value)}>
           {!p.locations.length && <option value="">No locations yet</option>}
           {p.locations.map((l) => (
@@ -39,6 +44,7 @@ export function TopBar(p: Props) {
         </select>
       </label>
       {loc && <button type="button" onClick={p.onEditLocation}>Edit location</button>}
+      {loc && <button type="button" onClick={p.onFacility}>Facility/Group Details</button>}
       <button type="button" onClick={p.onAddLocation}>+ Add Location</button>
       {loc && (
         <div className="quick">
