@@ -16,7 +16,7 @@ const mdyToIso = (s: string) => {
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : s;
 };
-const money = (s: string) => s.replace(/[$,\s]/g, '');
+const money = (s: string) => s.replace(/[$,\s]/g, '').replace(/\.00$/, '');
 const yesNo = (s: string) => (/^y/i.test(s) ? 'Yes' : /^n/i.test(s) ? 'No' : s);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -72,4 +72,84 @@ export const LOCATION_LABELS = {
   address: ['Address'],
   cityStateZip: ['City/State/ZIP'],
   phone: ['Phone'],
+};
+
+/*
+ * Real CAQH ProView "print profile" layout (Chrome "Save as PDF" of the
+ * ProView profile page). Labels sit in a bold font in two label columns,
+ * values sit to their right; section titles are upper case.
+ */
+export type ProviewSection =
+  | 'prepare' | 'personal' | 'ids' | 'education' | 'training' | 'specialty' | 'certification'
+  | 'locations' | 'hospital' | 'credentialing' | 'insurance' | 'work' | 'disclosures' | 'references';
+
+export const PROVIEW_SECTIONS: Record<ProviewSection, string[]> = {
+  prepare: ['PREPARE'],
+  personal: ['PERSONAL INFORMATION'],
+  ids: ['PROFESSIONAL IDENTIFICATION NUMBERS'],
+  education: ['EDUCATION'],
+  training: ['TRAINING INFORMATION', 'PROFESSIONAL TRAINING'],
+  specialty: ['SPECIALTY INFORMATION'],
+  certification: ['CERTIFICATION INFORMATION'],
+  locations: ['PRACTICE LOCATIONS'],
+  hospital: ['HOSPITAL AFFILIATIONS'],
+  credentialing: ['CREDENTIALING INFORMATION'],
+  insurance: ['INSURANCE INFORMATION'],
+  work: ['WORK HISTORY INFORMATION'],
+  disclosures: ['DISCLOSURE INFORMATION'],
+  references: ['REFERENCES INFORMATION'],
+};
+
+/** Page header printed on every ProView page. */
+export const PROVIEW_HEADER = {
+  caqhId: /Provider CAQH ID\s*:\s*(\d{5,10})/i,
+  attestDate: /Attestation Date\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i,
+};
+
+/** Labels in the ProView layout, per field (matched ignoring case, spaces and punctuation). */
+export const PROVIEW_LABELS = {
+  firstName: ['First Name'],
+  lastName: ['Last Name'],
+  middleName: ['Middle Name'],
+  suffix: ['Suffix'],
+  gender: ['Gender Identity', 'Gender'],
+  dob: ['Birth Date', 'Date of Birth'],
+  ssn: ['Social Security Number'],
+  npi: ['Individual NPI'],
+  degree: ['Degree'],
+  licenseState: ['License State'],
+  licenseNumber: ['License Number'],
+  licenseType: ['License Type'],
+  licenseStatus: ['License Status'],
+  licensePractice: ['Do you currently practice in this state?'],
+  licenseIssue: ['Issue Date'],
+  licenseExp: ['Expiration Date'],
+  deaHave: ['Do you have a DEA Registration Certificate?'],
+  deaNumber: ['DEA Number', 'DEA Registration Number', 'Registration Number'],
+  deaExp: ['Expiration Date'],
+  deaEnd: ['Do you have a CDS Registration Certificate?'],
+  school: ['Professional School', 'Medical School'],
+  gradDate: ['Graduation Date', 'Professional School End Date'],
+  residencyEnd: ['Residency End Date', 'Internship/Residency End Date'],
+  primarySpecialty: ['Primary Specialty'],
+  boardCertified: ['Board Certified?'],
+  boardName: ['Name of Certifying Board'],
+  boardExp: ['Expiration Date'],
+  secondarySpecialty: ['Do you have a Secondary Specialty?'],
+  policyNumber: ['Policy Number'],
+  carrier: ['Carrier/Self Insured Name'],
+  perClaim: ['Amount of coverage per occurrence'],
+  aggregate: ['Amount of coverage aggregate'],
+  policyExp: ['Current Expiration Date'],
+  locStart: ['General Information'],
+  locName: ['Practice Name'],
+  locStreet1: ['Street 1'],
+  locStreet2: ['Street 2'],
+  locCity: ['City'],
+  locState: ['State'],
+  locZip: ['Zip Code'],
+  locPhone: ['Appointment Phone Number', 'Phone Number'],
+  locMailing: ['Mailing Address'],
+  activeLocations: 'Active Locations',
+  archivedLocations: 'Archived Locations',
 };

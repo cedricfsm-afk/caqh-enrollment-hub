@@ -1,0 +1,84 @@
+// @vitest-environment node
+// Synthetic copy of the real CAQH ProView print layout. All values are fake.
+import { describe, expect, it } from 'vitest';
+import { extractLines } from '../../src/parser/extract';
+import { parseCaqh } from '../../src/parser/parse-caqh';
+import { PROVIEW_SAMPLE, makeProviewPdf } from '../../scripts/make-sample-caqh';
+import { fixture, pdfjs } from './pdf-node';
+
+const ab = (u: Uint8Array) => u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength) as ArrayBuffer;
+const parse = async (buf: ArrayBuffer) => parseCaqh(await extractLines(buf, pdfjs));
+
+describe('parseCaqh on the ProView print layout', () => {
+  it('reads provider fields', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.provider).toMatchObject({
+      legal_first_name: 'Jordan', legal_last_name: 'SAMPLE-Rivera', middle_name: 'Q', suffix: '',
+      gender: 'Female', dob: '1985-04-09', individual_npi: '1234567893', degree: 'MSN',
+      caqh_id: '90007777', caqh_last_attest_date: '2026-10-15',
+      primary_specialty: 'Nurse Practitioner, Pediatrics', taxonomy_primary: '363LP0200X',
+      primary_license_state: 'TX', primary_license_number: 'AP90022',
+      primary_license_effective: '2015-03-01', primary_license_exp: '2027-06-30',
+      dea_number: 'N/A', dea_exp: '',
+      medical_school: 'Sample State University, Health Science Center', graduation_year: '2010',
+      board_certified: 'Yes', board_name: 'Sample Pediatric Nursing Board', board_cert_exp: '2030-01-31',
+      malpractice_carrier: 'SAMPLE Mutual Liability', malpractice_policy_no: 'SMP-1234567',
+      malpractice_per_claim: '1000000', malpractice_aggregate: '3000000', malpractice_exp: '2027-06-01',
+      adverse_action_disclosed: 'No', ssn_last4: '4321',
+    });
+    for (const f of ['legal_last_name', 'dob', 'individual_npi', 'caqh_id', 'taxonomy_primary', 'dea_number',
+      'dea_exp', 'primary_license_exp', 'malpractice_per_claim', 'board_cert_exp', 'adverse_action_disclosed']) {
+      expect(r.confidence[f], f).toBe('parsed');
+    }
+  });
+
+  it('flags picks between several licenses or policies for review', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.confidence.primary_license_number).toBe('uncertain');
+    expect(r.confidence.malpractice_carrier).toBe('uncertain');
+  });
+
+  it('returns the SSN separately, never on the provider', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.ssnPlain).toBe('900554321');
+    expect(JSON.stringify(r.provider)).not.toContain('900554321');
+    expect(JSON.stringify(r.provider)).not.toContain('900-55-4321');
+  });
+
+  it('reads only active practice locations', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.practiceLocations).toEqual([
+      { name: 'SAMPLE Example Pediatrics PA', address_1: '100 Sample Rd Ste 200', address_2: '', city: 'Sampleburg', state: 'TX', zip: '79990-1111', phone: '940-555-0100' },
+      { name: 'SAMPLE Kids Urgent Care- North', address_1: '22 Example Blvd', address_2: '', city: 'Exampleton', state: 'TX', zip: '79991', phone: '817-555-0101' },
+    ]);
+  });
+
+  it('reports a Yes disclosure answer and a held DEA', async () => {
+    const rows = PROVIEW_SAMPLE.rows.map((row) => {
+      if ('q' in row && row.q.startsWith('2.')) return { ...row, a: 'Yes' };
+      if ('r' in row && row.r[0][0].startsWith('Do you have a DEA')) {
+        return { r: [['Do you have a DEA Registration\nCertificate?', 'Yes'], ['DEA Number :', 'FC1234563']] as Array<[string, string]> };
+      }
+      if ('r' in row && row.r[0][0].startsWith('Reason For Not')) return { r: [['Expiration Date :', '05/31/2028']] as Array<[string, string]> };
+      return row;
+    });
+    const r = await parse(ab(await makeProviewPdf({ ...PROVIEW_SAMPLE, rows })));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.provider.adverse_action_disclosed).toBe('Yes');
+    expect(r.provider.dea_number).toBe('FC1234563');
+    expect(r.provider.dea_exp).toBe('2028-05-31');
+  });
+
+  it('marks fields missing when their labels are absent', async () => {
+    const rows = PROVIEW_SAMPLE.rows.filter((row) => !('r' in row && /^(Birth Date|Social Security)/.test(row.r[0][0])));
+    const r = await parse(ab(await makeProviewPdf({ ...PROVIEW_SAMPLE, rows })));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.confidence.dob).toBe('missing');
+    expect(r.confidence.ssn).toBe('missing');
+    expect(r.ssnPlain).toBeUndefined();
+  });
+});

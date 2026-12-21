@@ -1,0 +1,277 @@
+import type { CaqhPracticeLocation, Confidence, Provider } from '../model/types';
+import {
+  CAQH_FIELD_MAP, PROVIEW_HEADER, PROVIEW_LABELS as L, PROVIEW_SECTIONS, type ProviewSection,
+} from './caqh-field-map';
+import type { TextCell, TextLine } from './extract';
+import type { ParseResult } from './parse-caqh';
+
+/** A label with the value printed to its right (blank when none). */
+export interface Pair { label: string; value: string }
+type Entry = { kind: 'section'; key: ProviewSection | 'other' } | { kind: 'head'; text: string } | ({ kind: 'pair' } & Pair);
+
+interface Cell extends TextCell { y: number }
+interface Block { x: number; y: number; lastY: number; text: string }
+
+const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const endsLabel = (s: string) => /[:?]\s*$/.test(s);
+const sectionOf = (text: string): ProviewSection | null =>
+  (Object.entries(PROVIEW_SECTIONS) as Array<[ProviewSection, string[]]>)
+    .find(([, names]) => names.some((n) => key(n) === key(text)))?.[0] ?? null;
+
+/** True when the text looks like a ProView print (bold labels + its upper-case section titles). */
+export function isProview(lines: TextLine[]): boolean {
+  const hits = new Set(lines.map((l) => sectionOf(l.text)).filter(Boolean));
+  return hits.size >= 3 && lines.some((l) => l.cells?.length);
+}
+
+/** The label font is the one most cells ending in ":" use. */
+function labelFont(lines: TextLine[]): string {
+  const n = new Map<string, number>();
+  for (const c of lines.flatMap((l) => l.cells ?? [])) if (endsLabel(c.text)) n.set(c.font, (n.get(c.font) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+}
+
+const isHeaderLine = (l: TextLine) => /Provider CAQH ID\s*:/i.test(l.text) || /^\d{1,2}\/\d{1,2}\/\d{2},\s*\d{1,2}:\d{2}\s*[AP]M\b/i.test(l.text);
+const isFooterLine = (l: TextLine) => (l.cells ?? []).every((c) => /^(about:blank|\d+\/\d+|https?:\S+)$/.test(c.text));
+
+/** Merge a cell with the lines wrapped under it in the same column. */
+function wrap(cells: Cell[], canContinue: (from: Block, next: Cell) => boolean): Block[] {
+  const used = new Set<Cell>();
+  const out: Block[] = [];
+  for (const c of cells) {
+    if (used.has(c)) continue;
+    used.add(c);
+    const b: Block = { x: c.x, y: c.y, lastY: c.y, text: c.text };
+    for (;;) {
+      const next = cells.find((n) => !used.has(n) && Math.abs(n.x - b.x) <= 2 && n.y < b.lastY - 3 && n.y >= b.lastY - 11);
+      if (!next || !canContinue(b, next)) break;
+      used.add(next);
+      b.text = `${b.text} ${next.text}`;
+      b.lastY = next.y;
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+function pageEntries(lines: TextLine[], lf: string): Array<{ y: number; x: number; e: Entry }> {
+  const body = lines.filter((l, i) => !(i === 0 && isHeaderLine(l)) && !(i === lines.length - 1 && isFooterLine(l)) && !isHeaderLine(l));
+  const cells: Cell[] = body.flatMap((l) => (l.cells ?? []).map((c) => ({ ...c, y: l.y })));
+  const labelCells = cells.filter((c) => c.font === lf);
+  const valueCells = cells.filter((c) => c.font !== lf);
+  const labels = wrap(labelCells, (b) => !endsLabel(b.text));
+  // A value (a cell right of a label) wraps onto the next line only when no new label row starts there.
+  const leftLabel = (y: number, x: number) => labelCells.some((l) => Math.abs(l.y - y) <= 2 && l.x < x);
+  const values = wrap(valueCells, (b, n) => leftLabel(b.y, b.x) && !leftLabel(n.y, n.x));
+  const used = new Set<Block>();
+  const out: Array<{ y: number; x: number; e: Entry }> = [];
+  for (const lb of labels) {
+    const nextLabelX = Math.min(...labels.filter((o) => Math.abs(o.y - lb.y) <= 2 && o.x > lb.x).map((o) => o.x), Infinity);
+    const vs = values.filter((v) => !used.has(v) && Math.abs(v.y - lb.y) <= 2 && v.x > lb.x && v.x < nextLabelX).sort((a, b) => a.x - b.x);
+    vs.forEach((v) => used.add(v));
+    const label = lb.text.replace(/\s*[:]\s*$/, '').replace(/\s+/g, ' ').trim();
+    out.push({ y: lb.y, x: lb.x, e: { kind: 'pair', label, value: vs.map((v) => v.text).join(' ').replace(/\s+/g, ' ').trim() } });
+  }
+  for (const v of values) {
+    if (used.has(v)) continue;
+    const s = v.text.trim();
+    const sec = sectionOf(s);
+    const e: Entry = sec ? { kind: 'section', key: sec }
+      : /^[A-Z][A-Z &/,()-]{5,}$/.test(s) && v.x < 60 ? { kind: 'section', key: 'other' }
+      : { kind: 'head', text: s };
+    out.push({ y: v.y, x: v.x, e });
+  }
+  return out.sort((a, b) => b.y - a.y || a.x - b.x);
+}
+
+/** The ProView print as an ordered stream of sections, headings and label/value pairs. */
+export function proviewEntries(lines: TextLine[]): Entry[] {
+  const lf = labelFont(lines);
+  const pages = [...new Set(lines.map((l) => l.page))].sort((a, b) => a - b);
+  return pages.flatMap((p) => pageEntries(lines.filter((l) => l.page === p), lf).map((x) => x.e));
+}
+
+function bySection(entries: Entry[]): Map<ProviewSection | 'other', Entry[]> {
+  const out = new Map<ProviewSection | 'other', Entry[]>();
+  let cur: ProviewSection | 'other' = 'other';
+  for (const e of entries) {
+    if (e.kind === 'section') cur = e.key;
+    else out.set(cur, [...(out.get(cur) ?? []), e]);
+  }
+  return out;
+}
+
+const pairsOf = (es: Entry[] = []): Pair[] => es.filter((e): e is { kind: 'pair' } & Pair => e.kind === 'pair');
+const is = (p: Pair, labels: string[]) => labels.some((l) => key(l) === key(p.label));
+const idx = (ps: Pair[], labels: string[], from = 0) => ps.findIndex((p, i) => i >= from && is(p, labels));
+/** Value of the first matching label, or undefined when the label is absent. */
+const get = (ps: Pair[], labels: string[], from = 0): string | undefined => {
+  const i = idx(ps, labels, from);
+  return i < 0 ? undefined : ps[i].value;
+};
+/** Split pairs into blocks, each starting at a label from `start`. */
+function blocks(ps: Pair[], start: string[]): Pair[][] {
+  const out: Pair[][] = [];
+  for (const p of ps) {
+    if (is(p, start)) out.push([]);
+    out.at(-1)?.push(p);
+  }
+  return out;
+}
+const yes = (s?: string) => /^y/i.test(s ?? '');
+const mdy = (s?: string) => {
+  const m = (s ?? '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m ? `${m[3]}${m[1].padStart(2, '0')}${m[2].padStart(2, '0')}` : '';
+};
+const year = (s?: string) => (s ?? '').match(/(\d{4})\s*$/)?.[1] ?? s;
+
+function pickLicense(ps: Pair[]): { lic?: Pair[]; ambiguous: boolean } {
+  const all = blocks(ps.slice(0, Math.max(0, idx(ps, L.deaHave)) || ps.length), L.licenseState);
+  if (!all.length) return { ambiguous: false };
+  const tx = all.filter((b) => (get(b, L.licenseState) ?? '').toUpperCase() === 'TX');
+  const pool = tx.length ? tx : all;
+  const score = (b: Pair[]) =>
+    (/^(RN|LVN|LPN)$/i.test(get(b, L.licenseType) ?? '') ? 0 : 4)
+    + (yes(get(b, L.licensePractice)) ? 2 : 0)
+    + (/^active$/i.test(get(b, L.licenseStatus) ?? '') ? 1 : 0);
+  const best = [...pool].sort((a, b) => score(b) - score(a))[0];
+  return { lic: best, ambiguous: pool.length > 1 };
+}
+
+function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
+  // Sub-headings can print in either font, so match them as headings or as empty labels.
+  const text = (e: Entry) => key(e.kind === 'head' ? e.text : e.kind === 'pair' ? e.label : '');
+  const a = es.findIndex((e) => text(e) === key(L.activeLocations));
+  const z = es.findIndex((e) => text(e) === key(L.archivedLocations));
+  // Only the "Active Locations" list; archived ones are past sites.
+  const list = es.slice(a < 0 ? 0 : a, z < 0 ? es.length : z);
+  const starts = L.locStart.map(key);
+  const hasStart = list.some((e) => starts.includes(text(e)));
+  const groups: Pair[][] = [];
+  for (const e of list) {
+    if (hasStart ? starts.includes(text(e)) : e.kind === 'pair' && is(e, L.locName)) groups.push([]);
+    if (e.kind === 'pair') groups.at(-1)?.push(e);
+  }
+  return groups.flatMap((b) => {
+    const n = idx(b, L.locName);
+    if (n < 0) return [];
+    const end = idx(b, L.locMailing, n);
+    const addr = b.slice(n, end < 0 ? b.length : end);
+    return [{
+      name: b[n].value,
+      address_1: get(addr, L.locStreet1) ?? '',
+      address_2: get(addr, L.locStreet2) ?? '',
+      city: get(addr, L.locCity) ?? '',
+      state: get(addr, L.locState) ?? '',
+      zip: get(addr, L.locZip) ?? '',
+      phone: get(b, L.locPhone, n) ?? '',
+    }];
+  });
+}
+
+export function parseProview(lines: TextLine[]): ParseResult {
+  const sec = bySection(proviewEntries(lines));
+  const P = (s: ProviewSection) => pairsOf(sec.get(s));
+  const personal = P('personal'), ids = P('ids'), edu = P('education'), spec = P('specialty'), ins = P('insurance');
+  const all = [...sec.values()].flatMap(pairsOf);
+  const raw: Partial<Record<keyof Provider | 'ssn', string>> = {};
+  const forced: Partial<Record<string, Confidence>> = {};
+
+  raw.legal_first_name = get(personal, L.firstName);
+  raw.legal_last_name = get(personal, L.lastName);
+  raw.middle_name = get(personal, L.middleName);
+  raw.suffix = get(personal, L.suffix);
+  raw.gender = get(personal, L.gender);
+  raw.dob = get(personal, L.dob);
+  raw.ssn = get(personal, L.ssn);
+  raw.individual_npi = get(personal, L.npi) ?? get(all, L.npi);
+  const deg = get(personal, L.degree) ?? get(edu, L.degree);
+  raw.degree = deg === undefined ? undefined : (deg.match(/\(([A-Za-z.-]{2,10})\)\s*$/)?.[1] ?? deg);
+
+  const header = lines.map((l) => l.text).join('\n');
+  raw.caqh_id = header.match(PROVIEW_HEADER.caqhId)?.[1];
+  raw.caqh_last_attest_date = header.match(PROVIEW_HEADER.attestDate)?.[1];
+
+  const spIdx = idx(spec, L.primarySpecialty);
+  const sp = get(spec, L.primarySpecialty);
+  if (sp !== undefined) {
+    const m = sp.match(/^(.*?)\s*\(([0-9A-Z]{10})\)\s*$/);
+    raw.primary_specialty = m ? m[1] : sp;
+    raw.taxonomy_primary = m?.[2];
+  }
+  const boardIdx = idx(spec, L.boardCertified, Math.max(spIdx, 0));
+  if (boardIdx >= 0) {
+    const secIdx = idx(spec, L.secondarySpecialty, boardIdx);
+    const board = spec.slice(boardIdx, secIdx < 0 ? spec.length : secIdx);
+    raw.board_certified = board[0].value;
+    raw.board_name = get(board, L.boardName);
+    raw.board_cert_exp = get(board, L.boardExp);
+  }
+
+  const { lic, ambiguous } = pickLicense(ids);
+  if (lic) {
+    raw.primary_license_state = get(lic, L.licenseState);
+    raw.primary_license_number = get(lic, L.licenseNumber);
+    raw.primary_license_effective = get(lic, L.licenseIssue);
+    raw.primary_license_exp = get(lic, L.licenseExp);
+    if (ambiguous && raw.primary_license_number) forced.primary_license_number = 'uncertain';
+  }
+  const dIdx = idx(ids, L.deaHave);
+  if (dIdx >= 0) {
+    const cds = idx(ids, L.deaEnd, dIdx);
+    const dea = ids.slice(dIdx, cds < 0 ? ids.length : cds);
+    if (/^n/i.test(dea[0].value)) {
+      raw.dea_number = 'N/A';
+      raw.dea_exp = '';
+      forced.dea_exp = 'parsed'; // no DEA, so no expiration either
+    } else {
+      raw.dea_number = get(dea, L.deaNumber);
+      raw.dea_exp = get(dea, L.deaExp);
+    }
+  }
+
+  raw.medical_school = get(edu, L.school);
+  raw.graduation_year = year(get(edu, L.gradDate));
+  const res = get([...P('training'), ...edu], L.residencyEnd);
+  raw.residency_completion_year = res === undefined ? undefined : year(res);
+
+  const policies = blocks(ins, L.policyNumber);
+  if (policies.length) {
+    // The policy that runs the longest is the current one.
+    // Prefer a real policy number, then the policy that runs the longest.
+    const real = (b: Pair[]) => (/^(n\/?a|none)?$/i.test((get(b, L.policyNumber) ?? '').trim()) ? 0 : 1);
+    const pol = [...policies].sort((a, b) => real(b) - real(a)
+      || mdy(get(b, L.policyExp)).localeCompare(mdy(get(a, L.policyExp))))[0];
+    raw.malpractice_policy_no = get(pol, L.policyNumber);
+    raw.malpractice_carrier = get(pol, L.carrier);
+    raw.malpractice_per_claim = get(pol, L.perClaim);
+    raw.malpractice_aggregate = get(pol, L.aggregate);
+    raw.malpractice_exp = get(pol, L.policyExp);
+    if (policies.length > 1 && raw.malpractice_carrier) forced.malpractice_carrier = 'uncertain';
+  }
+
+  const answers = P('disclosures').filter((p) => /^\d+\./.test(p.label) && p.value);
+  if (answers.length) raw.adverse_action_disclosed = answers.some((p) => yes(p.value)) ? 'Yes' : 'No';
+
+  const provider: Partial<Provider> = {};
+  const confidence: Record<string, Confidence> = {};
+  let ssnPlain: string | undefined;
+  for (const rule of CAQH_FIELD_MAP) {
+    const r = raw[rule.field];
+    const value = r === undefined ? '' : (rule.normalize ?? ((s: string) => s))(r.trim());
+    let conf: Confidence =
+      value === '' ? (rule.optional && r !== undefined ? 'parsed' : 'missing')
+      : rule.pattern && !rule.pattern.test(value) ? 'uncertain'
+      : 'parsed';
+    const f = forced[rule.field];
+    if (f && conf !== 'uncertain') conf = f;
+    if (rule.field === 'ssn') {
+      if (value) { ssnPlain = value; provider.ssn_last4 = value.slice(-4); }
+      confidence.ssn = conf;
+    } else {
+      (provider as Record<string, unknown>)[rule.field] = value;
+      confidence[rule.field] = conf;
+    }
+  }
+  return { ok: true, provider, confidence, practiceLocations: parseLocations(sec.get('locations')), ssnPlain };
+}

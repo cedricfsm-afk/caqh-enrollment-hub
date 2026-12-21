@@ -1,4 +1,6 @@
-export interface TextLine { page: number; y: number; text: string }
+/** One pdf.js text run. `font` lets the ProView layout tell labels from values. */
+export interface TextCell { x: number; w: number; font: string; text: string }
+export interface TextLine { page: number; y: number; text: string; cells?: TextCell[] }
 
 /** The slice of the pdf.js API we use; lets tests pass the Node build. */
 export interface PdfjsLike {
@@ -22,18 +24,20 @@ export async function extractLines(pdf: ArrayBuffer, lib?: PdfjsLike): Promise<T
   const lines: TextLine[] = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const { items } = await (await doc.getPage(p)).getTextContent();
-    const byY = new Map<number, Array<{ x: number; s: string }>>();
-    for (const it of items as Array<{ str?: string; transform?: number[] }>) {
+    const byY = new Map<number, TextCell[]>();
+    for (const it of items as Array<{ str?: string; transform?: number[]; width?: number; fontName?: string }>) {
       if (!it.str?.trim() || !it.transform) continue;
       const y = Math.round(it.transform[5]);
       const key = [...byY.keys()].find((k) => Math.abs(k - y) <= 2) ?? y;
-      byY.set(key, [...(byY.get(key) ?? []), { x: it.transform[4], s: it.str }]);
+      const cell = { x: it.transform[4], w: it.width ?? 0, font: it.fontName ?? '', text: it.str.trim() };
+      byY.set(key, [...(byY.get(key) ?? []), cell]);
     }
     [...byY.entries()]
       .sort((a, b) => b[0] - a[0])
-      .forEach(([y, parts]) => lines.push({
-        page: p, y, text: parts.sort((a, b) => a.x - b.x).map((x) => x.s).join(' ').replace(/\s+/g, ' ').trim(),
-      }));
+      .forEach(([y, cells]) => {
+        cells.sort((a, b) => a.x - b.x);
+        lines.push({ page: p, y, text: cells.map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim(), cells });
+      });
   }
   return lines;
 }
