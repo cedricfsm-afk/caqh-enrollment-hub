@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { Location } from '../model/types';
 import { CopyButton } from '../ui/CopyButton';
 import { digitsOnly } from '../model/ssn';
@@ -32,8 +33,19 @@ interface Props {
 
 export function TopBar(p: Props) {
   const loc = p.locations.find((l) => l.location_id === p.locationId);
+  const ref = useRef<HTMLElement>(null);
+  // Dialogs open below the (pinned) top bar: publish its height for the CSS.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const set = () => document.documentElement.style.setProperty('--topbar-h', `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <header className="topbar" role="banner">
+    <header className="topbar" role="banner" ref={ref}>
       {p.away && <button type="button" className="back-pinned" onClick={p.onBackToWorkspace}>← Back to Workspace</button>}
       <label className="loc-select">
         Facility/Group Name

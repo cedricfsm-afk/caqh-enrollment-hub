@@ -42,13 +42,13 @@ test('Excel/CSV forms: synthetic payer workbook → map → save → filled xlsx
   // The template has a formula in G6 (last name column): it is kept, and the screen says so.
   expect(head[5][6]).toBe('');
   await expect(scr.getByRole('status')).toContainText('Kept 1 formula cell from the template (G6)');
-  expect(head[4][7]).toBe('04/12/1979');
+  expect(head[4][7]).toBe('04-12-1979');
 
   const csv = 'Last Name,First Name,DOB\r\n';
   await scr.locator('input[type=file]').setInputFiles({ name: 'SAMPLE_Roster2.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await expect(scr.getByRole('status')).toContainText('Found 3 columns');
   await scr.getByRole('radio', { name: 'One row per provider', exact: true }).check();
   const [dl2] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Download filled CSV' }).click()]);
-  expect(readFileSync(await dl2.path(), 'utf8')).toBe(`${csv}SAMPLE-Nguyen,Grace,02/18/1990\r\nSAMPLE-Okafor,Daniel,09/30/1984\r\nSAMPLE-Rivera,Alicia,04/12/1979\r\n`);
+  expect(readFileSync(await dl2.path(), 'utf8')).toBe(`${csv}SAMPLE-Nguyen,Grace,02-18-1990\r\nSAMPLE-Okafor,Daniel,09-30-1984\r\nSAMPLE-Rivera,Alicia,04-12-1979\r\n`);
   expect(offenders).toEqual([]);
 });

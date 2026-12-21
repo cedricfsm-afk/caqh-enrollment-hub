@@ -27,7 +27,8 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
 
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
-  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(3);
+  // Grouped by location: Nguyen works at both sample locations, so 3 providers make 4 rows.
+  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4);
 
   await page.locator('input[type=file][accept="application/pdf"]').setInputFiles(FIXTURE);
   const review = page.getByRole('dialog', { name: 'Review CAQH import' });
@@ -76,8 +77,9 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   await page2.getByRole('dialog', { name: 'Restore backup' }).getByRole('button', { name: 'Close' }).click();
 
   const roster2 = page2.getByRole('navigation', { name: 'Provider roster' });
-  await expect(roster2.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4);
-  await roster2.getByRole('button', { name: /SAMPLE-Castillo/ }).click();
+  await expect(roster2.getByRole('button', { name: /SAMPLE-Castillo/ })).toHaveCount(2); // at both locations
+  await expect(roster2.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(6);
+  await roster2.getByRole('button', { name: /SAMPLE-Castillo/ }).first().click();
   const locs2 = page2.getByRole('region', { name: 'Location assignments' });
   await expect(locs2.getByRole('checkbox', { name: /North Austin/ })).toBeChecked();
   await expect(locs2.getByRole('checkbox', { name: /Houston/ })).toBeChecked();

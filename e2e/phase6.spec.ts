@@ -17,7 +17,7 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
   await page.getByRole('button', { name: 'Set passcode' }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
-  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(3);
+  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations
 
   // Sample load is well over 15 audited edits → amber banner; Snooze hides it.
   const banner = page.getByRole('status', { name: 'Backup reminder' });
@@ -65,7 +65,7 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
   await pv.getByRole('button', { name: 'Merge / Skip Existing IDs' }).click();
   await expect(page.getByRole('dialog', { name: 'Restore backup' })).toContainText('Added 0 new rows');
   await page.getByRole('dialog', { name: 'Restore backup' }).getByRole('button', { name: 'Close' }).click();
-  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(3);
+  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations
 
   // Clear All Data → back to first run with nothing left.
   await page.getByRole('button', { name: 'Settings' }).click();

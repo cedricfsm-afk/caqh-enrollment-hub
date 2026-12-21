@@ -31,8 +31,9 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
 
   await kpis.getByRole('button', { name: /Expired/ }).click();
   const today = new Date();
-  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  await queue.getByLabel(/Okafor.* CAQH Attestation last attested/).fill(iso);
+  const us = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}-${today.getFullYear()}`;
+  await queue.getByLabel(/Okafor.* CAQH Attestation last attested/).fill(us); // MM-DD-YYYY box, saved on Enter
+  await queue.getByLabel(/Okafor.* CAQH Attestation last attested/).press('Enter');
   await expect(dash.getByText('Nothing matches these filters.')).toBeVisible(); // no longer expired
   await dash.getByRole('button', { name: 'Reset filters' }).click();
   await expect(queue.getByLabel(/Okafor.* CAQH Attestation renewal status/)).toHaveValue('Updated');

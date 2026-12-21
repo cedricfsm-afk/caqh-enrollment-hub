@@ -213,3 +213,8 @@ button.danger { background: #b3261e; color: #fff; }
 .roster-group { margin: 6px 0; } .roster-group > button.group-head { width: 100%; display: flex; justify-content: space-between; font-weight: 700; background: #eef1f5; }
 .roster-group ul { list-style: none; padding: 0; margin: 4px 0 0; }
 .row.terminated .name { text-decoration: line-through; color: var(--muted); }
+/* Dialogs sit below the pinned top bar so "← Back to Workspace" stays reachable. */
+.workspace .modal { top: calc(var(--topbar-h, 0px) + 12px); max-height: calc(100vh - var(--topbar-h, 0px) - 24px); }
+.schedule, .ownership { min-width: 0; overflow-x: auto; }
+.schedule table { width: auto; }
+.copy-row dd, .copy-row .copy-value { min-width: 0; overflow-wrap: anywhere; } .copy-row .copy button { flex: none; }
