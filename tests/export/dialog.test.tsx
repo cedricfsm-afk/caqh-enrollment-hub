@@ -51,4 +51,40 @@ describe('roster export dialog', () => {
     expect(await screen.findByText(/No enrollments match/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
   });
+
+  it('picks locations and providers at each location; only those rows export', async () => {
+    const u = userEvent.setup();
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    render(<RosterExportDialog onClose={() => {}} />);
+    await screen.findByRole('table', { name: 'Roster preview' });
+    await u.selectOptions(screen.getByLabelText('Preset'), 'tx_medicaid');
+    const rows = () => within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    const north = screen.getByRole('group', { name: 'SAMPLE Lone Star – North Austin' });
+    // Providers come from assignments: Nguyen is assigned here but has no TX Medicaid enrollment.
+    expect(within(north).getByRole('checkbox', { name: /SAMPLE-Rivera, Alicia/ })).toBeChecked();
+    expect(within(north).getByText(/no matching enrollments/)).toBeInTheDocument();
+
+    // Untick the Houston location: its rows leave the preview.
+    await u.click(screen.getByRole('checkbox', { name: 'SAMPLE Gulf Coast – Houston Medical Center' }));
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(screen.getByRole('table', { name: 'Roster preview' })).toHaveTextContent('SAMPLE-Rivera');
+    expect(screen.getByRole('table', { name: 'Roster preview' })).not.toHaveTextContent('SAMPLE-Okafor');
+
+    await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
+    const anyway = screen.queryByRole('button', { name: 'Export Anyway (Flagged)' });
+    if (anyway) await u.click(anyway);
+    await waitFor(() => expect(write).toHaveBeenCalled());
+    const tsv = write.mock.calls.at(-1)![0] as string;
+    expect(tsv.split('\n')).toHaveLength(2);
+    expect(tsv).toContain('SAMPLE-Rivera');
+    expect(tsv).not.toContain('SAMPLE-Okafor');
+
+    // Untick the only remaining provider: nothing to export.
+    await u.click(within(north).getByRole('checkbox', { name: /SAMPLE-Rivera, Alicia/ }));
+    expect(await screen.findByText(/No enrollments match/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+  });
 });
