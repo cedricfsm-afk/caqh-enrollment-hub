@@ -75,6 +75,13 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .export-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
 .status-filter { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 0; }
 .modal .status-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
+.scope-filter { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 10px; max-height: 24vh; overflow: auto; }
+.scope-loc { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px 6px; margin: 0; display: flex; flex-direction: column; gap: 3px; min-width: 220px; }
+.scope-loc legend { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.modal .scope-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
+.scope-filter .hint { margin: 0; font-size: 12px; font-weight: 400; }
+.scope-all { display: inline-flex; gap: 6px; font-weight: 400; }
+.scope-all button.link { background: none; border: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font-size: 12px; }
 .roster-preview { overflow: auto; max-height: 52vh; border: 1px solid var(--line); border-radius: 8px; }
 .roster-preview table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 .roster-preview th, .roster-preview td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 3px 6px; text-align: left; }

@@ -4,7 +4,9 @@ import { db } from '../../src/db/db';
 import { SEED_PAYERS, seedPayers } from '../../src/db/payers';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { GETTERS, PRESETS, PRESET_ORDER } from '../../src/export/presets';
-import { buildRoster, joinRows, loadSnapshot, logRosterExport, rosterCsv, rosterFileName, rosterTsv } from '../../src/export/roster';
+import {
+  buildRoster, joinRows, loadSnapshot, logRosterExport, pairKey, rosterCsv, rosterFileName, rosterTsv, scopeOptions,
+} from '../../src/export/roster';
 import { upsert } from '../../src/db/repo';
 import { loadSampleData } from '../../src/sample/sample-data';
 
@@ -124,5 +126,16 @@ describe('roster join', () => {
 
   it('names files by preset and date', () => {
     expect(rosterFileName('tx_medicaid', new Date(2026, 11, 19))).toBe('roster-tx-medicaid-2026-12-19.csv');
+  });
+
+  it('filters rows to picked provider-at-location pairs and lists providers per location', async () => {
+    const s = await loadSnapshot();
+    const picked = new Set([pairKey('sample-prov-1', 'sample-loc-1')]);
+    expect(joinRows(s, 'tx_medicaid', undefined, picked).map((r) => r.payer.payer_id)).toEqual(['tmhp']);
+    expect(buildRoster(s, 'tx_medicaid', undefined, new Set()).rows).toHaveLength(0);
+    const opts = scopeOptions(s);
+    expect(opts.map((o) => o.location.location_id).sort()).toEqual(['sample-loc-1', 'sample-loc-2']);
+    const loc1 = opts.find((o) => o.location.location_id === 'sample-loc-1')!;
+    expect(loc1.providers.map((p) => p.provider.provider_id).sort()).toEqual(['sample-prov-1', 'sample-prov-3']);
   });
 });

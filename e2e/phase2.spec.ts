@@ -42,6 +42,11 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   expect(tsv.split('\n')).toHaveLength(3);
   expect(tsv.split('\n')[0].split('\t')).toHaveLength(55);
 
+  // Location / provider picker: untick Houston, only the North Austin row is left.
+  await dlg.getByRole('checkbox', { name: 'SAMPLE Gulf Coast – Houston Medical Center' }).uncheck();
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table).not.toContainText('SAMPLE-Okafor');
+
   expect(offenders).toEqual([]);
   await ctx.close();
 });
