@@ -27,3 +27,7 @@ Any static host works. Recommended: **Cloudflare Pages** connected to this priva
 3. Share the resulting `https://<name>.pages.dev` URL with your colleague. Each person's data is separate and never leaves their browser.
 
 New versions show a "Reload to update" toast; the app never reloads mid-edit.
+
+## Hosting (GitHub Pages)
+
+`.github/workflows/deploy-pages.yml` builds with `BASE_PATH=/caqh-enrollment-hub/`, runs the unit tests and deploys `dist` on every push to `main`. One-time setup: repo Settings → Pages → Source: **GitHub Actions**. Live at https://cedricfsm-afk.github.io/caqh-enrollment-hub/. Data still stays only in each user's browser.

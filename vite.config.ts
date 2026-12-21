@@ -12,7 +12,12 @@ const stripCspInDev = (): Plugin => ({
   transformIndexHtml: (html) => html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/, ''),
 });
 
+// GitHub Pages serves the app under /<repo>/; the deploy workflow sets BASE_PATH.
+// Local dev, tests and e2e keep the root path.
+const base = process.env.BASE_PATH || '/';
+
 export default defineConfig({
+  base,
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
@@ -24,7 +29,8 @@ export default defineConfig({
       manifest: {
         name: 'CAQH Enrollment Hub',
         short_name: 'Enrollment Hub',
-        start_url: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         background_color: '#ffffff',
         theme_color: '#1f4e79',
