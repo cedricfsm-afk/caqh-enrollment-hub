@@ -31,6 +31,20 @@ describe('CAQH batch import', () => {
     expect(after.work_history.map((w) => w.role)).toEqual(['Edited', 'NP', '']);
   });
 
+  it('stores the CAQH profile and fills blank job addresses on re-import without changing edits', async () => {
+    await applyImport(await planImport([file('caqh_proview_sample.pdf')], pdfjs), {});
+    const p = (await db.providers.toArray())[0];
+    expect(p.caqh_profile?.home.zip).toBe('79001');
+    const [first, second] = p.work_history;
+    // Simulate a record imported before addresses were read, with one hand edit.
+    await upsert('providers', { ...p, caqh_profile: undefined, work_history: [{ ...first, address_1: '', city: 'Edited City' }, { id: second.id, organization: second.organization, role: '', start_date: second.start_date, end_date: second.end_date, gap_explanation: second.gap_explanation }] }, 'ui');
+    await applyImport(await planImport([file('caqh_proview_sample.pdf')], pdfjs), {});
+    const after = (await db.providers.get(p.provider_id))!;
+    expect(after.caqh_profile?.references[0].name).toBe('Pat Reference');
+    expect(after.work_history[0]).toMatchObject({ address_1: '100 Sample Rd', city: 'Edited City' });
+    expect(after.work_history[1].reason_left).toBe('new career');
+  });
+
   it('stores all active licenses and the latest + prior policy from a ProView PDF', async () => {
     await applyImport(await planImport([file('caqh_proview_sample.pdf')], pdfjs), {});
     const [p] = await db.providers.toArray();

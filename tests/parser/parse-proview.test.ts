@@ -37,8 +37,8 @@ describe('parseCaqh on the ProView print layout', () => {
     const r = await parse(fixture('caqh_proview_sample.pdf'));
     if (!r.ok) throw new Error(r.error);
     expect(r.licenses).toEqual([
-      { state: 'TX', number: 'AP90022', type: 'APN', status: '', issue_date: '2015-03-01', exp_date: '2031-06-30' },
-      { state: 'TX', number: '900111', type: 'RN', status: 'Active', issue_date: '', exp_date: '2031-06-30' },
+      { state: 'TX', number: 'AP90022', type: 'APN', status: '', issue_date: '2015-03-01', exp_date: '2031-06-30', practicing: 'Yes' },
+      { state: 'TX', number: '900111', type: 'RN', status: 'Active', issue_date: '', exp_date: '2031-06-30', practicing: 'Yes' },
     ]);
     expect(r.confidence.primary_license_number).toBe('parsed');
   });
@@ -46,11 +46,41 @@ describe('parseCaqh on the ProView print layout', () => {
   it('keeps the latest malpractice policy and the one before it', async () => {
     const r = await parse(fixture('caqh_proview_sample.pdf'));
     if (!r.ok) throw new Error(r.error);
+    const more = { original_effective_date: '', address_1: '1 Insurance Way', address_2: '', city: 'Austin', state: '', zip: '', phone: '',
+      coverage_type: 'Occurrence', individual: 'Yes', self_insured: 'No' };
     expect(r.malpracticePolicies).toEqual([
-      { carrier: 'SAMPLE County Hospital District', policy_no: 'n/a', per_claim: '100000', aggregate: '300000', effective_date: '2026-01-01', exp_date: '2027-12-31' },
-      { carrier: 'SAMPLE Mutual Liability', policy_no: 'SMP-1234567', per_claim: '1000000', aggregate: '3000000', effective_date: '2026-01-01', exp_date: '2027-06-01' },
+      { carrier: 'SAMPLE County Hospital District', policy_no: 'n/a', per_claim: '100000', aggregate: '300000', effective_date: '2026-01-01', exp_date: '2027-12-31', ...more },
+      { carrier: 'SAMPLE Mutual Liability', policy_no: 'SMP-1234567', per_claim: '1000000', aggregate: '3000000', effective_date: '2026-01-01', exp_date: '2027-06-01', ...more },
     ]);
     expect(r.confidence.malpractice_carrier).toBe('parsed');
+  });
+
+  it('reads the extra CAQH details long forms need, without the SSN', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.profile).toMatchObject({
+      provider_type: 'Advanced Practice Nurse', graduate_type: 'US/Canada Graduate', other_names: 'No',
+      home: { address_1: '1 Fake Home Ln', city: 'Sampleton', state: 'TX', zip: '79001', county: 'Sample County', country: 'United States' },
+      mailing: { address_1: 'PO Box 77', city: 'Mailville', state: 'TX', zip: '79002' },
+      correspondence_phone: '806-555-0110', cell_phone: '806-555-0111', email: 'jordan@example.test',
+      birth_city: 'Sampleville', birth_state: 'TX', birth_country: 'United States', us_citizen: 'Yes',
+      dea_have: 'No', cds_have: 'No', cds: null, medicare_participating: 'No', medicaid_participating: 'No', ecfmg_have: 'No',
+      education: [{ school: 'Sample State University, Health Science Center', address_1: '1 University Ave', city: 'Collegetown',
+        state: 'TX', zip: '79003', degree: 'Master of Science in Nursing (MSN)', start: '2008-08', end: '2010-05',
+        graduation_date: '2010-05-15', completed: 'Yes' }],
+      primary_board: { board: 'Sample Pediatric Nursing Board', number: '9000001', initial_date: '2011-06-01', recert_date: '2025-01-31', exp_date: '2030-01-31' },
+      directory: { hmo: 'Yes', ppo: 'Yes', pos: 'No' },
+      hospital_admitting: 'No', hospitals: [], military_served: 'No', military_active: 'No',
+      gaps: [{ start: '2018-09', end: '2019-06', explanation: 'Academic/Training leave' }],
+      references: [
+        { name: 'Pat Reference', title: 'Nurse Practitioner', address_1: '5 Ref Rd', city: 'Reftown', state: 'TX', zip: '79004', phone: '806-555-0120' },
+        { name: 'Lee Second', title: 'Physician', phone: '806-555-0121' },
+      ],
+      credentialing_contacts: [{ name: 'Cred Contact', address_1: '100 Sample Rd', address_2: 'Ste 200', city: 'Sampleburg', state: 'TX',
+        zip: '79990', phone: '940-555-0130', email: 'cred@example.test', primary: 'Yes', locations: 'SAMPLE Example Pediatrics PA' }],
+      disclosures: { 1: 'No', 2: 'No', 20: 'No' },
+    });
+    expect(JSON.stringify(r.profile)).not.toContain('4321');
   });
 
   it('returns the SSN separately, never on the provider', async () => {
@@ -65,9 +95,11 @@ describe('parseCaqh on the ProView print layout', () => {
     const r = await parse(fixture('caqh_proview_sample.pdf'));
     if (!r.ok) throw new Error(r.error);
     expect(r.workHistory).toEqual([
-      { organization: 'SAMPLE Example Pediatrics PA', role: 'Pediatrics', start_date: '2019-07', end_date: 'Present', gap_explanation: '' },
+      { organization: 'SAMPLE Example Pediatrics PA', role: 'Pediatrics', start_date: '2019-07', end_date: 'Present', gap_explanation: '',
+        address_1: '100 Sample Rd', address_2: 'Ste 200', city: 'Sampleburg', state: 'TX', zip: '79990', phone: '', fax: '', reason_left: '' },
       { organization: "SAMPLE Children's Hospital, PLLC", role: '', start_date: '2010-06', end_date: '2018-08',
-        gap_explanation: 'Academic/Training leave (gap 2018-09 to 2019-06)' },
+        gap_explanation: 'Academic/Training leave (gap 2018-09 to 2019-06)',
+        address_1: '', address_2: '', city: '', state: '', zip: '', phone: '', fax: '', reason_left: 'new career' },
     ]);
   });
 
@@ -95,7 +127,7 @@ describe('parseCaqh on the ProView print layout', () => {
       office_hours: 'Mon 8:00 AM-5:00 PM; Tue 8:00 AM-12:00 PM',
       office_manager: { name: 'Pat Example', phone: '210-555-0150', fax: '210-555-0151', email: 'pat@example.test' },
       billing: { name: 'Bill Sample', address_1: '77 Billing Way', address_2: 'Ste 5', city: 'Billtown', state: 'TX', zip: '79100' },
-      payee: null, check_payable_to: 'SAMPLE Example Pediatrics PA',
+      payee: null, check_payable_to: 'SAMPLE Example Pediatrics PA', practicing_here: '',
     });
     expect(b?.billing).toBeNull();
     expect(b?.office_manager.name).toBe('Pat Example');

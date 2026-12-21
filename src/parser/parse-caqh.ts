@@ -1,4 +1,4 @@
-import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem } from '../model/types';
+import type { CaqhPracticeLocation, CaqhProfile, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem } from '../model/types';
 import { CAQH_FIELD_MAP, CAQH_SECTIONS, LOCATION_LABELS, type SectionKey } from './caqh-field-map';
 import type { TextLine } from './extract';
 import { isProview, parseProview } from './parse-proview';
@@ -9,6 +9,8 @@ export type ParseResult =
       provider: Partial<Provider>;
       confidence: Record<string, Confidence>;
       practiceLocations: CaqhPracticeLocation[];
+      /** Extra details for long forms (ProView prints only). */
+      profile?: CaqhProfile;
       /** All active licenses, main one first. */
       licenses: ProviderLicense[];
       /** Latest malpractice policy, then the one before it. */

@@ -62,7 +62,10 @@ export async function fillPdf(template: Uint8Array, mapping: Mapping, ctx: FillC
       const max = f.getMaxLength();
       f.setText(max !== undefined ? v.slice(0, max) : v);
     } else if (f instanceof PDFDropdown || f instanceof PDFOptionList || f instanceof PDFRadioGroup) {
-      const opt = f.getOptions().find((o) => o.toLowerCase() === v.toLowerCase());
+      // Radio exports are often "Yes_69" / "No_46": match the word before the suffix too.
+      const lc = v.toLowerCase();
+      const opts = f.getOptions();
+      const opt = opts.find((o) => o.toLowerCase() === lc) ?? (lc ? opts.find((o) => o.toLowerCase().replace(/_\d+$/, '') === lc) : undefined);
       if (opt) f.select(opt);
     }
   }

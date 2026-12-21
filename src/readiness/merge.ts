@@ -63,6 +63,7 @@ export function mergedProvider(keep: Provider, drop: Provider, choices: Record<s
   const lics = new Set((out.licenses ?? []).map(licKey));
   out.licenses = [...(keep.licenses ?? []), ...(drop.licenses ?? []).filter((l) => !lics.has(licKey(l)))];
   if (!(out.malpractice_policies ?? []).length) out.malpractice_policies = drop.malpractice_policies ?? [];
+  if (!out.caqh_profile && drop.caqh_profile) out.caqh_profile = drop.caqh_profile;
   if (choices.languages !== 'drop') out.languages = [...new Set([...keep.languages, ...drop.languages])];
   return out;
 }

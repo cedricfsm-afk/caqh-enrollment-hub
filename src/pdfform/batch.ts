@@ -5,6 +5,7 @@ import { todayIso } from '../model/dates';
 import type { PdfTemplate } from '../model/types';
 import { fillPdf, outputFileName } from './pdf';
 import { SSN_FULL } from './sources';
+import { matchCaqhLocation } from './caqh-sources';
 
 export interface GenerateOptions {
   providerIds: string[];
@@ -29,7 +30,7 @@ export async function generateFiles(t: PdfTemplate, o: GenerateOptions): Promise
     if (!provider) continue;
     const assignment = location ? (await db.assignments.get([id, location.location_id])) ?? null : null;
     const ssnFull = needSsn && provider.ssn_encrypted ? await decryptSsn(provider.ssn_encrypted) : '';
-    const bytes = await fillPdf(t.pdf_bytes, t.mapping, { provider, location, assignment, ssnFull, today }, o.flatten);
+    const bytes = await fillPdf(t.pdf_bytes, t.mapping, { provider, location, assignment, caqhLocation: matchCaqhLocation(provider, location), ssnFull, today }, o.flatten);
     let name = outputFileName(provider.legal_last_name, provider.legal_first_name, t.name, today);
     const n = (seen.get(name) ?? 0) + 1;
     seen.set(name, n);

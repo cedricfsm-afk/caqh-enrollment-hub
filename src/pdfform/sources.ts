@@ -1,12 +1,13 @@
 import { fmtDate } from '../model/dates';
-import type { Assignment, Location, Provider } from '../model/types';
+import type { Assignment, CaqhPracticeLocation, Location, Provider } from '../model/types';
+import { EXTRA_BY_KEY, EXTRA_SOURCES } from './caqh-sources';
 import { LOCATION_FIELDS, PROVIDER_CARDS, type FieldKind } from '../workspace/fields';
 
 /** A value the mapper can write into a PDF field. */
 export interface Source {
   key: string; // e.g. 'provider.individual_npi'
   label: string;
-  group: 'Provider' | 'Location' | 'Assignment' | 'Other';
+  group: 'Provider' | 'CAQH details' | 'Location' | 'Assignment' | 'Other';
   kind: FieldKind;
 }
 
@@ -30,17 +31,38 @@ export const SOURCES: Source[] = [
   { key: SSN_FULL, label: 'SSN (FULL, unmasked)', group: 'Provider', kind: 'text' },
   { key: 'location.service_full_address', label: 'Service address (one line)', group: 'Location', kind: 'text' },
   ...LOCATION_FIELDS.map((f): Source => ({ key: `location.${f.field}`, label: f.label, group: 'Location', kind: f.kind ?? 'text' })),
+  ...EXTRA_SOURCES.map((s): Source => ({ key: s.key, label: s.label, group: s.group, kind: 'text' })),
   ...ASSIGNMENT_FIELDS.map((f): Source => ({ key: `assignment.${f.field}`, label: f.label, group: 'Assignment', kind: f.kind ?? 'text' })),
   { key: TODAY, label: "Today's date", group: 'Other', kind: 'date' },
 ];
 
 const BY_KEY = new Map(SOURCES.map((s) => [s.key, s]));
-export const sourceByKey = (k: string): Source | undefined => BY_KEY.get(k);
+
+/**
+ * A mapping value is a source key, optionally with "=Value" for a checkbox that is ticked only when the
+ * source equals that value (e.g. "provider.gender=Female"; "a|b" = either). "const:Text" writes fixed text.
+ */
+export const splitKey = (k: string): { base: string; want: string | null } => {
+  if (k.startsWith('const:')) return { base: k, want: null };
+  const i = k.indexOf('=');
+  return i < 0 ? { base: k, want: null } : { base: k.slice(0, i), want: k.slice(i + 1) };
+};
+export const sourceByKey = (k: string): Source | undefined => BY_KEY.get(splitKey(k).base);
+/** Words for a mapping value in the field list. */
+export function describeKey(k: string): string {
+  const { base, want } = splitKey(k);
+  if (base.startsWith('const:')) return `Fixed text "${base.slice(6)}"`;
+  const s = BY_KEY.get(base);
+  const name = s ? `${s.label} (${s.key})` : base;
+  return want === null ? name : `${name} is ${want.split('|').join(' or ')}`;
+}
 
 export interface FillContext {
   provider: Provider;
   location: Location | null;
   assignment: Assignment | null;
+  /** The provider's CAQH practice location matching `location` (see matchCaqhLocation). */
+  caqhLocation?: CaqhPracticeLocation | null;
   /** Decrypted only when a mapping uses provider.ssn_full. */
   ssnFull: string;
   today: string; // YYYY-MM-DD
@@ -49,6 +71,9 @@ export interface FillContext {
 const fmtSsn = (s: string) => (/^\d{9}$/.test(s) ? `${s.slice(0, 3)}-${s.slice(3, 5)}-${s.slice(5)}` : s);
 
 function raw(key: string, c: FillContext): unknown {
+  if (key.startsWith('const:')) return key.slice(6);
+  const extra = EXTRA_BY_KEY.get(key);
+  if (extra) return extra.get({ provider: c.provider, location: c.location, assignment: c.assignment, caqhLocation: c.caqhLocation ?? null });
   const p = c.provider;
   const l = c.location;
   switch (key) {
@@ -68,6 +93,7 @@ function raw(key: string, c: FillContext): unknown {
 
 /** Value as text for a PDF field. Dates print as MM/DD/YYYY; lists join with ", "; booleans as Yes/No. */
 export function resolveText(key: string, c: FillContext): string {
+  key = splitKey(key).base;
   const v = raw(key, c);
   if (v === null || v === undefined) return '';
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
@@ -76,6 +102,10 @@ export function resolveText(key: string, c: FillContext): string {
   return sourceByKey(key)?.kind === 'date' ? fmtDate(s) : s;
 }
 
-/** For checkboxes: Yes / true / X → checked. */
-export const resolveBool = (key: string, c: FillContext): boolean =>
-  /^(yes|y|true|x|1)$/i.test(resolveText(key, c).trim());
+/** For checkboxes: Yes / true / X → checked; with "=Value", checked only when the source equals Value. */
+export function resolveBool(key: string, c: FillContext): boolean {
+  const { want } = splitKey(key);
+  const v = resolveText(key, c).trim().toLowerCase();
+  if (want !== null) return !!v && want.split('|').some((w) => w.trim().toLowerCase() === v);
+  return /^(yes|y|true|x|1)$/.test(v);
+}

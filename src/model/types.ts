@@ -31,6 +31,15 @@ export interface WorkHistoryItem {
   start_date: string; // YYYY-MM
   end_date: string; // YYYY-MM | 'Present'
   gap_explanation: string;
+  /** Employer address and departure reason from CAQH. Missing on older records and hand-added jobs. */
+  address_1?: string;
+  address_2?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  phone?: string;
+  fax?: string;
+  reason_left?: string;
 }
 
 export interface CaqhPracticeLocation {
@@ -70,6 +79,8 @@ export interface CaqhLocationDetails {
   accepting_new_patients: YesNo;
   /** e.g. "Mon 8:00 AM-5:00 PM; Tue 8:00 AM-5:00 PM" (closed days left out). */
   office_hours: string;
+  /** "Do you practice at this location?" (Yes/No). Missing on older imports. */
+  practicing_here?: YesNo;
   office_manager: { name: string; phone: string; fax: string; email: string };
   billing: (CaqhAddress & { name: string }) | null;
   payee: (CaqhAddress & { name: string }) | null;
@@ -84,6 +95,8 @@ export interface ProviderLicense {
   status: string;
   issue_date: string; // YYYY-MM-DD
   exp_date: string; // YYYY-MM-DD
+  /** "Do you currently practice in this state?" Missing on older records. */
+  practicing?: YesNo;
 }
 
 /** A malpractice policy from CAQH. Provider.malpractice_policies holds the latest, then the one before it. */
@@ -94,6 +107,104 @@ export interface MalpracticePolicy {
   aggregate: string;
   effective_date: string; // YYYY-MM-DD
   exp_date: string; // YYYY-MM-DD
+  /** Carrier address and coverage details. Missing on older records. */
+  original_effective_date?: string; // YYYY-MM-DD
+  address_1?: string;
+  address_2?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  phone?: string;
+  coverage_type?: string; // Occurrence | Claims Made
+  individual?: YesNo;
+  self_insured?: YesNo;
+}
+
+/** A person with an address, as CAQH lists references and credentialing contacts. */
+export interface CaqhContact extends CaqhAddress {
+  name: string;
+  title: string; // reference: provider type
+  phone: string;
+  fax: string;
+  email: string;
+}
+
+export interface CaqhEducation extends CaqhAddress {
+  school: string;
+  degree: string;
+  start: string; // YYYY-MM
+  end: string; // YYYY-MM
+  graduation_date: string; // YYYY-MM-DD
+  completed: YesNo;
+}
+
+export interface CaqhHospital extends CaqhAddress {
+  name: string;
+  start: string; // YYYY-MM
+  end: string; // YYYY-MM ('' = current)
+  privileges: string; // e.g. Full, Provisional
+}
+
+export interface CaqhBoard {
+  board: string;
+  number: string;
+  initial_date: string; // YYYY-MM-DD
+  recert_date: string; // YYYY-MM-DD
+  exp_date: string; // YYYY-MM-DD
+}
+
+/**
+ * Extra CAQH details kept for filling long forms (e.g. the Texas Standardized Credentialing Application).
+ * A snapshot of the last ProView import: replaced on each re-import. Never holds the SSN.
+ */
+export interface CaqhProfile {
+  /** e.g. "Advanced Practice Nurse" (PREPARE section). */
+  provider_type: string;
+  /** e.g. "US/Canada Graduate". */
+  graduate_type: string;
+  other_names: YesNo;
+  home: CaqhAddress & { county: string; country: string };
+  mailing: CaqhAddress | null;
+  home_phone: string;
+  cell_phone: string;
+  correspondence_phone: string;
+  correspondence_fax: string;
+  email: string;
+  birth_city: string;
+  birth_state: string;
+  birth_country: string;
+  us_citizen: YesNo;
+  citizenship_country: string;
+  work_eligible: YesNo;
+  visa_number: string;
+  visa_status: string;
+  upin: string;
+  dea_have: YesNo;
+  dea_issue_date: string; // YYYY-MM-DD
+  cds_have: YesNo;
+  cds: { number: string; state: string; issue_date: string; exp_date: string } | null;
+  dps: { number: string; issue_date: string; exp_date: string } | null;
+  medicare_participating: YesNo;
+  medicare_number: string;
+  medicaid_participating: YesNo;
+  medicaid_number: string;
+  ecfmg_have: YesNo;
+  ecfmg_number: string;
+  ecfmg_issue_date: string; // YYYY-MM-DD
+  education: CaqhEducation[];
+  primary_board: CaqhBoard | null;
+  /** "Do you wish to be listed in the directory under this primary specialty?" by plan type. */
+  directory: { hmo: YesNo; ppo: YesNo; pos: YesNo };
+  hospital_admitting: YesNo;
+  hospitals: CaqhHospital[];
+  military_served: YesNo;
+  military_active: YesNo;
+  gaps: Array<{ start: string; end: string; explanation: string }>; // YYYY-MM
+  references: CaqhContact[];
+  /** Credentialing contacts, with the CAQH practice names each covers ('' = all). */
+  credentialing_contacts: Array<CaqhContact & { primary: YesNo; locations: string }>;
+  /** Disclosure answers by question number (CAQH TX set = TSCA order). */
+  disclosures: Record<string, YesNo>;
 }
 
 export interface EncryptedValue {
@@ -163,6 +274,8 @@ export interface Provider {
   licenses?: ProviderLicense[];
   /** Latest policy first, then the prior one. Missing on older records. */
   malpractice_policies?: MalpracticePolicy[];
+  /** Extra CAQH details for long forms. Missing on older records and hand-made providers. */
+  caqh_profile?: CaqhProfile;
   field_confidence: Record<string, Confidence>;
 }
 
