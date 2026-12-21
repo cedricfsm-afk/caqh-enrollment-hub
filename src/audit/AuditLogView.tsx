@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db/db';
+import { fmtDateTime } from '../model/dates';
 import type { AuditEntry } from '../model/types';
 import {
   AUDIT_WARN_AT, PRUNE_DAYS, auditCsv, auditCsvFileName, laterChanges, pruneOlderThan, revertBlocker, revertEntry, showValue,
@@ -93,7 +94,7 @@ export function AuditLogView() {
           return (
             <li key={e.log_id} className={e.reverted ? 'reverted' : ''}>
               <button type="button" className="audit-row" aria-expanded={open.has(e.log_id)} onClick={() => toggle(e.log_id)}>
-                <span className="audit-ts">{new Date(e.timestamp).toLocaleString()}</span>
+                <span className="audit-ts">{fmtDateTime(e.timestamp)}</span>
                 <span className={`audit-action a-${e.action_type.toLowerCase()}`}>{e.action_type}</span>
                 <span>{ENTITY_LABELS[e.entity_type] ?? e.entity_type}: {e.entity_label || e.entity_id}</span>
                 <span className="hint">{e.source}{e.changes.length ? `, ${e.changes.length} field${e.changes.length === 1 ? '' : 's'}` : ''}{e.reverted ? ', reverted' : ''}</span>

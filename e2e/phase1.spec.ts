@@ -72,7 +72,7 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   await setPasscode(page2, 'second passcode');
   await expect(page2.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(0);
   await page2.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
-  await page2.getByRole('button', { name: 'Import Backup' }).click();
+  await page2.getByRole('button', { name: 'Restore Backup' }).click();
   await page2.locator('input[type=file][accept*=json]').setInputFiles(backupPath);
   await page2.getByLabel('Try my app passcode').uncheck();
   await page2.getByLabel('Backup passphrase').fill('backup phrase');

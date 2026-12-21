@@ -78,14 +78,13 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 8px; display: flex; gap: 12px; align-items: center; }
 
 /* Roster export (Phase 2) */
-.modal.xwide { width: min(1320px, 96vw); top: 4vh; max-height: 92vh; }
 .export-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
 .status-filter { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 0; }
-.modal .status-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
+.status-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
 .scope-filter { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 10px; max-height: 24vh; overflow: auto; }
 .scope-loc { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px 6px; margin: 0; display: flex; flex-direction: column; gap: 3px; min-width: 220px; }
 .scope-loc legend { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-.modal .scope-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
+.scope-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
 .scope-filter .hint { margin: 0; font-size: 0.75rem; font-weight: 400; }
 .scope-all { display: inline-flex; gap: 6px; font-weight: 400; }
 .scope-all button.link { background: none; border: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font-size: 0.75rem; }
@@ -106,7 +105,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .roster-preview tbody th { position: sticky; left: 0; background: var(--panel); font-weight: 600; }
 .roster-preview td.blank-required { background: var(--blank); min-width: 48px; }
 .missing-note { background: var(--blank); padding: 0 4px; border-radius: 4px; }
-.modal textarea { font: 0.75rem ui-monospace, monospace; }
+.modal textarea, .roster-panel textarea { font: 0.75rem ui-monospace, monospace; }
 
 /* Phase 3: readiness */
 .pill { display: inline-block; font-size: 0.6875rem; font-weight: 700; letter-spacing: .02em; padding: 1px 8px; border-radius: 10px; border: 1px solid transparent; line-height: 1.5; }
@@ -175,7 +174,8 @@ button.pill { cursor: pointer; }
 
 /* Phase 6: backup reminder, audit log, restore preview */
 .audit-view { padding: 12px; overflow: auto; }
-.audit-view .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.audit-view .row-actions { justify-content: flex-start; align-items: center; flex-wrap: wrap; } .audit-view .row-actions h2 { margin: 0; }
+.audit-view .row-actions input { margin-left: auto; }
 .audit-list { list-style: none; margin: 8px 0; padding: 0; }
 .audit-list li { border-bottom: 1px solid var(--line); }
 .audit-list li.reverted .audit-row { opacity: 0.6; }
@@ -216,7 +216,7 @@ button.danger { background: var(--bad); border-color: var(--bad); color: var(--b
 .roster-group { margin: 6px 0; } .roster-group > button.group-head { width: 100%; display: flex; justify-content: space-between; font-weight: 700; background: var(--chip-bg); }
 .roster-group ul { list-style: none; padding: 0; margin: 4px 0 0; }
 .row.terminated .name { text-decoration: line-through; color: var(--muted); }
-/* Dialogs sit below the pinned top bar so the Workspace tab stays reachable. */
+/* Dialogs sit below the pinned top bar so the tabs stay reachable. */
 .workspace .modal { top: calc(var(--topbar-h, 0px) + 12px); max-height: calc(100vh - var(--topbar-h, 0px) - 24px); }
 .schedule, .ownership { min-width: 0; overflow-x: auto; }
 .schedule table { width: auto; }
@@ -267,8 +267,8 @@ button:focus-visible, .button:focus-within, select:focus-visible, input:focus-vi
 .appbar-actions { margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
 .appbar button, .appbar .button { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.28); color: #fff; white-space: nowrap; }
 .appbar button:hover, .appbar .button:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.5); }
-.appbar .button.primary { background: #fff; border-color: #fff; color: var(--brand); }
-.appbar .button.primary:hover { background: #e9f0f7; }
+.appbar .primary-menu > button { background: #fff; border-color: #fff; color: var(--brand); font-weight: 600; }
+.appbar .primary-menu > button:hover { background: #e9f0f7; }
 .appbar button:focus-visible, .appbar .button:focus-within { outline-color: #fff; }
 .appbar .icon-btn { width: var(--control-h); padding: 0; }
 .appbar .divider { width: 1px; height: 1.25rem; background: var(--bar-line); margin: 0 var(--s1); }
@@ -280,6 +280,11 @@ button:focus-visible, .button:focus-within, select:focus-visible, input:focus-vi
 .appbar .disclosure-panel button, .disclosure-panel button { justify-content: flex-start; width: 100%; border: 0; background: none; color: var(--ink); font-weight: 400; }
 .appbar .disclosure-panel button:hover, .disclosure-panel button:hover { background: var(--select-bg); }
 .disclosure-panel button:focus-visible { outline-color: var(--brand); outline-offset: -2px; }
+.appbar .menu-current > button { background: rgba(255,255,255,.24); border-color: #fff; font-weight: 600; }
+.disclosure-panel button[aria-current] { font-weight: 600; }
+.menu-head { padding: var(--s1) var(--s3) 0; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.menu-item { display: grid; text-align: left; } .menu-item b { font-weight: 600; } .menu-item span { color: var(--muted); font-size: 0.8125rem; }
+.primary-menu .disclosure-panel button { padding-block: var(--s2); }
 .disclosure-panel hr { border: 0; border-top: 1px solid var(--line); margin: var(--s1) 0; }
 
 .contextbar { display: flex; align-items: center; gap: var(--s3) var(--s5); flex-wrap: wrap; min-height: 3rem; padding: var(--s2) var(--gutter);
@@ -359,14 +364,12 @@ button:focus-visible, .button:focus-within, select:focus-visible, input:focus-vi
 button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .queue th button.sort { min-height: 0; }
 .scope-all button.link, .payer-pick button.link, .payer-filter legend button.link { min-height: 24px; padding: 0; }
-.appbar .short { display: none; }
 .loc-select select { width: auto; min-width: 14rem; max-width: 26rem; }
 .notices { grid-template-columns: repeat(auto-fit, minmax(30rem, 1fr)); }
 /* Narrower windows: the bar keeps one line by tightening, then dropping the wordmark and long labels. */
 @media (max-width: 1279px) {
   .appbar { gap: var(--s3); }
   .tabs .tab { padding: 0 var(--s2); }
-  .appbar .long { display: none; } .appbar .short { display: inline; }
 }
 @media (max-width: 1099px) {
   .wordmark { display: none; }
@@ -383,3 +386,17 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .sidebar .row { padding-left: calc(var(--s1) * 2 + 16px - 1px); }
 .loc-select select { max-width: 22rem; }
 .quick .copy-value { max-width: 14rem; }
+
+/* ---------- Forms & Exports: one switcher, three panels ---------- */
+.forms-hub { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.hub-head { display: flex; align-items: center; gap: var(--s2) var(--s4); flex-wrap: wrap; padding: var(--s3) var(--gutter); background: var(--panel); border-bottom: 1px solid var(--line); }
+.hub-head h2, .hub-head .hint { margin: 0; }
+.hub-panel { min-height: 0; overflow: auto; } .hub-panel[hidden] { display: none; }
+.expirations { align-content: start; }
+.pdf-notice { flex: 1 1 24rem; margin: 0; padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--info-bg); color: var(--brand); font-weight: 600; }
+.roster-panel { display: flex; flex-direction: column; gap: var(--s3); padding: var(--gutter) var(--gutter) 0; min-height: 100%; }
+.roster-panel > * { flex: none; } .roster-panel > .export-controls { align-self: flex-start; }
+.roster-panel fieldset, .roster-panel .roster-preview { background: var(--panel); }
+.roster-panel > .scope-filter { max-height: none; margin: 0; }
+.roster-panel > .row-actions { position: sticky; bottom: 0; z-index: 3; margin: auto calc(-1 * var(--gutter)) 0; padding: var(--s3) var(--gutter); background: var(--panel); border-top: 1px solid var(--line); }
+.layout-editor { display: grid; gap: var(--s3); } .layout-editor > * { margin: 0; } .layout-editor .row-actions { align-items: end; }

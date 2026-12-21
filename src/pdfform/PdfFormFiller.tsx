@@ -10,6 +10,7 @@ import { describeKey, SOURCES, SSN_FULL, sourceByKey } from './sources';
 import { isTsca, TSCA_NAME } from './presets/tsca';
 import { deleteTemplate, listTemplates, saveTemplate } from './store';
 import { suggestMapping } from './suggest';
+import { usePicks, type Picks } from '../workspace/picks';
 
 interface Draft {
   template_id?: string;
@@ -62,7 +63,11 @@ function download(blob: Blob, name: string) {
 
 const baseName = (f: string) => f.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
 
-export function PdfFormFiller() {
+export function PdfFormFiller({ picks }: { picks?: Picks }) {
+  const own = usePicks();
+  const { providerIds: picked, setProviderIds: setPicked, locationIds, setLocationIds } = picks ?? own;
+  // A PDF covers one location: the first one ticked.
+  const locationId = locationIds[0] ?? '';
   const templates = useLiveQuery(listTemplates, []) ?? [];
   const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
@@ -70,8 +75,6 @@ export function PdfFormFiller() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
-  const [locationId, setLocationId] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
   const [editable, setEditable] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -132,12 +135,13 @@ export function PdfFormFiller() {
   return (
     <section className="expirations pdf-filler" aria-label="PDF form filler">
       <header className="exp-head">
-        <h2>PDF Form Filler</h2>
+        <h2 className="sr-only">PDF Forms</h2>
+        <p className="pdf-notice">Use the original fillable PDF from the payer. A scanned, faxed or flattened copy has no fields to fill.</p>
         <div className="actions">
           <button type="button" onClick={() => void makeSampleForm().then((b) => download(new Blob([b as BlobPart], { type: 'application/pdf' }), SAMPLE_FORM_FILE))}>
             Download Sample Test PDF
           </button>
-          <label className="button">
+          <label className="button primary">
             Upload blank fillable PDF
             <input type="file" accept="application/pdf" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
@@ -197,18 +201,18 @@ export function PdfFormFiller() {
           <fieldset className="pdf-generate">
             <legend>Generate</legend>
             <label>Location (for location / assignment fields)
-              <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+              <select value={locationId} onChange={(e) => { const id = e.target.value; setLocationIds(() => (id ? [id] : [])); }}>
                 <option value="">(none)</option>
                 {locations.map((l) => <option key={l.location_id} value={l.location_id}>{l.service_location_name || l.group_name || 'Untitled location'}</option>)}
               </select>
             </label>
             <div role="group" aria-label="Providers to generate">
               <label className="inline"><input type="checkbox" checked={!!providers.length && picked.length === providers.length}
-                onChange={(e) => setPicked(e.target.checked ? providers.map((p) => p.provider_id) : [])} />Select all</label>
+                onChange={(e) => { const on = e.target.checked; setPicked(() => (on ? providers.map((p) => p.provider_id) : [])); }} />Select all</label>
               {providers.map((p) => (
                 <label key={p.provider_id} className="inline">
                   <input type="checkbox" checked={picked.includes(p.provider_id)}
-                    onChange={(e) => setPicked((c) => (e.target.checked ? [...c, p.provider_id] : c.filter((x) => x !== p.provider_id)))} />
+                    onChange={({ target }) => setPicked((c) => (target.checked ? [...c, p.provider_id] : c.filter((x) => x !== p.provider_id)))} />
                   {p.legal_last_name || '(no last name)'}, {p.legal_first_name}
                   {locationId && !atLocation.has(p.provider_id) && <span className="muted"> (not at this location)</span>}
                 </label>

@@ -76,7 +76,7 @@ export const LOCATION_FIELDS: FieldDef<Location>[] = [
   { field: 'clia_number', label: 'CLIA number' }, yn('after_hours_access', 'After-hours access'),
   yn('handicap_accessible', 'Handicap accessible'), yn('cultural_competency', 'Cultural competency training'),
   { field: 'panel_id_or_ipa_site_code', label: 'Panel ID / IPA site code' },
-  { field: 'group_type', label: 'Clinic/Group type' },
+  { field: 'group_type', label: 'Facility/Group type' },
   { field: 'languages', label: 'Facility/Group languages', kind: 'list' }, { field: 'practice_limitations', label: 'Practice/Facility limitations' },
   { field: 'authorized_signer_name', label: 'Authorized signer name' }, { field: 'authorized_signer_title', label: 'Authorized signer title' },
   { field: 'cred_contact_name', label: 'Credentialing contact name' }, { field: 'cred_contact_title', label: 'Credentialing contact title' },

@@ -129,7 +129,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
   const needPass = askPass && !reuse;
   return (
     <Modal label={mode === 'export' ? 'Export backup' : 'Restore backup'} onClose={onClose} onSubmit={submit}>
-      <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Import Backup'}</h2>
+      <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Restore Backup'}</h2>
       {mode === 'export'
         ? <p>{reuse ? 'The backup is encrypted with your app passcode. You will need it to restore.' : 'Choose a backup passphrase. You will need it to restore. It can differ from your app passcode.'}</p>
         : <p>Pick a backup file. You will see what is in it before anything changes.</p>}

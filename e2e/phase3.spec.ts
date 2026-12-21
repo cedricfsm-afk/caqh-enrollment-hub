@@ -28,8 +28,9 @@ test('phase 3 smoke: readiness pills, findings, pre-export gate, all local', asy
   await matrix.getByRole('row', { name: /Medicare/ }).getByRole('button', { name: /Readiness BLOCKED/ }).click();
   await expect(matrix.getByRole('list', { name: 'Medicare readiness issues' })).toContainText('Work history gap of 7 months');
 
+  await page.getByRole('button', { name: 'Forms & Exports' }).click();
   await page.getByRole('button', { name: 'Roster Export' }).click();
-  const dlg = page.getByRole('dialog', { name: 'Roster export' });
+  const dlg = page.getByRole('region', { name: 'Roster export' });
   await dlg.getByRole('button', { name: 'Clear payers' }).click();
   await dlg.getByRole('checkbox', { name: 'Superior (TX)' }).check();
   await dlg.getByRole('button', { name: 'Export CSV' }).click();

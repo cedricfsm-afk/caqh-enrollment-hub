@@ -83,7 +83,7 @@ describe('fillPdf', () => {
 describe('outputFileName', () => {
   it('uses Last_First_Template_Date and strips unsafe characters', () => {
     expect(outputFileName('SAMPLE-Rivera', 'Alicia', 'Superior Add Provider', '2026-12-19'))
-      .toBe('SAMPLE-Rivera_Alicia_Superior-Add-Provider_2026-12-19.pdf');
-    expect(outputFileName("O'Brien", '', 'x/y', '2026-12-19')).toBe('O-Brien_Unknown_x-y_2026-12-19.pdf');
+      .toBe('SAMPLE-Rivera_Alicia_Superior-Add-Provider_12-19-2026.pdf');
+    expect(outputFileName("O'Brien", '', 'x/y', '2026-12-19')).toBe('O-Brien_Unknown_x-y_12-19-2026.pdf');
   });
 });

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../src/db/db';
 import { seedPayers } from '../../src/db/payers';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
-import { RosterExportDialog } from '../../src/export/RosterExportDialog';
+import { RosterExport } from '../../src/export/RosterExport';
 import { loadSampleData } from '../../src/sample/sample-data';
 
 type U = ReturnType<typeof userEvent.setup>;
@@ -23,18 +23,18 @@ const mockClipboard = () => {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
   return write;
 };
-/** Opens the dialog with only these payers ticked. */
+/** Opens the panel with only these payers ticked. */
 async function open(u: U, payers: string[], noEnrollment = true) {
-  render(<RosterExportDialog onClose={() => {}} />);
+  render(<RosterExport onFix={() => {}} />);
   await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
   for (const p of payers) await u.click(screen.getByRole('checkbox', { name: p }));
   if (!noEnrollment) await u.click(screen.getByRole('checkbox', { name: 'No enrollment' }));
 }
 const rows = () => within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row');
 
-describe('roster export dialog', () => {
+describe('roster export panel', () => {
   it('starts with the payers you have enrollments with, one table each', async () => {
-    render(<RosterExportDialog onClose={() => {}} />);
+    render(<RosterExport onFix={() => {}} />);
     await screen.findAllByRole('table', { name: /^Roster preview: / });
     for (const p of ['Aetna', 'Medicare', 'Superior (TX)', 'TMHP (TX)', 'UHC', 'Wellmed']) {
       expect(screen.getByRole('checkbox', { name: p })).toBeChecked();

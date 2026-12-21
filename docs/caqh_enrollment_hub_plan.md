@@ -1,5 +1,7 @@
 # Local Multi-Provider CAQH Enrollment Hub — Master Build Plan
 
+> Original phase plan, all six phases built. The current spec is [credentialing-hub-spec-v4.1.md](credentialing-hub-spec-v4.1.md).
+
 > **How to use this file in Claude Code:**  
 > Save this file in your project root as `caqh_enrollment_hub_plan.md` and tell Claude Code:  
 > `"Read caqh_enrollment_hub_plan.md and build Phase [X] only. Keep code modular for upcoming phases."`

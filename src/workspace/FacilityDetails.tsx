@@ -8,8 +8,8 @@ import { LOCATION_FIELDS, LOCATION_SECTIONS } from './fields';
 
 const text = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
 
-/** Facility/Group Details workspace: every facility/group field with its own Copy button. */
-export function FacilityDetails({ location, onEdit }: { location: Location | undefined; onEdit: () => void }) {
+/** Facility Info screen: every facility/group field with its own Copy button. */
+export function FacilityDetails({ location }: { location: Location | undefined }) {
   if (!location) return <section className="facility" aria-label="Facility/Group details"><p className="empty">No Facility/Group yet. Add one with + Add Location.</p></section>;
   const l = applySameAsService(location);
   const listed = new Set(LOCATION_SECTIONS.flatMap((s) => s.fields));
@@ -19,8 +19,7 @@ export function FacilityDetails({ location, onEdit }: { location: Location | und
   return (
     <section className="facility" aria-label="Facility/Group details">
       <header className="exp-head">
-        <h2>Facility/Group Details: {l.service_location_name || l.group_name || 'Untitled location'}</h2>
-        <div className="actions"><button type="button" onClick={onEdit}>Edit Facility/Group</button></div>
+        <h2>{l.service_location_name || l.group_name || 'Untitled location'}</h2>
       </header>
       <div className="cards">
         {sections.filter((s) => s.fields.length).map((s) => (
