@@ -112,3 +112,13 @@ describe('extra CAQH licenses', () => {
     expect(collectExpirations([p], [], TODAY).filter((i) => i.type === 'License')).toHaveLength(1);
   });
 });
+
+describe('terminated providers', () => {
+  it('are left out of expirations, so the queue, CSV and .ics skip them', () => {
+    const active = prov('a', { primary_license_exp: '2026-07-01' });
+    const gone = prov('t', { primary_license_exp: '2026-07-01', status: 'Terminated', termination_date: '2026-06-01' });
+    const items = collectExpirations([active, gone], [], TODAY);
+    expect(items.map((i) => i.provider_id)).toEqual(['a']);
+    expect(items).toHaveLength(1); // the CSV and .ics are built from this list
+  });
+});
