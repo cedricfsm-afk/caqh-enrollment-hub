@@ -5,7 +5,9 @@ import { upsert } from '../db/repo';
 import { GROUP_DOC_TYPES, type CaqhPracticeLocation, type Location } from '../model/types';
 import { applySameAsService, locationPatch, planFill, type FillConflict } from './caqh-fill';
 import { DocumentsChecklist } from './DocumentsChecklist';
-import { LOCATION_FIELDS } from './fields';
+import { GROUP_TYPES, LOCATION_FIELDS } from './fields';
+import { OwnershipEditor } from './OwnershipEditor';
+import { ScheduleEditor } from './ScheduleEditor';
 import { FillConflicts } from './FillConflicts';
 
 /** Fields the "Same as service location" boxes fill in. */
@@ -72,6 +74,14 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
               </label>
             );
           }
+          if (f.field === 'group_type') {
+            return (
+              <label key={f.field}>{f.label}
+                <input list="group-types" value={String(draft.group_type ?? '')} onChange={(e) => set('group_type', e.target.value)} />
+                <datalist id="group-types">{GROUP_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
+              </label>
+            );
+          }
           return (
             <label key={f.field}>{f.label}
               {f.kind === 'yesno'
@@ -81,6 +91,8 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
           );
         })}
       </div>
+      <ScheduleEditor value={draft.schedule} onChange={(schedule) => setDraft((d) => ({ ...d, schedule }))} />
+      <OwnershipEditor value={draft.ownership_interests} onChange={(ownership_interests) => setDraft((d) => ({ ...d, ownership_interests }))} />
       <DocumentsChecklist title="Group documents" types={GROUP_DOC_TYPES} docs={draft.documents}
         onChange={(documents) => setDraft((d) => ({ ...d, documents }))} />
       <div className="row-actions">

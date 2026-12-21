@@ -322,6 +322,49 @@ export interface Location {
   cultural_competency: YesNo;
   panel_id_or_ipa_site_code: string;
   documents: DocItem[];
+  // ---- Facility/Group details. All optional: older records lack them (read with `?? ''` / `?? []`). ----
+  /** e.g. Solo, Group, FQHC, Clinic, Hospital-Owned, IPA. */
+  group_type?: string;
+  authorized_signer_name?: string;
+  authorized_signer_title?: string;
+  /** Credentialing contact. Forms asking for a Contracting Contact get these too. */
+  cred_contact_name?: string;
+  cred_contact_title?: string;
+  cred_contact_phone?: string;
+  cred_contact_fax?: string;
+  cred_contact_email?: string;
+  /** Days the location is open, Mon–Sun. */
+  schedule?: WeekSchedule;
+  group_license_number?: string;
+  group_license_state?: string;
+  group_license_type?: string;
+  group_license_effective_date?: string; // YYYY-MM-DD
+  group_license_exp_date?: string; // YYYY-MM-DD
+  group_malpractice_carrier?: string;
+  group_malpractice_policy_no?: string;
+  group_malpractice_effective_date?: string; // YYYY-MM-DD
+  group_malpractice_exp_date?: string; // YYYY-MM-DD
+  group_malpractice_per_claim?: string;
+  group_malpractice_aggregate?: string;
+  ownership_interests?: OwnershipInterest[];
+}
+
+export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+export type WeekDay = (typeof WEEK_DAYS)[number];
+/** One day of a location schedule. Times are 24-hour HH:MM. */
+export interface DayHours { open: boolean; start: string; end: string }
+export type WeekSchedule = Record<WeekDay, DayHours>;
+
+/** An owner or controlling interest of a Facility/Group. The SSN is stored encrypted, like a provider's. */
+export interface OwnershipInterest {
+  id: string;
+  full_name: string;
+  address: string;
+  ownership_pct: string; // e.g. "50"
+  interest_type: string; // e.g. Owner, Managing Employee, Officer
+  relationship: string;
+  ssn_encrypted: EncryptedValue | null;
+  ssn_last4: string;
 }
 
 export interface Assignment {

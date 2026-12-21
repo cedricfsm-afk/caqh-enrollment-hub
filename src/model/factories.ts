@@ -1,4 +1,7 @@
-import type { Assignment, Enrollment, Location, Provider } from './types';
+import { WEEK_DAYS, type Assignment, type Enrollment, type Location, type Provider, type WeekSchedule } from './types';
+
+/** Every day closed, no times: a new location has no hours until someone enters them. */
+export const blankSchedule = (): WeekSchedule => Object.fromEntries(WEEK_DAYS.map((d) => [d, { open: false, start: '', end: '' }])) as WeekSchedule;
 
 export const blankProvider = (provider_id: string): Provider => ({
   provider_id, legal_last_name: '', legal_first_name: '', middle_name: '', suffix: '', degree: '',
@@ -25,6 +28,13 @@ export const blankLocation = (location_id: string): Location => ({
   payto_zip: '', group_medicaid_number: '', group_medicare_number: '',
   office_manager_name: '', office_manager_phone: '', office_manager_fax: '', office_manager_email: '', clia_number: '', after_hours_access: '', handicap_accessible: '', cultural_competency: '',
   panel_id_or_ipa_site_code: '', documents: [],
+  group_type: '', authorized_signer_name: '', authorized_signer_title: '',
+  cred_contact_name: '', cred_contact_title: '', cred_contact_phone: '', cred_contact_fax: '', cred_contact_email: '',
+  schedule: blankSchedule(),
+  group_license_number: '', group_license_state: '', group_license_type: '', group_license_effective_date: '', group_license_exp_date: '',
+  group_malpractice_carrier: '', group_malpractice_policy_no: '', group_malpractice_effective_date: '', group_malpractice_exp_date: '',
+  group_malpractice_per_claim: '', group_malpractice_aggregate: '',
+  ownership_interests: [],
 });
 
 export const blankAssignment = (provider_id: string, location_id: string): Assignment => ({

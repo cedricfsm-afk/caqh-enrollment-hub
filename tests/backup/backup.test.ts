@@ -56,6 +56,20 @@ describe('encrypted backup', () => {
     expect(await db.meta.get('keyring')).toBeTruthy();
   });
 
+  it('round-trips ownership SSNs (re-encrypted under the new device key) and new location fields', async () => {
+    const blob = await exportBackup('backup phrase');
+    expect(await blob.text()).not.toContain('900778888');
+    await fresh('second passcode');
+    expect((await restoreBackup(blob, 'backup phrase')).ok).toBe(true);
+    const l = (await db.locations.get('sample-loc-1'))!;
+    expect(l.cred_contact_name).toBe('SAMPLE Casey Cred');
+    expect(l.schedule?.Fri).toEqual({ open: true, start: '08:00', end: '12:00' });
+    const o = l.ownership_interests![0];
+    expect(o).not.toHaveProperty('ssn_plain');
+    expect(o.ssn_last4).toBe('8888');
+    expect(await decryptSsn(o.ssn_encrypted!)).toBe('900778888');
+  });
+
   it('carries renewal statuses but never the keyring', async () => {
     await setRenewal('sample-prov-2|primary_license_exp', 'Requested');
     const blob = await exportBackup('backup phrase');

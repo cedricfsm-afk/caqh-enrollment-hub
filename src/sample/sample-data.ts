@@ -24,6 +24,19 @@ function locations(): Location[] {
       correspondence_zip: '78758', payto_address_1: 'PO Box 9000', payto_city: 'Austin', payto_state: 'TX',
       payto_zip: '78701', after_hours_access: 'Yes', handicap_accessible: 'Yes', cultural_competency: 'Yes',
       documents: [doc('W-9'), doc('IRS CP-575/147C'), doc('EFT / Voided Check'), doc('5%+ Ownership Disclosure')],
+      group_type: 'Group', authorized_signer_name: 'SAMPLE Pat Example', authorized_signer_title: 'Practice Administrator',
+      cred_contact_name: 'SAMPLE Casey Cred', cred_contact_title: 'Credentialing Coordinator', cred_contact_phone: '(512) 555-0102',
+      cred_contact_fax: '(512) 555-0103', cred_contact_email: 'credentialing@example.invalid',
+      schedule: {
+        Mon: { open: true, start: '08:00', end: '17:00' }, Tue: { open: true, start: '08:00', end: '17:00' },
+        Wed: { open: true, start: '08:00', end: '17:00' }, Thu: { open: true, start: '08:00', end: '17:00' },
+        Fri: { open: true, start: '08:00', end: '12:00' }, Sat: { open: false, start: '', end: '' }, Sun: { open: false, start: '', end: '' },
+      },
+      group_license_number: 'SAMPLE-FAC-0001', group_license_state: 'TX', group_license_type: 'Clinic',
+      group_license_effective_date: '2024-01-01', group_license_exp_date: '2027-12-31',
+      group_malpractice_carrier: 'SAMPLE Mutual Group Liability', group_malpractice_policy_no: 'SAMPLE-GL-1234',
+      group_malpractice_effective_date: '2026-01-01', group_malpractice_exp_date: '2027-01-01',
+      group_malpractice_per_claim: '1000000', group_malpractice_aggregate: '3000000',
     },
     {
       ...blankLocation('sample-loc-2'), group_name: 'SAMPLE Gulf Coast Specialty Group PA',
@@ -104,7 +117,15 @@ function providers(today: string): Array<Provider & { ssn: string }> {
 
 export async function loadSampleData(): Promise<void> {
   const today = todayIso();
-  for (const l of locations()) await upsert('locations', l, 'sample');
+  for (const l of locations()) {
+    if (l.location_id === 'sample-loc-1') {
+      l.ownership_interests = [{
+        id: 'sample-owner-1', full_name: 'SAMPLE Pat Example', address: '1200 Example Pkwy, Austin, TX 78758', ownership_pct: '100',
+        interest_type: 'Owner', relationship: 'Managing member', ssn_encrypted: await encryptSsn('900778888'), ssn_last4: '8888',
+      }];
+    }
+    await upsert('locations', l, 'sample');
+  }
   for (const { ssn, ...p } of providers(today)) {
     await upsert('providers', { ...p, ssn_encrypted: await encryptSsn(ssn) }, 'sample');
   }

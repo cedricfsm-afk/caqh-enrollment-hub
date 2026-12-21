@@ -1,4 +1,6 @@
-import type { Location } from '../model/types';
+import { maskSsn } from '../model/ssn';
+import { formatSchedule, to12h } from '../model/schedule';
+import { WEEK_DAYS, type Location } from '../model/types';
 import { CopyButton } from '../ui/CopyButton';
 import { applySameAsService } from './caqh-fill';
 import { LOCATION_FIELDS, LOCATION_SECTIONS } from './fields';
@@ -35,6 +37,31 @@ export function FacilityDetails({ location, onEdit }: { location: Location | und
             </dl>
           </section>
         ))}
+        <section className="card" aria-label="Location schedule">
+          <h3>Location schedule</h3>
+          <dl className="copy-list">
+            <div className="copy-row"><dt>All open days</dt><dd><CopyButton label="Schedule" value={formatSchedule(l.schedule)} /></dd></div>
+            {WEEK_DAYS.map((d) => {
+              const h = l.schedule?.[d];
+              const v = h?.open && h.start && h.end ? `${to12h(h.start)}-${to12h(h.end)}` : 'Closed';
+              return <div key={d} className="copy-row"><dt>{d}</dt><dd><CopyButton label={`${d} hours`} value={v} /></dd></div>;
+            })}
+          </dl>
+        </section>
+        <section className="card" aria-label="Ownership and control interests">
+          <h3>Ownership &amp; control interests</h3>
+          {!(l.ownership_interests ?? []).length && <p className="hint">None entered.</p>}
+          {(l.ownership_interests ?? []).map((o, i) => (
+            <dl className="copy-list owner" key={o.id}>
+              <div className="copy-row"><dt>Owner {i + 1} name</dt><dd><CopyButton label={`Owner ${i + 1} name`} value={o.full_name} /></dd></div>
+              <div className="copy-row"><dt>Address</dt><dd><CopyButton label={`Owner ${i + 1} address`} value={o.address} /></dd></div>
+              <div className="copy-row"><dt>Ownership %</dt><dd><CopyButton label={`Owner ${i + 1} ownership %`} value={o.ownership_pct} /></dd></div>
+              <div className="copy-row"><dt>Interest type</dt><dd><CopyButton label={`Owner ${i + 1} interest type`} value={o.interest_type} /></dd></div>
+              <div className="copy-row"><dt>Relationship</dt><dd><CopyButton label={`Owner ${i + 1} relationship`} value={o.relationship} /></dd></div>
+              <div className="copy-row"><dt>SSN</dt><dd>{maskSsn(o.ssn_last4) || '—'}</dd></div>
+            </dl>
+          ))}
+        </section>
       </div>
     </section>
   );

@@ -200,3 +200,8 @@ button.danger { background: #b3261e; color: #fff; }
 .copy-row .copy { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .topbar { z-index: 25; }
 .topbar .back-pinned { background: #fff; color: var(--brand); font-weight: 700; }
+.schedule, .ownership { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 10px; margin: 0; }
+.schedule table, .ownership table { border-collapse: collapse; font-size: 13px; }
+.schedule th, .schedule td, .ownership th, .ownership td { padding: 2px 6px; text-align: left; }
+.owner-ssn { display: inline-flex; gap: 6px; align-items: center; }
+.copy-list.owner { border-top: 1px dashed var(--line); padding-top: 4px; }
