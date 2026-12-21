@@ -98,6 +98,7 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
         ssn_last4: parsed.provider.ssn_last4 ?? '', field_confidence: parsed.confidence,
         caqh_practice_locations: parsed.practiceLocations,
         licenses: parsed.licenses, malpractice_policies: parsed.malpracticePolicies,
+        work_history: parsed.workHistory.map((w) => ({ ...w, id: newId() })),
       }, 'import');
       continue;
     }
@@ -118,6 +119,10 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
     next.caqh_practice_locations = parsed.practiceLocations;
     next.licenses = parsed.licenses;
     next.malpractice_policies = parsed.malpracticePolicies;
+    // Add CAQH jobs not already listed; never drop or change jobs the user has.
+    const jobKey = (w: { organization: string; start_date: string }) => `${w.organization.trim().toLowerCase()}|${w.start_date}`;
+    const have = new Set(current.work_history.map(jobKey));
+    next.work_history = [...current.work_history, ...parsed.workHistory.filter((w) => !have.has(jobKey(w))).map((w) => ({ ...w, id: newId() }))];
     await upsert('providers', next, 'import', 'PDF_IMPORT_OVERWRITE');
   }
 }

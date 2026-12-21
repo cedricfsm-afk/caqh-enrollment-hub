@@ -21,12 +21,25 @@ beforeEach(async () => {
 });
 
 describe('CAQH batch import', () => {
+  it('re-import adds new CAQH jobs and keeps the user\'s own', async () => {
+    await applyImport(await planImport([file('caqh_proview_sample.pdf')], pdfjs), {});
+    const p = (await db.providers.toArray())[0];
+    const mine = { id: 'mine', organization: 'SAMPLE Own Entry', role: 'NP', start_date: '2009-01', end_date: '2010-05', gap_explanation: '' };
+    await upsert('providers', { ...p, work_history: [{ ...p.work_history[0], role: 'Edited' }, mine] }, 'ui');
+    await applyImport(await planImport([file('caqh_proview_sample.pdf')], pdfjs), {});
+    const after = (await db.providers.get(p.provider_id))!;
+    expect(after.work_history.map((w) => w.role)).toEqual(['Edited', 'NP', '']);
+  });
+
   it('stores all active licenses and the latest + prior policy from a ProView PDF', async () => {
     await applyImport(await planImport([file('caqh_proview_sample.pdf')], pdfjs), {});
     const [p] = await db.providers.toArray();
     expect(p.primary_license_number).toBe('AP90022');
     expect(p.licenses?.map((l) => `${l.type} ${l.number}`)).toEqual(['APN AP90022', 'RN 900111']);
     expect(p.malpractice_policies?.map((m) => m.policy_no)).toEqual(['n/a', 'SMP-1234567']);
+    expect(p.work_history.map((w) => `${w.organization} ${w.start_date}-${w.end_date}`)).toEqual([
+      'SAMPLE Example Pediatrics PA 2019-07-Present', "SAMPLE Children's Hospital, PLLC 2010-06-2018-08"]);
+    expect(new Set(p.work_history.map((w) => w.id)).size).toBe(2);
     // The RN license shows up in expirations, and an inline edit writes back to it.
     const rn = collectExpirations([p], [], '2026-12-21').find((i) => i.detail.includes('900111'))!;
     await updateStoredDate(rn, '2032-01-31');
