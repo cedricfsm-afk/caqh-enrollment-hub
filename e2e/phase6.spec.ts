@@ -29,6 +29,7 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
   await roster.getByRole('button', { name: /SAMPLE-Okafor/ }).click();
   await expect(page.getByRole('region', { name: 'Provider details' }).getByRole('heading', { level: 2 })).toContainText('SAMPLE-Okafor');
   const last = page.getByRole('region', { name: 'Provider details' }).getByLabel('Last name', { exact: true });
+  await expect(last).toHaveValue(/SAMPLE-Okafor/); // the form can lag the heading on slow runners
   const original = await last.inputValue();
   await last.fill('SAMPLE-Renamed');
   await last.blur();
