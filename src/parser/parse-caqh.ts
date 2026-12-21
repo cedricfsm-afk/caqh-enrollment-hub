@@ -1,6 +1,7 @@
 import type { CaqhPracticeLocation, Confidence, Provider } from '../model/types';
 import { CAQH_FIELD_MAP, CAQH_SECTIONS, LOCATION_LABELS, type SectionKey } from './caqh-field-map';
 import type { TextLine } from './extract';
+import { isProview, parseProview } from './parse-proview';
 
 export type ParseResult =
   | {
@@ -63,6 +64,7 @@ function parseLocations(lines: string[]): CaqhPracticeLocation[] {
 }
 
 export function parseCaqh(lines: TextLine[]): ParseResult {
+  if (isProview(lines)) return parseProview(lines);
   const sections = splitSections(lines);
   if (sections.size < 3) return { ok: false, error: NOT_CAQH };
 
