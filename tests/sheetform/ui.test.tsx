@@ -61,7 +61,7 @@ describe('Excel / CSV form filler screen', () => {
     const r = await inspectXlsx(new Uint8Array(await created.at(-1)!.arrayBuffer()));
     if (!r.ok) throw new Error('bad output');
     const head = r.sheets[1].head;
-    expect([head[3][4], head[3][6], head[3][8]]).toEqual(['Grace', 'SAMPLE-Nguyen', '900-55-6666']);
+    expect([head[3][4], head[3][6], head[3][8]]).toEqual(['Grace', 'SAMPLE-Nguyen', '900556666']);
     expect([head[4][4], head[4][9]]).toEqual(['Alicia', 'Y']);
     expect((await db.audit_log.toArray()).some((e) => e.action_type === 'SHEET_FORM_GENERATE' && e.changes[1].after === 'Yes')).toBe(true);
   });

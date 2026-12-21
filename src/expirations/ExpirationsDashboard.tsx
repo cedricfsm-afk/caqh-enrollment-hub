@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { db } from '../db/db';
 import { fmtDate, isoDate, todayIso } from '../model/dates';
+import { DateInput } from '../ui/DateInput';
 import { loadReadinessIndex } from '../readiness/batch';
 import { ReadinessPill } from '../readiness/ReadinessPill';
 import {
@@ -168,9 +169,9 @@ export function ExpirationsDashboard() {
                       <td><span className={`win ${WINDOW_CLASS[i.window]}`}>{fmtDate(i.due)}</span></td>
                       <td>{i.days < 0 ? `${-i.days} ago` : i.days}</td>
                       <td>
-                        <input type="date" value={i.stored_date}
+                        <DateInput value={i.stored_date}
                           aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : 'expires'}`}
-                          onChange={(e) => { if (e.target.value) void updateStoredDate(i, e.target.value); }} />
+                          onChange={(v) => { if (v) void updateStoredDate(i, v); }} />
                       </td>
                       <td>
                         <select aria-label={`${label} renewal status`} value={renewals[i.id] ?? 'Not Started'}

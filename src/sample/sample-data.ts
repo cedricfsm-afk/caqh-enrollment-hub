@@ -15,7 +15,7 @@ function locations(): Location[] {
   return [
     {
       ...blankLocation('sample-loc-1'), group_name: 'SAMPLE Lone Star Family Clinic PLLC',
-      dba_name: 'Lone Star Family Clinic', group_npi: '1333444556', ein_tin: '99-1234567',
+      dba_name: 'Lone Star Family Clinic', group_npi: '1333444556', ein_tin: '991234567',
       service_location_name: 'SAMPLE Lone Star – North Austin', service_address_1: '1200 Example Pkwy',
       service_address_2: 'Suite 210', service_city: 'Austin', service_zip: '78758', service_county: 'Travis',
       service_phone: '(512) 555-0100', service_fax: '(512) 555-0101', billing_address_same: 'Yes',
@@ -40,7 +40,7 @@ function locations(): Location[] {
     },
     {
       ...blankLocation('sample-loc-2'), group_name: 'SAMPLE Gulf Coast Specialty Group PA',
-      group_npi: '1888777665', ein_tin: '99-7654321', service_location_name: 'SAMPLE Gulf Coast – Houston Medical Center',
+      group_npi: '1888777665', ein_tin: '997654321', service_location_name: 'SAMPLE Gulf Coast – Houston Medical Center',
       service_address_1: '6500 Sample Blvd', service_city: 'Houston', service_zip: '77030', service_county: 'Harris',
       service_phone: '(713) 555-0200', service_fax: '(713) 555-0201', billing_address_same: 'No',
       billing_address_1: '400 Billing Ln', billing_city: 'Houston', billing_state: 'TX', billing_zip: '77002',

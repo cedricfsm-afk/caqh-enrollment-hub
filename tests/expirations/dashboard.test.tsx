@@ -6,7 +6,7 @@ import { seedPayers } from '../../src/db/payers';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { ExpirationsDashboard } from '../../src/expirations/ExpirationsDashboard';
 import { loadRenewals } from '../../src/expirations/store';
-import { addDays, todayIso } from '../../src/model/dates';
+import { addDays, fmtDate, todayIso } from '../../src/model/dates';
 import { loadReadinessIndex } from '../../src/readiness/batch';
 import { loadSampleData } from '../../src/sample/sample-data';
 
@@ -40,7 +40,8 @@ describe('expirations dashboard', () => {
     expect(before.byProvider.get('sample-prov-2')).toBe('BLOCKED');
     const input = screen.getByLabelText(/Okafor.* CAQH Attestation last attested/);
     const fresh = addDays(todayIso(), -1);
-    fireEvent.change(input, { target: { value: fresh } });
+    fireEvent.change(input, { target: { value: fmtDate(fresh) } });
+    fireEvent.blur(input);
     await waitFor(async () => expect((await db.providers.get('sample-prov-2'))!.caqh_last_attest_date).toBe(fresh));
     await waitFor(async () => expect((await loadRenewals())['sample-prov-2|caqh_last_attest_date']).toBe('Updated'));
     const after = await loadReadinessIndex();

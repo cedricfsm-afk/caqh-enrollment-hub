@@ -205,3 +205,4 @@ button.danger { background: #b3261e; color: #fff; }
 .schedule th, .schedule td, .ownership th, .ownership td { padding: 2px 6px; text-align: left; }
 .owner-ssn { display: inline-flex; gap: 6px; align-items: center; }
 .copy-list.owner { border-top: 1px dashed var(--line); padding-top: 4px; }
+.bad-date { border-color: var(--bad) !important; background: #fde4e1; }

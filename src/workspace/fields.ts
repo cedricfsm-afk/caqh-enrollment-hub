@@ -12,7 +12,7 @@ export const PROVIDER_CARDS: CardDef<Provider>[] = [
     { field: 'legal_last_name', label: 'Last name' }, { field: 'legal_first_name', label: 'First name' },
     { field: 'middle_name', label: 'Middle name' }, { field: 'suffix', label: 'Suffix' },
     { field: 'degree', label: 'Degree' }, { field: 'gender', label: 'Gender' }, dt('dob', 'Date of birth'),
-    { field: 'languages', label: 'Languages', kind: 'list' },
+    { field: 'languages', label: 'Languages', kind: 'list' }, { field: 'ethnicity', label: 'Ethnicity' },
   ] },
   { title: 'IDs & CAQH', fields: [
     { field: 'individual_npi', label: 'Individual NPI' }, { field: 'caqh_id', label: 'CAQH ID' },
@@ -49,7 +49,7 @@ export const PROVIDER_CARDS: CardDef<Provider>[] = [
   ] },
   { title: 'Directory', fields: [
     yn('telehealth_available', 'Telehealth available'), yn('directory_display', 'Display in directory'),
-    { field: 'age_range_served', label: 'Age range served' },
+    { field: 'age_range_served', label: 'Age range served' }, { field: 'provider_limitations', label: 'Provider limitations' },
   ] },
 ];
 
@@ -77,6 +77,7 @@ export const LOCATION_FIELDS: FieldDef<Location>[] = [
   yn('handicap_accessible', 'Handicap accessible'), yn('cultural_competency', 'Cultural competency training'),
   { field: 'panel_id_or_ipa_site_code', label: 'Panel ID / IPA site code' },
   { field: 'group_type', label: 'Clinic/Group type' },
+  { field: 'languages', label: 'Facility/Group languages', kind: 'list' }, { field: 'practice_limitations', label: 'Practice/Facility limitations' },
   { field: 'authorized_signer_name', label: 'Authorized signer name' }, { field: 'authorized_signer_title', label: 'Authorized signer title' },
   { field: 'cred_contact_name', label: 'Credentialing contact name' }, { field: 'cred_contact_title', label: 'Credentialing contact title' },
   { field: 'cred_contact_phone', label: 'Credentialing contact phone' }, { field: 'cred_contact_fax', label: 'Credentialing contact fax' },
@@ -107,5 +108,5 @@ export const LOCATION_SECTIONS: Array<{ title: string; fields: Array<keyof Locat
   { title: 'Service location', fields: ['service_location_name', 'service_address_1', 'service_address_2', 'service_city', 'service_state', 'service_zip', 'service_county', 'service_phone', 'service_fax', 'service_email'] },
   { title: 'Billing, correspondence & pay-to', fields: ['billing_address_same', 'billing_address_1', 'billing_city', 'billing_state', 'billing_zip', 'correspondence_address_same', 'correspondence_address_1', 'correspondence_city', 'correspondence_state', 'correspondence_zip', 'payto_address_1', 'payto_city', 'payto_state', 'payto_zip'] },
   { title: 'Office manager', fields: ['office_manager_name', 'office_manager_phone', 'office_manager_fax', 'office_manager_email'] },
-  { title: 'Access & services', fields: ['after_hours_access', 'handicap_accessible', 'cultural_competency'] },
+  { title: 'Access & services', fields: ['after_hours_access', 'handicap_accessible', 'cultural_competency', 'languages', 'practice_limitations'] },
 ];

@@ -43,7 +43,7 @@ describe('templates + batch generate', () => {
       'SAMPLE-Rivera_Alicia_Test-Form_2026-12-19.pdf', 'SAMPLE-Okafor_Daniel_Test-Form_2026-12-19.pdf', 'SAMPLE-Nguyen_Grace_Test-Form_2026-12-19.pdf',
     ]);
     const form = (await PDFDocument.load(files[0].bytes)).getForm();
-    expect(form.getTextField('SSN').getText()).toBe('900-11-2222');
+    expect(form.getTextField('SSN').getText()).toBe('900112222');
     expect(form.getTextField('Group NPI').getText()).toBe((await db.locations.get('sample-loc-1'))!.group_npi);
 
     const zip = await packageFiles(files, t.name, '2026-12-19');

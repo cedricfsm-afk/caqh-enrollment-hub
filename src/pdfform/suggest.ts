@@ -4,6 +4,17 @@ import { isTsca, tscaMapping } from './presets/tsca';
 
 /** Ordered: the first rule whose pattern matches the normalized field name wins. */
 const RULES: Array<[RegExp, string]> = [
+  // Contracting Contact fields are filled from the credentialing contact.
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\be ?mail\b/, 'location.cred.email'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\bfax\b/, 'location.cred.fax'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\b(phone|telephone)\b/, 'location.cred.phone'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\btitle\b/, 'location.cred.title'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b/, 'location.cred.name'],
+  [/\bauthori[sz]ed\b.*\bsign(er|ature)?\b.*\btitle\b/, 'location.authorized_signer_title'],
+  [/\bauthori[sz]ed\b.*\bsign(er|ature)?\b/, 'location.authorized_signer_name'],
+  [/\bethnicity\b/, 'provider.ethnicity'],
+  [/\b(handicap|accessib|ada)\b/, 'location.handicap_accessible'],
+  [/\blimitation/, 'provider.provider_limitations'],
   [/\b(group|org|organization|billing|practice)\b.*\bnpi\b|\bnpi\b.*\b(group|type 2|org)\b/, 'location.group_npi'],
   [/\bnpi\b/, 'provider.individual_npi'],
   [/\b(tin|ein|fein|tax id|taxpayer|tax identification)\b/, 'location.ein_tin'],

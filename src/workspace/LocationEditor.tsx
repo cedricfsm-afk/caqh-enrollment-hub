@@ -7,6 +7,8 @@ import { applySameAsService, locationPatch, planFill, type FillConflict } from '
 import { DocumentsChecklist } from './DocumentsChecklist';
 import { GROUP_TYPES, LOCATION_FIELDS } from './fields';
 import { OwnershipEditor } from './OwnershipEditor';
+import { DateInput } from '../ui/DateInput';
+import { digitsOnly } from '../model/ssn';
 import { ScheduleEditor } from './ScheduleEditor';
 import { FillConflicts } from './FillConflicts';
 
@@ -29,7 +31,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
     label: `${loc.name} — ${[loc.address_1, loc.city].filter(Boolean).join(', ')} (${[p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'provider'})`,
   })));
 
-  const set = (k: keyof Location, v: string) => setDraft((d) => ({ ...d, [k]: v }));
+  const set = (k: keyof Location, v: string) => setDraft((d) => ({ ...d, [k]: k === 'ein_tin' ? digitsOnly(v) : v }));
   const shown = applySameAsService(draft);
   const locked = new Set<keyof Location>(Object.entries(COPIED).flatMap(([flag, fs]) => (draft[flag as keyof Location] === 'Yes' ? fs : [])));
 
@@ -46,7 +48,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
 
   return (
     <form className="modal wide" role="dialog" aria-label="Edit location"
-      onSubmit={async (e) => { e.preventDefault(); await upsert('locations', applySameAsService(draft), 'ui'); onClose(); }}>
+      onSubmit={async (e) => { e.preventDefault(); await upsert('locations', applySameAsService({ ...draft, ein_tin: digitsOnly(draft.ein_tin) }), 'ui'); onClose(); }}>
       <h2>{location.service_location_name || 'New location'}</h2>
       {choices.length > 0 && (
         <div className="caqh-fill">
@@ -86,7 +88,13 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
             <label key={f.field}>{f.label}
               {f.kind === 'yesno'
                 ? <select value={String(draft[f.field] ?? '')} onChange={(e) => set(f.field, e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select>
-                : <input value={String(shown[f.field] ?? '')} readOnly={locked.has(f.field)} onChange={(e) => set(f.field, e.target.value)} />}
+                : f.kind === 'list'
+                  ? <input value={(draft[f.field] as string[] | undefined ?? []).join(', ')}
+                      onChange={(e) => setDraft((d) => ({ ...d, [f.field]: e.target.value.split(',').map((x) => x.trimStart()) }))}
+                      onBlur={() => setDraft((d) => ({ ...d, [f.field]: ((d[f.field] as string[] | undefined) ?? []).map((x) => x.trim()).filter(Boolean) }))} />
+                : f.kind === 'date'
+                  ? <DateInput value={String(draft[f.field] ?? '')} onChange={(v) => set(f.field, v)} />
+                  : <input value={String(shown[f.field] ?? '')} readOnly={locked.has(f.field)} onChange={(e) => set(f.field, e.target.value)} />}
             </label>
           );
         })}

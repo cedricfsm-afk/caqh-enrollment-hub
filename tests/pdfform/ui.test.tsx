@@ -40,7 +40,10 @@ describe('PDF form filler screen', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     render(<PdfFormFiller />);
     await u.upload(uploadInput(), pdfFile(await makeSampleForm(), 'SAMPLE_Test_Form.pdf'));
-    expect(await screen.findByRole('status')).toHaveTextContent('Found 23 fillable fields');
+    expect(await screen.findByRole('status')).toHaveTextContent(/Found 23 fillable fields and auto-matched \d+/);
+    // Auto-matched on upload by default; the full SSN never is.
+    expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');
+    expect(screen.getByLabelText('Source for SSN')).toHaveValue('');
 
     await u.click(screen.getByRole('button', { name: 'Auto-Suggest Matches' }));
     expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');

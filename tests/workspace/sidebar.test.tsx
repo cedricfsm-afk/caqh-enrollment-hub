@@ -28,7 +28,7 @@ describe('roster sidebar', () => {
     expect(rows).toHaveLength(4);
     const okafor = within(roster).getByRole('button', { name: /SAMPLE-Okafor, Daniel/ });
     expect(okafor).toHaveTextContent('1456789019');
-    expect(okafor).toHaveTextContent(/Lic exp \d{2}\/\d{2}\/\d{4}/);
+    expect(okafor).toHaveTextContent(/Lic exp \d{2}-\d{2}-\d{4}/);
     expect(within(okafor).queryByTestId('missing-badge')).toBeNull();
     const ivy = within(roster).getByRole('button', { name: /SAMPLE-Incomplete, Ivy/ });
     expect(within(ivy).getByTestId('missing-badge')).toHaveTextContent('5 missing');
@@ -56,7 +56,7 @@ describe('top bar', () => {
     await within(bar).findByRole('option', { name: /North Austin/ });
     await u.selectOptions(select, 'sample-loc-1');
     expect(within(bar).getByTestId('copy-Group NPI')).toHaveTextContent('1333444556');
-    expect(within(bar).getByTestId('copy-Tax ID/EIN')).toHaveTextContent('99-1234567');
+    expect(within(bar).getByTestId('copy-Tax ID/EIN')).toHaveTextContent('991234567');
     await u.selectOptions(select, 'sample-loc-2');
     expect(within(bar).getByTestId('copy-Group NPI')).toHaveTextContent('1888777665');
     expect(within(bar).getByTestId('copy-Billing Address')).toHaveTextContent('400 Billing Ln, Houston, TX 77002');

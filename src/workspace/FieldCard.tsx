@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FieldDef } from './fields';
 import { CopyButton } from '../ui/CopyButton';
+import { DateInput } from '../ui/DateInput';
+import { fmtDate } from '../model/dates';
 
 interface Props<T> {
   def: FieldDef<T>;
@@ -30,12 +32,14 @@ export function FieldCard<T>({ def, value, flagged, onSave, onConfirm }: Props<T
           <select id={id} value={draft} onChange={(e) => { setDraft(e.target.value); onSave(e.target.value); }}>
             <option value="">—</option><option>Yes</option><option>No</option>
           </select>
+        ) : def.kind === 'date' ? (
+          <DateInput ref={inputRef} id={id} value={toText(value)} onChange={(v) => onSave(v)} />
         ) : (
-          <input ref={inputRef} id={id} type={def.kind === 'date' ? 'date' : 'text'} value={draft}
+          <input ref={inputRef} id={id} type="text" value={draft}
             onChange={(e) => setDraft(e.target.value)} onBlur={commit}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
         )}
-        <CopyButton label={def.label} value={toText(value)} selectTarget={def.kind === 'yesno' ? undefined : () => inputRef.current} />
+        <CopyButton label={def.label} value={def.kind === 'date' ? fmtDate(toText(value)) : toText(value)} selectTarget={def.kind === 'yesno' ? undefined : () => inputRef.current} />
       </div>
       {flagged && (
         <span className="review">

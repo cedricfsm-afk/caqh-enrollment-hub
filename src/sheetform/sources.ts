@@ -24,7 +24,7 @@ export const sheetSourceByKey = (k: string): Source | undefined => EXTRA.get(k) 
 const kindOf = (s: string): 'pcp' | 'spec' | '' =>
   /\bpcp\b|primary care/i.test(s) ? 'pcp' : /special/i.test(s) ? 'spec' : '';
 
-/** Cell text. Dates MM/DD/YYYY; yes/no as Yes/No, or Y/N when the column asks for it. */
+/** Cell text. Dates MM-DD-YYYY; yes/no as Yes/No, or Y/N when the column asks for it. */
 export function sheetText(key: string, c: FillContext, yn = false): string {
   let v: string;
   switch (key) {

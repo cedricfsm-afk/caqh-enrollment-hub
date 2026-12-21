@@ -58,7 +58,7 @@ describe('planRows', () => {
 });
 
 describe('generateSheet', () => {
-  it('fills the xlsx template: MM/DD/YYYY dates, Y/N columns, middle initial, full SSN only when mapped', async () => {
+  it('fills the xlsx template: MM-DD-YYYY dates, Y/N columns, middle initial, full SSN only when mapped', async () => {
     const t = await xlsxTemplate({
       C: 'location.ein_tin', E: 'provider.legal_first_name', F: 'provider.middle_initial', G: 'provider.legal_last_name',
       H: 'provider.dob', I: 'provider.ssn_last4', J: 'assignment.is_primary_location', K: 'location.service_address_1',
@@ -69,12 +69,12 @@ describe('generateSheet', () => {
     expect(r.skipped).toEqual(['SAMPLE-Okafor, Daniel']);
     const head = await rowsOf(r.blob);
     const loc = (await db.locations.get('sample-loc-1'))!;
-    expect(head[3].slice(2, 11)).toEqual([loc.ein_tin, '', 'Grace', '', 'SAMPLE-Nguyen', '02/18/1990', '***-**-6666', 'Y', loc.service_address_1]);
-    expect(head[4].slice(4, 10)).toEqual(['Alicia', 'M', 'SAMPLE-Rivera', '04/12/1979', '***-**-2222', 'Y']);
+    expect(head[3].slice(2, 11)).toEqual([loc.ein_tin, '', 'Grace', '', 'SAMPLE-Nguyen', '02-18-1990', '***-**-6666', 'Y', loc.service_address_1]);
+    expect(head[4].slice(4, 10)).toEqual(['Alicia', 'M', 'SAMPLE-Rivera', '04-12-1979', '***-**-2222', 'Y']);
     expect(head[1][8]).toBe('* Social Security Number'); // header row untouched
 
     const withSsn = await generateSheet({ ...t, mapping: { I: 'provider.ssn_full' } }, { providerIds: ['sample-prov-1'], locationIds: [] });
-    expect((await rowsOf(withSsn.blob))[3][8]).toBe('900-11-2222');
+    expect((await rowsOf(withSsn.blob))[3][8]).toBe('900112222');
   });
 
   it('fills a CSV template', async () => {
@@ -87,7 +87,7 @@ describe('generateSheet', () => {
     };
     const r = await generateSheet(t, { providerIds: ['sample-prov-1', 'sample-prov-2'], locationIds: LOCS, today: '2026-12-21' });
     expect(r.name).toBe('Phys-Roster_2026-12-21.csv');
-    expect(await r.blob.text()).toBe(`${csv}SAMPLE-Rivera,Alicia,04/12/1979,Primary,\r\nSAMPLE-Okafor,Daniel,09/30/1984,Primary,\r\n`);
+    expect(await r.blob.text()).toBe(`${csv}SAMPLE-Rivera,Alicia,04-12-1979,Primary,\r\nSAMPLE-Okafor,Daniel,09-30-1984,Primary,\r\n`);
   });
 
   it('sheetFileName is filesystem-safe', () => {

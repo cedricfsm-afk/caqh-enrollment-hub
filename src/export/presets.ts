@@ -1,4 +1,4 @@
-import { maskSsn } from '../model/ssn';
+import { digitsOnly, maskSsn } from '../model/ssn';
 import type {
   Assignment, Enrollment, EnrollmentAction, Location, Payer, PayerPreset, Provider,
 } from '../model/types';
@@ -64,7 +64,7 @@ export const GETTERS: Record<string, Getter> = {
   // Group
   Group_Legal_Name: (r) => r.location.group_name,
   DBA_Name: (r) => r.location.dba_name,
-  Group_TIN_EIN: (r) => r.location.ein_tin,
+  Group_TIN_EIN: (r) => digitsOnly(r.location.ein_tin),
   Group_NPI_Type2: (r) => r.location.group_npi,
   // Provider identity
   Individual_NPI_Type1: (r) => r.provider.individual_npi,
@@ -143,12 +143,12 @@ export const GETTERS: Record<string, Getter> = {
   Accepting_New_Patients_YN: (r) => yn(r.assignment.accepting_new_patients),
   Accepting_New_Medicare_Patients_YN: (r) => yn(r.assignment.accepting_new_patients),
   Office_Hours: (r) => officeHours({ assignment: r.assignment, location: r.location, caqhLocation: null }),
-  Languages_Spoken: (r) => r.provider.languages.filter(Boolean).join(', '),
+  Languages_Spoken: (r) => r.provider.languages.filter(Boolean).join(', ') || 'English',
   Telehealth_Available_YN: (r) => yn(r.provider.telehealth_available),
   Directory_Display_YN: (r) => yn(r.provider.directory_display),
   Age_Range_Served: (r) => r.provider.age_range_served,
   After_Hours_Access_YN: (r) => yn(r.location.after_hours_access),
-  Handicap_Accessible_YN: (r) => yn(r.location.handicap_accessible),
+  Handicap_Accessible_YN: (r) => yn(r.location.handicap_accessible || 'Yes'),
   Cultural_Competency_YN: (r) => yn(r.location.cultural_competency),
   PCP_or_Specialist: (r) => r.provider.pcp_or_specialist,
   Panel_ID_Or_IPA_Site_Code: (r) => r.location.panel_id_or_ipa_site_code,

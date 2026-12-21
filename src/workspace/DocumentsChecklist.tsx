@@ -1,3 +1,4 @@
+import { DateInput } from '../ui/DateInput';
 import type { DocItem } from '../model/types';
 
 /** Checklist for a fixed set of document types; missing rows are treated as not on file. */
@@ -20,8 +21,8 @@ export function DocumentsChecklist({ types, docs, onChange, title }: {
             return (
               <tr key={t}>
                 <td><label><input type="checkbox" checked={d.file_present} onChange={(e) => set(t, { file_present: e.target.checked })} aria-label={`${t} on file`} /> {t}</label></td>
-                <td><input type="date" aria-label={`${t} expires`} value={d.expires_on ?? ''} onChange={(e) => set(t, { expires_on: e.target.value || null })} /></td>
-                <td><input type="date" aria-label={`${t} verified`} value={d.verified_at ?? ''} onChange={(e) => set(t, { verified_at: e.target.value || null })} /></td>
+                <td><DateInput aria-label={`${t} expires`} value={d.expires_on ?? ''} onChange={(v) => set(t, { expires_on: v || null })} /></td>
+                <td><DateInput aria-label={`${t} verified`} value={d.verified_at ?? ''} onChange={(v) => set(t, { verified_at: v || null })} /></td>
               </tr>
             );
           })}

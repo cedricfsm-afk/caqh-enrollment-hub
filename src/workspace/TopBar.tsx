@@ -1,5 +1,6 @@
 import type { Location } from '../model/types';
 import { CopyButton } from '../ui/CopyButton';
+import { digitsOnly } from '../model/ssn';
 
 export const billingAddress = (l: Location): string =>
   l.billing_address_same === 'Yes'
@@ -49,7 +50,7 @@ export function TopBar(p: Props) {
       {loc && (
         <div className="quick">
           <span className="quick-item"><b>Group NPI</b><CopyButton label="Group NPI" value={loc.group_npi} /></span>
-          <span className="quick-item"><b>Tax ID/EIN</b><CopyButton label="Tax ID/EIN" value={loc.ein_tin} /></span>
+          <span className="quick-item"><b>Tax ID/EIN</b><CopyButton label="Tax ID/EIN" value={digitsOnly(loc.ein_tin)} /></span>
           <span className="quick-item"><b>Billing</b><CopyButton label="Billing Address" value={billingAddress(loc)} /></span>
         </div>
       )}

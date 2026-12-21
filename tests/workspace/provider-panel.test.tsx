@@ -305,7 +305,7 @@ describe('CAQH licenses and malpractice card', () => {
     const lic = within(card).getByRole('table', { name: 'Active licenses' });
     expect(within(lic).getAllByRole('row')).toHaveLength(3);
     expect(lic).toHaveTextContent('APN (main)');
-    expect(lic).toHaveTextContent('06/30/2031');
+    expect(lic).toHaveTextContent('06-30-2031');
     const pol = within(card).getByRole('table', { name: 'Malpractice policies' });
     expect(pol).toHaveTextContent(/Latest.*SAMPLE Mutual.*\$1,000,000/);
     expect(pol).toHaveTextContent(/Prior.*SAMPLE Old/);

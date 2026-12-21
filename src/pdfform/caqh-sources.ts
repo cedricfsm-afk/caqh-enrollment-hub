@@ -18,7 +18,7 @@ export interface ExtraSource {
   key: string;
   label: string;
   group: 'CAQH details' | 'Location';
-  /** Value as text, already formatted (dates MM/DD/YYYY, months MM/YYYY, Yes/No). */
+  /** Value as text, already formatted (dates MM-DD-YYYY, months MM/YYYY, Yes/No). */
   get: (c: ExtraContext) => string;
 }
 
@@ -301,7 +301,7 @@ export const EXTRA_SOURCES: ExtraSource[] = [
   S('location.service_street', 'Service address (street + suite)', (c) => (c.location ? join(c.location.service_address_1, c.location.service_address_2) : ''), 'Location'),
   S('location.practicing_here', 'Practicing at this location (Yes/No)', (c) => c.caqhLocation?.details?.practicing_here || (c.assignment ? (/^(active|current)?$/i.test(c.assignment.location_status.trim()) ? 'Yes' : '') : ''), 'Location'),
   S('location.accepting_new', 'Accepting new patients (Yes/No)', (c) => c.assignment?.accepting_new_patients || c.caqhLocation?.details?.accepting_new_patients || '', 'Location'),
-  S('location.ada', 'Handicapped accessible (Yes/No)', (c) => c.location?.handicap_accessible || c.caqhLocation?.details?.handicap_accessible || '', 'Location'),
+  S('location.ada', 'Handicapped accessible (Yes/No)', (c) => c.location?.handicap_accessible || c.caqhLocation?.details?.handicap_accessible || (c.location ? 'Yes' : ''), 'Location'),
   S('location.phone_coverage', '24/7 phone coverage type', (c) => c.caqhLocation?.details?.phone_coverage_type ?? '', 'Location'),
   S('location.check_payable_to', 'Check payable to', (c) => c.caqhLocation?.details?.check_payable_to || c.location?.group_name || '', 'Location'),
   S('location.billing_company', 'Billing company / contact name', (c) => c.caqhLocation?.details?.billing?.name ?? '', 'Location'),

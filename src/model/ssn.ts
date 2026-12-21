@@ -9,3 +9,6 @@ export function normalizeSsn(input: string): string | null {
   if (d.slice(3, 5) === '00' || d.slice(5) === '0000') return null;
   return d;
 }
+
+/** Tax ID / SSN as digits only (dashes and spaces stripped), for input, copy, exports and form fill. */
+export const digitsOnly = (s: string | undefined | null): string => (s ?? '').replace(/\D/g, '');

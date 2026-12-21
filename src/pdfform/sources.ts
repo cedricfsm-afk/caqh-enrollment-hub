@@ -1,4 +1,6 @@
 import { fmtDate } from '../model/dates';
+import { digitsOnly } from '../model/ssn';
+import { FILL_DEFAULTS } from '../model/factories';
 import type { Assignment, CaqhPracticeLocation, Location, Provider } from '../model/types';
 import { EXTRA_BY_KEY, EXTRA_SOURCES } from './caqh-sources';
 import { LOCATION_FIELDS, PROVIDER_CARDS, type FieldKind } from '../workspace/fields';
@@ -68,7 +70,6 @@ export interface FillContext {
   today: string; // YYYY-MM-DD
 }
 
-const fmtSsn = (s: string) => (/^\d{9}$/.test(s) ? `${s.slice(0, 3)}-${s.slice(3, 5)}-${s.slice(5)}` : s);
 
 function raw(key: string, c: FillContext): unknown {
   if (key.startsWith('const:')) return key.slice(6);
@@ -78,7 +79,8 @@ function raw(key: string, c: FillContext): unknown {
   const l = c.location;
   switch (key) {
     case TODAY: return c.today;
-    case SSN_FULL: return fmtSsn(c.ssnFull);
+    case SSN_FULL: return digitsOnly(c.ssnFull); // digits only, no dashes
+    case 'location.ein_tin': return digitsOnly(l?.ein_tin);
     case 'provider.ssn_last4': return p.ssn_last4 ? `***-**-${p.ssn_last4}` : '';
     case 'provider.full_name':
       return [[p.legal_first_name, p.middle_name, p.legal_last_name, p.suffix].filter(Boolean).join(' '), p.degree].filter(Boolean).join(', ');
@@ -88,10 +90,13 @@ function raw(key: string, c: FillContext): unknown {
   }
   const [obj, field] = key.split('.');
   const rec = obj === 'provider' ? p : obj === 'location' ? l : obj === 'assignment' ? c.assignment : null;
-  return rec ? (rec as unknown as Record<string, unknown>)[field] : '';
+  if (!rec) return '';
+  const v = (rec as unknown as Record<string, unknown>)[field];
+  const blank = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.filter(Boolean).length);
+  return blank && key in FILL_DEFAULTS ? FILL_DEFAULTS[key] : v;
 }
 
-/** Value as text for a PDF field. Dates print as MM/DD/YYYY; lists join with ", "; booleans as Yes/No. */
+/** Value as text for a PDF field. Dates print as MM-DD-YYYY; Tax ID and SSN as digits only; lists join with ", "; booleans as Yes/No. */
 export function resolveText(key: string, c: FillContext): string {
   key = splitKey(key).base;
   const v = raw(key, c);

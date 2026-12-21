@@ -1,4 +1,5 @@
-import { maskSsn } from '../model/ssn';
+import { fmtDate } from '../model/dates';
+import { digitsOnly, maskSsn } from '../model/ssn';
 import { formatSchedule, to12h } from '../model/schedule';
 import { WEEK_DAYS, type Location } from '../model/types';
 import { CopyButton } from '../ui/CopyButton';
@@ -14,6 +15,7 @@ export function FacilityDetails({ location, onEdit }: { location: Location | und
   const listed = new Set(LOCATION_SECTIONS.flatMap((s) => s.fields));
   const sections = [...LOCATION_SECTIONS, { title: 'Other', fields: LOCATION_FIELDS.map((f) => f.field).filter((f) => !listed.has(f)) }];
   const label = new Map(LOCATION_FIELDS.map((f) => [f.field, f.label]));
+  const kind = new Map(LOCATION_FIELDS.map((f) => [f.field, f.kind]));
   return (
     <section className="facility" aria-label="Facility/Group details">
       <header className="exp-head">
@@ -30,7 +32,7 @@ export function FacilityDetails({ location, onEdit }: { location: Location | und
                 return (
                   <div key={f} className="copy-row" data-testid={`facility-${f}`}>
                     <dt>{name}</dt>
-                    <dd><CopyButton label={name} value={text(l[f])} /></dd>
+                    <dd><CopyButton label={name} value={kind.get(f) === 'date' ? fmtDate(text(l[f])) : f === 'ein_tin' ? digitsOnly(text(l[f])) : text(l[f])} /></dd>
                   </div>
                 );
               })}

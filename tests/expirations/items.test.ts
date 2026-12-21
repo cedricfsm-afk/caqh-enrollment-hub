@@ -74,11 +74,11 @@ describe('filters, sort, exports', () => {
     expect(r[0].id).toBe(items[0].id);
   });
 
-  it('renewal CSV has MM/DD/YYYY dates and status', () => {
+  it('renewal CSV has MM-DD-YYYY dates and status', () => {
     const csv = renewalCsv(sortItems(items, 'due', 1, {}), { 'p1|dea_exp': 'Requested' });
     const lines = csv.trim().split('\r\n');
     expect(lines[0]).toBe('Provider_or_Group,NPI,Credential_Type,Detail,Due_Date,Days_Remaining,Window,Renewal_Status');
-    expect(lines[1]).toBe('"SAMPLE-Zed, Ann",1234567893,DEA,AB1,05/01/2026,-45,Expired,Requested');
+    expect(lines[1]).toBe('"SAMPLE-Zed, Ann",1234567893,DEA,AB1,05-01-2026,-45,Expired,Requested');
     expect(lines).toHaveLength(4);
   });
 

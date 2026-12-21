@@ -276,6 +276,10 @@ export interface Provider {
   malpractice_policies?: MalpracticePolicy[];
   /** Extra CAQH details for long forms. Missing on older records and hand-made providers. */
   caqh_profile?: CaqhProfile;
+  /** Default 'N/A'. Missing on older records. */
+  ethnicity?: string;
+  /** Practice limitations (e.g. age, gender, new patients). Default 'None'. Missing on older records. */
+  provider_limitations?: string;
   field_confidence: Record<string, Confidence>;
 }
 
@@ -325,6 +329,10 @@ export interface Location {
   // ---- Facility/Group details. All optional: older records lack them (read with `?? ''` / `?? []`). ----
   /** e.g. Solo, Group, FQHC, Clinic, Hospital-Owned, IPA. */
   group_type?: string;
+  /** Languages spoken at the Facility/Group. Default ['English']. */
+  languages?: string[];
+  /** Facility limitations. Default 'None'. */
+  practice_limitations?: string;
   authorized_signer_name?: string;
   authorized_signer_title?: string;
   /** Credentialing contact. Forms asking for a Contracting Contact get these too. */

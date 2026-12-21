@@ -29,6 +29,10 @@ export class HubDB extends Dexie {
     });
     this.version(2).stores({ pdf_templates: 'template_id, name' });
     this.version(3).stores({ sheet_templates: 'template_id, name' });
+    // v4: Tax IDs are kept digits only. Same stores; only strips dashes/spaces from saved EINs (no data lost).
+    this.version(4).stores({}).upgrade((tx) => tx.table('locations').toCollection().modify((l: Location) => {
+      if (typeof l.ein_tin === 'string' && /\D/.test(l.ein_tin) && /^[\d\s-]+$/.test(l.ein_tin)) l.ein_tin = l.ein_tin.replace(/\D/g, '');
+    }));
   }
 }
 

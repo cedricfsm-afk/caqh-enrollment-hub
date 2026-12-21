@@ -8,8 +8,28 @@ export function addDays(iso: string, days: number): string {
   return isoDate(new Date(y, m - 1, d + days));
 }
 
-/** YYYY-MM-DD → MM/DD/YYYY for display; other input is returned unchanged. */
+/** The one date format shown and exported everywhere (stored dates stay ISO YYYY-MM-DD). */
+export const DATE_FORMAT = 'MM-DD-YYYY';
+
+/** YYYY-MM-DD → MM-DD-YYYY for display and output; other input is returned unchanged. */
 export function fmtDate(iso: string): string {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? `${m[2]}/${m[3]}/${m[1]}` : iso;
+  return m ? `${m[2]}-${m[3]}-${m[1]}` : iso;
+}
+
+/**
+ * Typed date → ISO YYYY-MM-DD. Takes MM-DD-YYYY (also with / or .; 1-digit month/day are fine) and ISO.
+ * '' → ''. Anything else, or an impossible date such as 02-30-2026, → null.
+ */
+export function parseDate(input: string): string | null {
+  const t = input.trim();
+  if (!t) return '';
+  let y: number, mo: number, d: number;
+  let m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (m) [mo, d, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  else if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  else return null;
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return isoDate(dt);
 }

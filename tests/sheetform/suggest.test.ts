@@ -22,7 +22,7 @@ describe('suggestColumns', () => {
       ['State', 'location.service_state'], ['Zip Code', 'location.service_zip'], ['Phone', 'location.service_phone'],
       ['Location Designation Primary or Secondary', 'assignment.location_designation'], ['Group NPI', 'location.group_npi'],
       ['Individual NPI', 'provider.individual_npi'], ['Provider Medicare Number', 'provider.ptan_medicare'],
-      ['Provider Medicaid Number', 'provider.medicaid_id'], ['Credentialing Contact', 'location.office_manager_name'],
+      ['Provider Medicaid Number', 'provider.medicaid_id'], ['Credentialing Contact', 'location.cred.name'],
       ['Credentialing Email Address', 'location.office_manager_email'], ['Notification Street Address', 'location.correspondence_address_1'],
       ['Notification Zip Code', 'location.correspondence_zip'], ['Notes', ''],
     ]);
@@ -36,7 +36,9 @@ describe('suggestColumns', () => {
     expect(one("* Is this the provider's Primary Location? (Y/N)")).toBe('assignment.is_primary_location');
     expect(one('* Applying as Primary Care Physician/Provider (Y / N)')).toBe('provider.is_pcp');
     expect(one('Is this Location Accepting New Patients (Y / N)')).toBe('assignment.accepting_new_patients');
-    expect(one('*Contracting Contact Job Title/Position')).toBe('');
+    expect(one('*Contracting Contact Job Title/Position')).toBe('location.cred.title');
+    expect(one('Contracting Contact Email')).toBe('location.cred.email');
+    expect(one('Provider Ethnicity')).toBe('provider.ethnicity');
     expect(one('Correspondence Address Telephone Number')).toBe('');
     expect(one('**Telemedicine: Scheduling Telephone Number')).toBe('');
     expect(one('*Hospital Privileges-1 (Hospital Name)')).toBe('provider.hospital_affiliation');
