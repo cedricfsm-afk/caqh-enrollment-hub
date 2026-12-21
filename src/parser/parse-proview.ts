@@ -1,5 +1,5 @@
 import { todayIso } from '../model/dates';
-import type { CaqhAddress, CaqhLocationDetails, CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem, YesNo } from '../model/types';
+import type { CaqhAddress, CaqhContact, CaqhLocationDetails, CaqhProfile, CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem, YesNo } from '../model/types';
 import {
   CAQH_FIELD_MAP, PROVIEW_HEADER, PROVIEW_LABELS as L, PROVIEW_SECTIONS, type ProviewSection,
 } from './caqh-field-map';
@@ -140,6 +140,7 @@ function activeLicenses(ps: Pair[], today: string): ProviderLicense[] {
       state: (get(b, L.licenseState) ?? '').toUpperCase(), number: get(b, L.licenseNumber) ?? '',
       type: get(b, L.licenseType) ?? '', status: get(b, L.licenseStatus) ?? '',
       issue_date: iso(get(b, L.licenseIssue)), exp_date: iso(get(b, L.licenseExp)),
+      practicing: yn(get(b, L.licensePractice)),
     },
   }));
   const active = all.filter(({ lic }) => lic.number && !L.inactiveStatus.test(lic.status)
@@ -156,6 +157,11 @@ function latestPolicies(ins: Pair[]): MalpracticePolicy[] {
       carrier: get(b, L.carrier) ?? '', policy_no: get(b, L.policyNumber) ?? '',
       per_claim: get(b, L.perClaim) ?? '', aggregate: get(b, L.aggregate) ?? '',
       effective_date: iso(get(b, L.policyEffective)), exp_date: iso(get(b, L.policyExp)),
+      original_effective_date: iso(get(b, ['Original Effective Date'])),
+      address_1: get(b, L.locStreet1) ?? '', address_2: get(b, L.locStreet2) ?? '', city: get(b, L.locCity) ?? '',
+      state: (get(b, L.locState) ?? '').toUpperCase(), zip: get(b, L.locZip) ?? '', phone: get(b, ['Phone Number']) ?? '',
+      coverage_type: get(b, ['Type of coverage']) ?? '', individual: yn(get(b, ['Individual Coverage'])),
+      self_insured: yn(get(b, ['Self-Insured?', 'Self-Insured'])),
     }))
     .sort((a, b) => b.exp_date.localeCompare(a.exp_date) || b.effective_date.localeCompare(a.effective_date))
     .slice(0, 2);
@@ -185,6 +191,9 @@ function parseWork(es: Entry[] = []): Array<Omit<WorkHistoryItem, 'id'>> {
     start_date: ym(get(b, L.jobStart)),
     end_date: yes(get(b, L.jobCurrent)) ? 'Present' : ym(get(b, L.jobEnd)),
     gap_explanation: '',
+    address_1: get(b, L.locStreet1) ?? '', address_2: get(b, L.locStreet2) ?? '', city: get(b, L.locCity) ?? '',
+    state: (get(b, L.locState) ?? '').toUpperCase(), zip: get(b, L.locZip) ?? '',
+    phone: get(b, ['Phone Number']) ?? '', fax: get(b, ['Fax Number']) ?? '', reason_left: get(b, L.jobLeftWhy) ?? '',
   }));
   if (gapPairs.length && jobs.length) {
     // Gap records repeat Start Date / End Date / Gap Explanation.
@@ -286,6 +295,7 @@ function details(es: Entry[]): CaqhLocationDetails {
     phone_24_7: yn(get(cover, ['Does this location provide 24hour/7day a week phone coverage?'])),
     phone_coverage_type: get(cover, ['Phone Coverage Type']) ?? '',
     handicap_accessible: yn(get(ps, ['Does this office provide handicapped accessibility ?'])),
+    practicing_here: yn(get(ps, ['Do you practice at this location?'])),
     accepting_new_patients: yn(get(ps, ['Do you accept new patients at this practice location?'])),
     office_hours: hours(sub(es, 'Office Hours')),
     office_manager: {
@@ -331,6 +341,139 @@ function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
       details: details(g),
     }];
   });
+}
+
+/** The entries after a sub-heading, up to the next heading. */
+function under(es: Entry[], heading: string): Entry[] {
+  const k = key(heading);
+  const i = es.findIndex((e) => e.kind === 'head' && key(e.text) === k);
+  if (i < 0) return [];
+  const j = es.findIndex((e, n) => n > i && e.kind === 'head');
+  return es.slice(i + 1, j < 0 ? es.length : j);
+}
+/** Pairs from `start` (a label) up to the first label in `stops`. */
+function span(ps: Pair[], start: string[], stops: string[]): Pair[] {
+  const i = idx(ps, start);
+  if (i < 0) return [];
+  const j = ps.findIndex((p, n) => n > i && is(p, stops));
+  return ps.slice(i, j < 0 ? ps.length : j);
+}
+const addr = (ps: Pair[]): CaqhAddress => ({
+  address_1: get(ps, L.locStreet1) ?? get(ps, ['Street1']) ?? '', address_2: get(ps, L.locStreet2) ?? get(ps, ['Street2']) ?? '',
+  city: get(ps, L.locCity) ?? '', state: (get(ps, L.locState) ?? '').toUpperCase(), zip: get(ps, L.locZip) ?? '',
+});
+const contact = (b: Pair[], title = ''): CaqhContact => ({
+  ...addr(b), name: person(b), title, phone: get(b, ['Phone Number']) ?? '', fax: get(b, ['Fax Number']) ?? '',
+  email: get(b, ['Email Address', 'E-mail Address']) ?? '',
+});
+
+/** Everything else a long credentialing form asks for (see CaqhProfile). Labels not seen in a real print yet are best guesses. */
+function parseProfile(sec: Map<ProviewSection | 'other', Entry[]>, ids: Pair[], spec: Pair[]): CaqhProfile {
+  const es = (s: ProviewSection) => sec.get(s) ?? [];
+  const personal = pairsOf(es('personal'));
+  const home = pairsOf(under(es('personal'), 'Home Address'));
+  const mail = pairsOf(under(es('personal'), 'Mailing Address'));
+  const mailing = addr(mail);
+  const dea = span(ids, L.deaHave, L.deaEnd);
+  const cds = span(ids, L.deaEnd, ['Are you a participating Medicare provider?']);
+  const mcare = span(ids, ['Are you a participating Medicare provider?'], ['Are you a participating Medicaid provider?']);
+  const mcaid = span(ids, ['Are you a participating Medicaid provider?'], [L.ecfmgHave[0]]);
+  const ecfmg = span(ids, L.ecfmgHave, ['USMLE No.']);
+  const dps = pairsOf(under(es('ids'), 'Texas Department of Public Safety (DPS)'));
+  const num = (ps: Pair[]) => get(ps, ['Registration Number', 'Certificate Number', 'Number', 'DPS Number', 'CDS Number', 'CDS Registration Number']) ?? '';
+  const edu = pairsOf(es('education'));
+  // Country / State / County print just above each school name, so a school's block ends where the next one's starts.
+  const starts = edu.map((p, i) => (is(p, L.school) ? i : -1)).filter((i) => i >= 0);
+  const schools = starts.map((at, n) => {
+    const b = edu.slice(at, starts[n + 1] ?? edu.length);
+    const before = edu.slice(n === 0 ? 0 : starts[n - 1] + 1, at).filter((p) => is(p, ['Country', 'State', 'County']));
+    const ps = [...b, ...before];
+    return {
+      ...addr(ps), school: b[0].value, degree: get(b, L.degree) ?? '',
+      start: ym(get(b, ['Professional School Start Date', 'Start Date'])), end: ym(get(b, ['Professional School End Date', 'End Date'])),
+      graduation_date: iso(get(b, ['Graduation Date'])), completed: yn(get(b, ['Did you complete your professional education at this school?'])),
+    };
+  });
+  const bIdx = idx(spec, L.boardCertified);
+  const bEnd = bIdx < 0 ? -1 : idx(spec, L.secondarySpecialty, bIdx);
+  const board = bIdx < 0 ? [] : spec.slice(bIdx, bEnd < 0 ? spec.length : bEnd);
+  // The three "listed in the directory … By HMO / PPO / POS" questions print as one wrapped label; answers follow it.
+  const dir = { hmo: '' as YesNo, ppo: '' as YesNo, pos: '' as YesNo };
+  const se = es('specialty');
+  const di = se.findIndex((e) => e.kind === 'pair' && /listed in the directory/i.test(e.label));
+  if (di >= 0) {
+    const d = se[di] as { kind: 'pair' } & Pair;
+    const plans = [...d.label.matchAll(/\bBy (HMO|PPO|POS)\b/gi)].map((m) => m[1].toLowerCase() as 'hmo' | 'ppo' | 'pos');
+    const answers = [d.value, ...se.slice(di + 1, di + 1 + plans.length).map((e) => (e.kind === 'head' ? e.text : ''))]
+      .filter((a) => /^(yes|no)$/i.test(a.trim()));
+    plans.forEach((pl, i) => { dir[pl] = yn(answers[i]); });
+  }
+  const hosp = pairsOf(es('hospital'));
+  const work = pairsOf(es('work'));
+  const gapAt = es('work').findIndex((e) => key(e.kind === 'head' ? e.text : e.kind === 'pair' ? e.label : '') === key(L.gapStart[0]));
+  const milAt = es('work').findIndex((e) => key(e.kind === 'head' ? e.text : '') === key(L.workEnd[0]) || (e.kind === 'pair' && is(e, L.workEnd)));
+  const gapPairs = gapAt < 0 ? [] : pairsOf(es('work').slice(gapAt + 1, milAt > gapAt ? milAt : undefined));
+  const refs = pairsOf(es('references'));
+  const refStart = refs.some((p) => is(p, ['Provider Type'])) ? ['Provider Type'] : ['First Name'];
+  const disclosures: Record<string, YesNo> = {};
+  for (const p of pairsOf(es('disclosures'))) {
+    const n = p.label.match(/^(\d{1,2})\./)?.[1];
+    if (n && p.value) disclosures[n] = yn(p.value);
+  }
+  return {
+    provider_type: get(pairsOf(es('prepare')), ['Provider Type']) ?? '',
+    graduate_type: get(edu, ['Graduate Type']) ?? '',
+    other_names: yn(get(personal, ['Have you used other names?'])),
+    home: { ...addr(home), county: get(home, ['County']) ?? '', country: get(home, ['Country']) ?? '' },
+    mailing: mailing.address_1 || mailing.city ? mailing : null,
+    home_phone: get(personal, ['Home Phone']) ?? '',
+    cell_phone: get(personal, ['Personal Cell Phone', 'Cell Phone']) ?? '',
+    correspondence_phone: get(personal, ['Correspondence Telephone']) ?? '',
+    correspondence_fax: get(personal, ['Correspondence Fax']) ?? '',
+    email: get(personal, ['Primary E-mail Address', 'Primary Email Address']) ?? '',
+    birth_city: get(personal, ['Birth City']) ?? '',
+    birth_state: get(personal, ['Birth State']) ?? '',
+    birth_country: get(personal, ['Birth Country']) ?? '',
+    us_citizen: yn(get(personal, ['Are you a US Citizen', 'Are you a US Citizen?'])),
+    citizenship_country: get(personal, ['Citizenship Country']) ?? '',
+    work_eligible: yn(get(personal, ['Are you eligible to work in the United States', 'Are you eligible to work in the United States?'])),
+    visa_number: get(personal, ['Visa Number']) ?? '',
+    visa_status: get(personal, ['Visa Status']) ?? '',
+    upin: get(personal, ['UPIN', 'UPIN Number']) ?? '',
+    dea_have: yn(dea[0]?.value),
+    dea_issue_date: iso(get(dea, L.licenseIssue)),
+    cds_have: yn(cds[0]?.value),
+    cds: yes(cds[0]?.value) ? { number: num(cds), state: (get(cds, ['State']) ?? '').toUpperCase(), issue_date: iso(get(cds, L.licenseIssue)), exp_date: iso(get(cds, L.licenseExp)) } : null,
+    dps: num(dps) ? { number: num(dps), issue_date: iso(get(dps, L.licenseIssue)), exp_date: iso(get(dps, L.licenseExp)) } : null,
+    medicare_participating: yn(mcare[0]?.value),
+    medicare_number: get(mcare, ['Medicare Number', 'Medicare Provider Number', 'PTAN']) ?? '',
+    medicaid_participating: yn(mcaid[0]?.value),
+    medicaid_number: get(mcaid, ['Medicaid Number', 'Medicaid Provider Number']) ?? '',
+    ecfmg_have: yn(ecfmg[0]?.value),
+    ecfmg_number: get(ecfmg, ['ECFMG Number']) ?? '',
+    ecfmg_issue_date: iso(get(ecfmg, ['Issue Date', 'ECFMG Issue Date'])),
+    education: schools,
+    primary_board: yes(board[0]?.value) ? {
+      board: get(board, L.boardName) ?? '', number: get(board, ['Certification Number']) ?? '',
+      initial_date: iso(get(board, ['Initial Certification Date'])), recert_date: iso(get(board, ['Last Recertification Date'])),
+      exp_date: iso(get(board, L.boardExp)),
+    } : null,
+    directory: dir,
+    hospital_admitting: yn(get(hosp, ['Do you have admitting privileges at one or more hospitals?'])),
+    hospitals: blocks(hosp, ['Hospital Name', 'Facility Name']).map((b) => ({
+      ...addr(b), name: b[0].value, start: ym(get(b, ['Start Date', 'Affiliation Start Date'])), end: ym(get(b, ['End Date'])),
+      privileges: get(b, ['Privilege Status', 'Admitting Privilege Status', 'Type of Privileges', 'Staff Category']) ?? '',
+    })),
+    military_served: yn(get(work, L.workEnd.slice(1))),
+    military_active: yn(get(work, ['Are you currently on active military duty?'])),
+    gaps: blocks(gapPairs, L.jobStart).map((g) => ({ start: ym(get(g, L.jobStart)), end: ym(get(g, L.jobEnd)), explanation: get(g, L.gapExplain) ?? '' }))
+      .filter((g) => g.start || g.explanation),
+    references: blocks(refs, refStart).map((b) => contact(b, refStart[0] === 'Provider Type' ? b[0].value : get(b, ['Title']) ?? '')),
+    credentialing_contacts: blocks(pairsOf(es('credentialing')), ['First Name']).map((b) => ({
+      ...contact(b), primary: yn(get(b, ['Primary Credentialing Contact'])), locations: get(b, ['Location']) ?? '',
+    })),
+    disclosures,
+  };
 }
 
 export function parseProview(lines: TextLine[], today = todayIso()): ParseResult {
@@ -432,6 +575,6 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
       confidence[rule.field] = conf;
     }
   }
-  return { ok: true, provider, confidence, practiceLocations: parseLocations(sec.get('locations')), workHistory: parseWork(sec.get('work')),
+  return { ok: true, provider, confidence, profile: parseProfile(sec, ids, spec), practiceLocations: parseLocations(sec.get('locations')), workHistory: parseWork(sec.get('work')),
     licenses, malpracticePolicies: malpracticePolicies.map((m) => ({ ...m, per_claim: money(m.per_claim), aggregate: money(m.aggregate) })), ssnPlain };
 }

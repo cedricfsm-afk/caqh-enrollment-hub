@@ -1,5 +1,6 @@
 import { SOURCES, SSN_FULL, TODAY } from './sources';
 import type { Mapping, PdfFieldInfo } from './pdf';
+import { isTsca, tscaMapping } from './presets/tsca';
 
 /** Ordered: the first rule whose pattern matches the normalized field name wins. */
 const RULES: Array<[RegExp, string]> = [
@@ -23,7 +24,14 @@ const RULES: Array<[RegExp, string]> = [
   [/\bptan\b/, 'provider.ptan_medicare'],
   [/\b(tpi|api)\b/, 'provider.medicaid_tpi_api'],
   [/\bmedicaid\b/, 'provider.medicaid_id'],
+  [/\bplace of birth\b|\bbirth (city|place)\b/, 'caqh.birth_place'],
   [/\b(dob|birth)\b/, 'provider.dob'],
+  [/\bcitizenship\b/, 'caqh.citizenship'],
+  [/\bhome\b.*\b(address|street)\b/, 'caqh.home.street'],
+  [/\bhome\b.*\bphone\b/, 'caqh.home_phone'],
+  [/\be ?mail\b/, 'location.service_email'],
+  [/\bupin\b/, 'caqh.upin'],
+  [/\becfmg\b.*\bnumber\b/, 'caqh.ecfmg_number'],
   [/\b(gender|sex)\b/, 'provider.gender'],
   [/\b(degree|credential|title)\b/, 'provider.degree'],
   [/\b(group|practice|clinic|organization|business)\b.*\bname\b|\bdba\b/, 'location.group_name'],
@@ -53,6 +61,7 @@ export const normalize = (name: string): string =>
   name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za-z0-9]+/g, ' ').trim().toLowerCase();
 
 const KNOWN = new Set(SOURCES.map((s) => s.key));
+const KIND = new Map(SOURCES.map((s) => [s.key, s.kind]));
 
 /**
  * Suggests a source per field. Never suggests the full SSN: that one must be picked by hand,
@@ -60,11 +69,19 @@ const KNOWN = new Set(SOURCES.map((s) => s.key));
  */
 export function suggestMapping(fields: PdfFieldInfo[], current: Mapping = {}): Mapping {
   const out: Mapping = { ...current };
-  for (const f of fields) {
+  // A known form: use its built-in mapping for blank fields first.
+  // Its other fields have no CAQH answer, so name guessing is skipped there (it would only add wrong matches).
+  const tsca = isTsca(fields);
+  if (tsca) for (const [k, v] of Object.entries(tscaMapping(fields))) if (!out[k]) out[k] = v;
+  for (const f of tsca ? [] : fields) {
     if (out[f.name]) continue;
     const n = normalize(f.name);
     const hit = RULES.find(([re]) => re.test(n))?.[1];
-    if (hit && hit !== SSN_FULL && KNOWN.has(hit)) out[f.name] = hit;
+    // A tick box only takes a Yes/No source.
+    const box = f.type === 'checkbox' || f.type === 'radio';
+    if (hit && hit !== SSN_FULL && KNOWN.has(hit) && (!box || KIND.get(hit) === 'yesno')) out[f.name] = hit;
   }
+  // Belt and braces: the full SSN is only ever mapped by hand.
+  for (const [k, v] of Object.entries(out)) if (v.split('=')[0] === SSN_FULL && current[k] !== v) out[k] = '';
   return out;
 }

@@ -98,6 +98,7 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
         ssn_last4: parsed.provider.ssn_last4 ?? '', field_confidence: parsed.confidence,
         caqh_practice_locations: parsed.practiceLocations,
         licenses: parsed.licenses, malpractice_policies: parsed.malpracticePolicies,
+        ...(parsed.profile ? { caqh_profile: parsed.profile } : {}),
         work_history: parsed.workHistory.map((w) => ({ ...w, id: newId() })),
       }, 'import');
       continue;
@@ -119,10 +120,20 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
     next.caqh_practice_locations = parsed.practiceLocations;
     next.licenses = parsed.licenses;
     next.malpractice_policies = parsed.malpracticePolicies;
-    // Add CAQH jobs not already listed; never drop or change jobs the user has.
+    if (parsed.profile) next.caqh_profile = parsed.profile;
+    // Add CAQH jobs not already listed; never drop or change what the user has (only blank address details are filled in).
     const jobKey = (w: { organization: string; start_date: string }) => `${w.organization.trim().toLowerCase()}|${w.start_date}`;
+    const incoming = new Map(parsed.workHistory.map((w) => [jobKey(w), w]));
     const have = new Set(current.work_history.map(jobKey));
-    next.work_history = [...current.work_history, ...parsed.workHistory.filter((w) => !have.has(jobKey(w))).map((w) => ({ ...w, id: newId() }))];
+    const extra = ['address_1', 'address_2', 'city', 'state', 'zip', 'phone', 'fax', 'reason_left'] as const;
+    const filled = current.work_history.map((w) => {
+      const src = incoming.get(jobKey(w));
+      if (!src) return w;
+      const out = { ...w };
+      for (const f of extra) if (!out[f]?.trim() && src[f]) out[f] = src[f];
+      return out;
+    });
+    next.work_history = [...filled, ...parsed.workHistory.filter((w) => !have.has(jobKey(w))).map((w) => ({ ...w, id: newId() }))];
     await upsert('providers', next, 'import', 'PDF_IMPORT_OVERWRITE');
   }
 }

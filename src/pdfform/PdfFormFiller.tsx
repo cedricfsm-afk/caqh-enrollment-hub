@@ -6,7 +6,8 @@ import { logPdfGeneration } from '../audit/audit';
 import { generateFiles, packageFiles, usesFullSsn } from './batch';
 import { inspectPdf, type Mapping, type PdfFieldInfo } from './pdf';
 import { SAMPLE_FORM_FILE, makeSampleForm } from './sample-form';
-import { SOURCES, SSN_FULL } from './sources';
+import { describeKey, SOURCES, SSN_FULL, sourceByKey } from './sources';
+import { isTsca, TSCA_NAME } from './presets/tsca';
 import { deleteTemplate, listTemplates, saveTemplate } from './store';
 import { suggestMapping } from './suggest';
 
@@ -19,7 +20,32 @@ interface Draft {
   mapping: Mapping;
 }
 
-const GROUPS = ['Provider', 'Location', 'Assignment', 'Other'] as const;
+const GROUPS = ['Provider', 'CAQH details', 'Location', 'Assignment', 'Other'] as const;
+
+/**
+ * Source picker. Long forms (over 150 fields) can have 1,000+ rows, so there the full option list is only built once the box is used.
+ * Values with a condition ("…=Female") or fixed text show as one extra option.
+ */
+function SourceSelect({ field, value, onChange, eager }: { field: string; value: string; onChange: (v: string) => void; eager: boolean }) {
+  const [used, setOpen] = useState(false);
+  const open = eager || used;
+  const custom = value && (!sourceByKey(value) || value.includes('=') || value.startsWith('const:'));
+  return (
+    <select aria-label={`Source for ${field}`} value={value} onChange={(e) => onChange(e.target.value)}
+      onFocus={() => setOpen(true)} onMouseDown={() => setOpen(true)}>
+      <option value="">(leave blank)</option>
+      {custom && <option value={value}>{describeKey(value)}</option>}
+      {!open && value && !custom && <option value={value}>{describeKey(value)}</option>}
+      {open && GROUPS.map((g) => (
+        <optgroup key={g} label={g}>
+          {SOURCES.filter((s) => s.group === g).map((s) => (
+            <option key={s.key} value={s.key}>{s.key === SSN_FULL ? '⚠ ' : ''}{s.label} ({s.key})</option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
 const REASON: Record<'flat' | 'encrypted' | 'not_pdf', string> = {
   flat: 'This PDF has no fillable fields (it is flat). Get the fillable AcroForm version of this form, then upload that.',
   encrypted: 'This PDF is password-protected. Remove the protection (or get an unlocked copy), then upload it again.',
@@ -137,7 +163,14 @@ export function PdfFormFiller({ onBack }: { onBack: () => void }) {
         <>
           <div className="exp-filters">
             <label>Template name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-            <button type="button" onClick={() => { setDraft({ ...draft, mapping: suggestMapping(draft.fields, draft.mapping) }); say('Suggested matches filled in for blank fields. Check each one.'); }}>
+            <button type="button" onClick={() => {
+              const mapping = suggestMapping(draft.fields, draft.mapping);
+              setDraft({ ...draft, mapping });
+              const n = Object.values(mapping).filter(Boolean).length;
+              say(isTsca(draft.fields)
+                ? `Recognized the ${TSCA_NAME}: ${n} fields mapped from CAQH data. The SSN box is left for you to map by hand. Check before sending.`
+                : 'Suggested matches filled in for blank fields. Check each one.');
+            }}>
               Auto-Suggest Matches
             </button>
             <button type="button" onClick={() => void save()}>Save Template</button>
@@ -153,16 +186,7 @@ export function PdfFormFiller({ onBack }: { onBack: () => void }) {
                 <tr key={f.name}>
                   <td><code>{f.name}</code> <span className="muted">{f.type}{f.options.length ? `: ${f.options.join(' / ')}` : ''}</span></td>
                   <td>
-                    <select aria-label={`Source for ${f.name}`} value={draft.mapping[f.name] ?? ''} onChange={(e) => setMap(f.name, e.target.value)}>
-                      <option value="">(leave blank)</option>
-                      {GROUPS.map((g) => (
-                        <optgroup key={g} label={g}>
-                          {SOURCES.filter((s) => s.group === g).map((s) => (
-                            <option key={s.key} value={s.key}>{s.key === SSN_FULL ? '⚠ ' : ''}{s.label} ({s.key})</option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                    <SourceSelect field={f.name} value={draft.mapping[f.name] ?? ''} onChange={(v) => setMap(f.name, v)} eager={draft.fields.length <= 150} />
                   </td>
                 </tr>
               ))}

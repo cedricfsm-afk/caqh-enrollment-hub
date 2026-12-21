@@ -130,6 +130,7 @@ export const PROVIEW_LABELS = {
   deaNumber: ['DEA Number', 'DEA Registration Number', 'Registration Number'],
   deaExp: ['Expiration Date'],
   deaEnd: ['Do you have a CDS Registration Certificate?'],
+  ecfmgHave: ['Do you have a Educational Commission for Foreign Medical Graduates (ECFMG) Number?', 'Do you have an ECFMG Number?'],
   school: ['Professional School', 'Medical School'],
   gradDate: ['Graduation Date', 'Professional School End Date'],
   residencyEnd: ['Residency End Date', 'Internship/Residency End Date'],
