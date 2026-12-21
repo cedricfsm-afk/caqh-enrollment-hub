@@ -7,6 +7,8 @@ import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { decryptSsn } from '../../src/crypto/ssn-crypto';
 import { applyImport, planImport } from '../../src/import/import-batch';
 import { pdfjs } from '../parser/pdf-node';
+import { collectExpirations } from '../../src/expirations/items';
+import { updateStoredDate } from '../../src/expirations/store';
 
 const file = (name: string, as = name) =>
   new File([readFileSync(new URL(`../fixtures/${name}`, import.meta.url))], as, { type: 'application/pdf' });
@@ -19,6 +21,20 @@ beforeEach(async () => {
 });
 
 describe('CAQH batch import', () => {
+  it('stores all active licenses and the latest + prior policy from a ProView PDF', async () => {
+    await applyImport(await planImport([file('caqh_proview_sample.pdf')], pdfjs), {});
+    const [p] = await db.providers.toArray();
+    expect(p.primary_license_number).toBe('AP90022');
+    expect(p.licenses?.map((l) => `${l.type} ${l.number}`)).toEqual(['APN AP90022', 'RN 900111']);
+    expect(p.malpractice_policies?.map((m) => m.policy_no)).toEqual(['n/a', 'SMP-1234567']);
+    // The RN license shows up in expirations, and an inline edit writes back to it.
+    const rn = collectExpirations([p], [], '2026-12-21').find((i) => i.detail.includes('900111'))!;
+    await updateStoredDate(rn, '2032-01-31');
+    const after = (await db.providers.get(p.provider_id))!;
+    expect(after.licenses?.find((l) => l.number === '900111')?.exp_date).toBe('2032-01-31');
+    expect(after.primary_license_exp).toBe('2031-06-30');
+  });
+
   it('creates a new provider with confidences and an encrypted SSN', async () => {
     const plan = await planImport([file('caqh_sample_a.pdf')], pdfjs);
     expect(plan.map((p) => p.kind)).toEqual(['new']);

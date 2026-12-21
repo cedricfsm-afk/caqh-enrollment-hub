@@ -96,3 +96,15 @@ describe('merge', () => {
     expect([...idx.byEnrollment.values()].flatMap((r) => r.findings).some((f) => f.rule.startsWith('dup.'))).toBe(false);
   });
 });
+
+describe('mergedProvider licenses', () => {
+  it('unions licenses by state + number and keeps policies when the kept record has none', () => {
+    const lic = (number: string) => ({ state: 'TX', number, type: 'RN', status: '', issue_date: '', exp_date: '' });
+    const pol = { carrier: 'SAMPLE Mutual', policy_no: 'P-1', per_claim: '', aggregate: '', effective_date: '', exp_date: '' };
+    const keep = { ...blankProvider('k'), licenses: [lic('A1')] };
+    const drop = { ...blankProvider('d'), licenses: [lic('a1'), lic('B2')], malpractice_policies: [pol] };
+    const out = mergedProvider(keep, drop, defaultChoices(keep, drop));
+    expect(out.licenses?.map((l) => l.number)).toEqual(['A1', 'B2']);
+    expect(out.malpractice_policies).toEqual([pol]);
+  });
+});

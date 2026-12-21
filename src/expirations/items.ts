@@ -19,6 +19,7 @@ export type RenewalStatus = (typeof RENEWAL_STATUSES)[number];
 export type Source =
   | { kind: 'provider_field'; field: 'primary_license_exp' | 'dea_exp' | 'malpractice_exp' | 'board_cert_exp' | 'caqh_last_attest_date' }
   | { kind: 'provider_doc'; doc_type: string }
+  | { kind: 'provider_license'; number: string }
   | { kind: 'location_doc'; doc_type: string };
 
 export interface ExpirationItem {
@@ -69,6 +70,15 @@ export function collectExpirations(providers: Provider[], locations: Location[],
       if (isDate(v)) push({ ...who, id: `${p.provider_id}|${f}`, type, detail, stored_date: v, due: v });
     };
     field('License', 'primary_license_exp', `${p.primary_license_state || 'TX'} ${p.primary_license_number}`.trim());
+    // Other active licenses from CAQH (the main one is primary_license_*).
+    const mainNo = p.primary_license_number.trim().toUpperCase();
+    for (const lic of p.licenses ?? []) {
+      if (!isDate(lic.exp_date) || !lic.number.trim() || lic.number.trim().toUpperCase() === mainNo) continue;
+      push({
+        ...who, id: `${p.provider_id}|license|${lic.number}`, type: 'License',
+        detail: [`${lic.state} ${lic.number}`.trim(), lic.type].filter(Boolean).join(' · '), stored_date: lic.exp_date, due: lic.exp_date,
+      });
+    }
     if (deaApplies(p)) field('DEA', 'dea_exp', p.dea_number);
     field('Malpractice', 'malpractice_exp', [p.malpractice_carrier, p.malpractice_policy_no].filter(Boolean).join(' · '));
     if (p.board_certified !== 'No') field('Board Cert', 'board_cert_exp', p.board_name);
@@ -98,6 +108,7 @@ export function sourceOf(item: ExpirationItem): Source {
   const [, second, third] = item.id.split('|');
   if (item.location_id) return { kind: 'location_doc', doc_type: third };
   if (second === 'doc') return { kind: 'provider_doc', doc_type: third };
+  if (second === 'license') return { kind: 'provider_license', number: item.id.split('|').slice(2).join('|') };
   return { kind: 'provider_field', field: second as Extract<Source, { kind: 'provider_field' }>['field'] };
 }
 

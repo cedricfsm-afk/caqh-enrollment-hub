@@ -13,7 +13,7 @@ export const blankProvider = (provider_id: string): Provider => ({
   residency_completion_year: '', oig_sam_cleared: '', adverse_action_disclosed: '', pecos_enrolled: '',
   ptan_medicare: '', medicaid_id: '', medicaid_tpi_api: '', tmhp_pems_enrollment_type: '',
   reassignment_855r: '', eft_588_on_file: '', pif2_ownership_disclosed: '', age_range_served: '',
-  pcp_or_specialist: '', work_history: [], documents: [], caqh_practice_locations: [], field_confidence: {},
+  pcp_or_specialist: '', work_history: [], documents: [], caqh_practice_locations: [], licenses: [], malpractice_policies: [], field_confidence: {},
 });
 
 export const blankLocation = (location_id: string): Location => ({

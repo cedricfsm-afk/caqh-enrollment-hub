@@ -97,6 +97,7 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
         ...blankProvider(item.providerId), ...parsed.provider, ssn_encrypted,
         ssn_last4: parsed.provider.ssn_last4 ?? '', field_confidence: parsed.confidence,
         caqh_practice_locations: parsed.practiceLocations,
+        licenses: parsed.licenses, malpractice_policies: parsed.malpracticePolicies,
       }, 'import');
       continue;
     }
@@ -115,6 +116,8 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
       next.field_confidence[d.field] = parsed.confidence[d.field] ?? 'parsed';
     }
     next.caqh_practice_locations = parsed.practiceLocations;
+    next.licenses = parsed.licenses;
+    next.malpractice_policies = parsed.malpracticePolicies;
     await upsert('providers', next, 'import', 'PDF_IMPORT_OVERWRITE');
   }
 }

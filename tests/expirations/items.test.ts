@@ -92,3 +92,23 @@ describe('filters, sort, exports', () => {
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
   });
 });
+
+describe('extra CAQH licenses', () => {
+  it('lists each other active license once and maps it back to the license', () => {
+    const lic = (number: string, type: string, exp_date: string) => ({ state: 'TX', number, type, status: 'Active', issue_date: '', exp_date });
+    const p = prov('p9', {
+      primary_license_number: 'AP1', primary_license_exp: '2027-01-01',
+      licenses: [lic('AP1', 'APN', '2027-01-01'), lic('RN2', 'RN', '2026-07-01'), lic('RN3', 'RN', '')],
+    });
+    const items = collectExpirations([p], [], TODAY).filter((i) => i.type === 'License');
+    expect(items.map((i) => i.detail).sort()).toEqual(['TX AP1', 'TX RN2 · RN']);
+    const extra = items.find((i) => i.detail.includes('RN2'))!;
+    expect(sourceOf(extra)).toEqual({ kind: 'provider_license', number: 'RN2' });
+  });
+
+  it('works on records saved before licenses existed', () => {
+    const p = prov('p10', { primary_license_number: 'S1', primary_license_exp: '2027-01-01' });
+    delete p.licenses;
+    expect(collectExpirations([p], [], TODAY).filter((i) => i.type === 'License')).toHaveLength(1);
+  });
+});

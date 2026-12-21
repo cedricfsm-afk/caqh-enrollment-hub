@@ -214,3 +214,28 @@ describe('import review modal', () => {
     expect(onApply).toHaveBeenCalledWith({ u1: ['legal_first_name', 'primary_license_number'] });
   });
 });
+
+describe('CAQH licenses and malpractice card', () => {
+  it('lists active licenses and the latest + prior policy', async () => {
+    const p = {
+      ...blankProvider('pc1'), legal_last_name: 'SAMPLE-Card',
+      licenses: [
+        { state: 'TX', number: 'AP1', type: 'APN', status: '', issue_date: '2015-03-01', exp_date: '2031-06-30' },
+        { state: 'TX', number: 'RN2', type: 'RN', status: 'Active', issue_date: '', exp_date: '2031-06-30' },
+      ],
+      malpractice_policies: [
+        { carrier: 'SAMPLE Mutual', policy_no: 'P-2', per_claim: '1000000', aggregate: '3000000', effective_date: '2026-01-01', exp_date: '2027-01-01' },
+        { carrier: 'SAMPLE Old', policy_no: 'P-1', per_claim: '1000000', aggregate: '3000000', effective_date: '2025-01-01', exp_date: '2026-01-01' },
+      ],
+    };
+    render(<ProviderPanel provider={p} locations={[]} />);
+    const card = screen.getByRole('region', { name: 'CAQH licenses and malpractice' });
+    const lic = within(card).getByRole('table', { name: 'Active licenses' });
+    expect(within(lic).getAllByRole('row')).toHaveLength(3);
+    expect(lic).toHaveTextContent('APN (main)');
+    expect(lic).toHaveTextContent('06/30/2031');
+    const pol = within(card).getByRole('table', { name: 'Malpractice policies' });
+    expect(pol).toHaveTextContent(/Latest.*SAMPLE Mutual.*\$1,000,000/);
+    expect(pol).toHaveTextContent(/Prior.*SAMPLE Old/);
+  });
+});

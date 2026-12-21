@@ -40,6 +40,8 @@ export async function updateStoredDate(item: ExpirationItem, date: string): Prom
     if (!p) return;
     const next = src.kind === 'provider_doc'
       ? { ...p, documents: setDoc(p.documents, src.doc_type, date || null) }
+      : src.kind === 'provider_license'
+        ? { ...p, licenses: (p.licenses ?? []).map((l) => (l.number === src.number ? { ...l, exp_date: date } : l)) }
       : { ...p, [src.field]: date, field_confidence: { ...p.field_confidence, [src.field]: 'confirmed' as const } };
     await upsert('providers', next, 'ui');
   }
