@@ -8,8 +8,15 @@ const NONE = '';
 /** Spreadsheet headers are long sentences; these run before the PDF rules. Order matters. */
 const RULES: Array<[RegExp, string]> = [
   [/\b(social security|ssn)\b/, NONE], // full SSN is never suggested
-  [/\bsupervis|\badmitting\b|\bsub specialty\b|\bethnicity\b|\bcomments?\b|\bnotes?\b|\bnetwork\b/, NONE],
+  [/\bethnicity\b/, 'provider.ethnicity'],
+  [/\bsupervis|\badmitting\b|\bsub specialty\b|\bcomments?\b|\bnotes?\b|\bnetwork\b/, NONE],
   [/\bipa\b|\bpho\b|\bfqhc\b|\bcmhc\b|\brhc\b|\bcsa\b|\bhealth system\b|\bplanned parenthood\b|\bindian health\b/, NONE],
+  // Contracting and credentialing contact columns both read the location's credentialing contact.
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\bemail\b|\bcontact\b.*\b(contracting|credentialing)\b.*\bemail\b/, 'location.cred.email'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\b(phone|telephone)\b/, 'location.cred.phone'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\bfax\b/, 'location.cred.fax'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b.*\b(title|position)\b/, 'location.cred.title'],
+  [/\b(contracting|credentialing)\b.*\bcontact\b/, 'location.cred.name'],
   [/\b(contact|credentialing)\b.*\bemail\b/, 'location.office_manager_email'],
   [/\b(contact|credentialing)\b.*\b(phone|telephone)\b/, 'location.office_manager_phone'],
   [/\b(contact|credentialing)\b.*\bfax\b/, 'location.office_manager_fax'],
@@ -49,7 +56,8 @@ const RULES: Array<[RegExp, string]> = [
   [/\btelemedicine\b|\btelehealth\b/, 'provider.telehealth_available'],
   [/\bcultural competency\b/, 'location.cultural_competency'],
   [/\bdisabilities act\b|^ada$|\bhandicap\b/, 'location.handicap_accessible'],
-  [/\bada\b/, NONE],
+  [/\bada\b|\baccessib/, 'location.handicap_accessible'],
+  [/\blimitation/, 'provider.provider_limitations'],
   [/\bzipcode\b/, 'location.service_zip'],
   [/\bmiddle initial\b|^mi$/, 'provider.middle_initial'],
   [/\b(professional title|professional suffix)\b/, 'provider.degree'],

@@ -1,5 +1,5 @@
 import { addDays, fmtDate, todayIso } from '../model/dates';
-import type { Enrollment, Location, Provider } from '../model/types';
+import { isTerminated, type Enrollment, type Location, type Provider } from '../model/types';
 import { daysUntil } from '../readiness/engine';
 import { toCsv } from '../export/format';
 
@@ -56,14 +56,18 @@ export const providerName = (p: Provider) => [p.legal_last_name, p.legal_first_n
 const initialsOf = (p: Provider) => `${p.legal_first_name.trim()[0] ?? ''}${p.legal_last_name.replace(/^SAMPLE-/, '').trim()[0] ?? ''}`.toUpperCase() || '?';
 const locationName = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
-/** Every dated credential. Blank or malformed dates and DEA "Exempt"/"N/A" are skipped. */
+/**
+ * Every dated credential. Blank or malformed dates and DEA "Exempt"/"N/A" are skipped.
+ * Terminated providers are left out (deleted ones are gone from the store), so the queue, calendar,
+ * CSV and .ics never list them.
+ */
 export function collectExpirations(providers: Provider[], locations: Location[], today = todayIso()): ExpirationItem[] {
   const out: ExpirationItem[] = [];
   const push = (base: Omit<ExpirationItem, 'days' | 'window'>) => {
     const days = daysUntil(base.due, today);
     out.push({ ...base, days, window: windowOf(days) });
   };
-  for (const p of providers) {
+  for (const p of providers.filter((x) => !isTerminated(x))) {
     const who = { provider_id: p.provider_id, location_id: null, owner: providerName(p), initials: initialsOf(p), npi: p.individual_npi };
     const field = (type: CredentialType, f: Extract<Source, { kind: 'provider_field' }>['field'], detail: string) => {
       const v = p[f];

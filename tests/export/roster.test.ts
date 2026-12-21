@@ -59,7 +59,7 @@ describe('roster join', () => {
     expect(v('Update_Type')).toBe('Add');
     expect(v('Group_Legal_Name')).toBe('SAMPLE Lone Star Family Clinic PLLC');
     expect(v('Individual_NPI_Type1')).toBe('1987654328');
-    expect(v('DOB')).toBe('04/12/1979');
+    expect(v('DOB')).toBe('04-12-1979');
     expect(v('Degree_Suffix')).toBe('MD');
     expect(v('Board_Certified_YN')).toBe('Y');
     expect(v('Malpractice_Coverage_Limits')).toBe('$1,000,000/$3,000,000');
@@ -79,7 +79,7 @@ describe('roster join', () => {
     }
     const tx = buildRoster(s, 'tx_medicaid');
     const tmhp = tx.rows.find((r) => r.key.endsWith('|tmhp'))!;
-    expect(tmhp.cells[col('tx_medicaid', 'Effective_Date')].value).toMatch(/^\d{2}\/\d{2}\/\d{4}$/); // falls back to actual
+    expect(tmhp.cells[col('tx_medicaid', 'Effective_Date')].value).toMatch(/^\d{2}-\d{2}-\d{4}$/); // falls back to actual
     expect(tx.rows.map((r) => r.cells[col('tx_medicaid', 'SSN_Last4_Masked')].value)).toContain('***-**-2222');
   });
 
@@ -95,7 +95,7 @@ describe('roster join', () => {
     await upsert('enrollments', { ...e, enrollment_action: 'Termination', effective_date_requested: '2027-01-31' }, 'ui');
     const t2 = buildRoster(await loadSnapshot(), 'commercial');
     expect(t2.rows[0].cells[col('commercial', 'Update_Type')].value).toBe('Term');
-    expect(t2.rows[0].cells[col('commercial', 'Effective_Date')]).toMatchObject({ value: '01/31/2027', missing: false });
+    expect(t2.rows[0].cells[col('commercial', 'Effective_Date')]).toMatchObject({ value: '01-31-2027', missing: false });
     expect(t2.rows[0].cells[col('commercial', 'Termination_Reason')]).toMatchObject({ required: true, missing: true });
   });
 

@@ -1,8 +1,10 @@
-import { maskSsn } from '../model/ssn';
+import { digitsOnly, maskSsn } from '../model/ssn';
 import type {
   Assignment, Enrollment, EnrollmentAction, Location, Payer, PayerPreset, Provider,
 } from '../model/types';
 import { coverageLimits, exportDate as d, yn } from './format';
+import { formatSchedule } from '../model/schedule';
+import { officeHours } from '../pdfform/caqh-sources';
 
 /** One joined Provider × Location × Payer row, before formatting. */
 export interface RowCtx {
@@ -62,7 +64,7 @@ export const GETTERS: Record<string, Getter> = {
   // Group
   Group_Legal_Name: (r) => r.location.group_name,
   DBA_Name: (r) => r.location.dba_name,
-  Group_TIN_EIN: (r) => r.location.ein_tin,
+  Group_TIN_EIN: (r) => digitsOnly(r.location.ein_tin),
   Group_NPI_Type2: (r) => r.location.group_npi,
   // Provider identity
   Individual_NPI_Type1: (r) => r.provider.individual_npi,
@@ -140,16 +142,50 @@ export const GETTERS: Record<string, Getter> = {
   // Practice details
   Accepting_New_Patients_YN: (r) => yn(r.assignment.accepting_new_patients),
   Accepting_New_Medicare_Patients_YN: (r) => yn(r.assignment.accepting_new_patients),
-  Office_Hours: (r) => r.assignment.office_hours,
-  Languages_Spoken: (r) => r.provider.languages.filter(Boolean).join(', '),
+  Office_Hours: (r) => officeHours({ assignment: r.assignment, location: r.location, caqhLocation: null }),
+  Languages_Spoken: (r) => r.provider.languages.filter(Boolean).join(', ') || 'English',
   Telehealth_Available_YN: (r) => yn(r.provider.telehealth_available),
   Directory_Display_YN: (r) => yn(r.provider.directory_display),
   Age_Range_Served: (r) => r.provider.age_range_served,
   After_Hours_Access_YN: (r) => yn(r.location.after_hours_access),
-  Handicap_Accessible_YN: (r) => yn(r.location.handicap_accessible),
+  Handicap_Accessible_YN: (r) => yn(r.location.handicap_accessible || 'Yes'),
   Cultural_Competency_YN: (r) => yn(r.location.cultural_competency),
   PCP_or_Specialist: (r) => r.provider.pcp_or_specialist,
   Panel_ID_Or_IPA_Site_Code: (r) => r.location.panel_id_or_ipa_site_code,
+  // Provider status, privileges, taxonomies
+  Provider_Status: (r) => r.provider.status ?? 'Active',
+  Provider_Termination_Date: (r) => d(r.provider.termination_date ?? ''),
+  Provider_Ethnicity: (r) => r.provider.ethnicity || 'N/A',
+  Hospital_Privileges_Name: (r) => r.provider.hospital_privileges?.[0]?.hospital_name ?? '',
+  Hospital_Privileges_NPI: (r) => r.provider.hospital_privileges?.[0]?.hospital_npi ?? '',
+  Hospital_Privileges_EIN: (r) => digitsOnly(r.provider.hospital_privileges?.[0]?.hospital_ein),
+  Hospital_Privileges_Address: (r) => r.provider.hospital_privileges?.[0]?.hospital_address ?? '',
+  // Facility/Group details
+  Facility_Group_Type: (r) => r.location.group_type ?? '',
+  Authorized_Signer_Name: (r) => r.location.authorized_signer_name ?? '',
+  Authorized_Signer_Title: (r) => r.location.authorized_signer_title ?? '',
+  Credentialing_Contact_Name: (r) => r.location.cred_contact_name ?? '',
+  Credentialing_Contact_Title: (r) => r.location.cred_contact_title ?? '',
+  Credentialing_Contact_Phone: (r) => r.location.cred_contact_phone ?? '',
+  Credentialing_Contact_Fax: (r) => r.location.cred_contact_fax ?? '',
+  Credentialing_Contact_Email: (r) => r.location.cred_contact_email ?? '',
+  // Contracting contact = the credentialing contact.
+  Contracting_Contact_Name: (r) => r.location.cred_contact_name ?? '',
+  Contracting_Contact_Title: (r) => r.location.cred_contact_title ?? '',
+  Contracting_Contact_Phone: (r) => r.location.cred_contact_phone ?? '',
+  Contracting_Contact_Fax: (r) => r.location.cred_contact_fax ?? '',
+  Contracting_Contact_Email: (r) => r.location.cred_contact_email ?? '',
+  Location_Schedule: (r) => formatSchedule(r.location.schedule),
+  Group_License_Number: (r) => r.location.group_license_number ?? '',
+  Group_License_State: (r) => r.location.group_license_state ?? '',
+  Group_License_Type: (r) => r.location.group_license_type ?? '',
+  Group_License_Effective_Date: (r) => d(r.location.group_license_effective_date ?? ''),
+  Group_License_Exp_Date: (r) => d(r.location.group_license_exp_date ?? ''),
+  Group_Liability_Carrier: (r) => r.location.group_malpractice_carrier ?? '',
+  Group_Liability_Policy_No: (r) => r.location.group_malpractice_policy_no ?? '',
+  Group_Liability_Effective_Date: (r) => d(r.location.group_malpractice_effective_date ?? ''),
+  Group_Liability_Exp_Date: (r) => d(r.location.group_malpractice_exp_date ?? ''),
+  Group_Liability_Coverage_Limits: (r) => coverageLimits(r.location.group_malpractice_per_claim ?? '', r.location.group_malpractice_aggregate ?? ''),
 };
 
 const cols = (s: string) => s.split(',');

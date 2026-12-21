@@ -207,6 +207,27 @@ export interface CaqhProfile {
   disclosures: Record<string, YesNo>;
 }
 
+export type ProviderStatus = 'Active' | 'Terminated';
+export const isTerminated = (p: Pick<Provider, 'status'>): boolean => p.status === 'Terminated';
+
+export interface HospitalPrivilege {
+  id: string;
+  hospital_name: string;
+  hospital_npi: string; // 10 digits
+  hospital_ein: string; // digits only
+  hospital_address: string;
+}
+
+/** One NPPES taxonomy row. */
+export interface Taxonomy {
+  id: string;
+  code: string; // e.g. 207Q00000X
+  desc: string;
+  state: string;
+  license: string;
+  primary: boolean;
+}
+
 export interface EncryptedValue {
   iv: string; // base64
   ct: string; // base64
@@ -276,6 +297,17 @@ export interface Provider {
   malpractice_policies?: MalpracticePolicy[];
   /** Extra CAQH details for long forms. Missing on older records and hand-made providers. */
   caqh_profile?: CaqhProfile;
+  /** Hospital / facility privileges (repeatable). Missing on older records. */
+  hospital_privileges?: HospitalPrivilege[];
+  /** NPPES taxonomies. The primary one is mirrored into taxonomy_primary. Missing on older records. */
+  taxonomies?: Taxonomy[];
+  /** Missing = Active. Terminated providers are hidden from rosters unless shown on purpose. */
+  status?: ProviderStatus;
+  termination_date?: string; // YYYY-MM-DD
+  /** Default 'N/A'. Missing on older records. */
+  ethnicity?: string;
+  /** Practice limitations (e.g. age, gender, new patients). Default 'None'. Missing on older records. */
+  provider_limitations?: string;
   field_confidence: Record<string, Confidence>;
 }
 
@@ -322,6 +354,53 @@ export interface Location {
   cultural_competency: YesNo;
   panel_id_or_ipa_site_code: string;
   documents: DocItem[];
+  // ---- Facility/Group details. All optional: older records lack them (read with `?? ''` / `?? []`). ----
+  /** e.g. Solo, Group, FQHC, Clinic, Hospital-Owned, IPA. */
+  group_type?: string;
+  /** Languages spoken at the Facility/Group. Default ['English']. */
+  languages?: string[];
+  /** Facility limitations. Default 'None'. */
+  practice_limitations?: string;
+  authorized_signer_name?: string;
+  authorized_signer_title?: string;
+  /** Credentialing contact. Forms asking for a Contracting Contact get these too. */
+  cred_contact_name?: string;
+  cred_contact_title?: string;
+  cred_contact_phone?: string;
+  cred_contact_fax?: string;
+  cred_contact_email?: string;
+  /** Days the location is open, Mon–Sun. */
+  schedule?: WeekSchedule;
+  group_license_number?: string;
+  group_license_state?: string;
+  group_license_type?: string;
+  group_license_effective_date?: string; // YYYY-MM-DD
+  group_license_exp_date?: string; // YYYY-MM-DD
+  group_malpractice_carrier?: string;
+  group_malpractice_policy_no?: string;
+  group_malpractice_effective_date?: string; // YYYY-MM-DD
+  group_malpractice_exp_date?: string; // YYYY-MM-DD
+  group_malpractice_per_claim?: string;
+  group_malpractice_aggregate?: string;
+  ownership_interests?: OwnershipInterest[];
+}
+
+export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+export type WeekDay = (typeof WEEK_DAYS)[number];
+/** One day of a location schedule. Times are 24-hour HH:MM. */
+export interface DayHours { open: boolean; start: string; end: string }
+export type WeekSchedule = Record<WeekDay, DayHours>;
+
+/** An owner or controlling interest of a Facility/Group. The SSN is stored encrypted, like a provider's. */
+export interface OwnershipInterest {
+  id: string;
+  full_name: string;
+  address: string;
+  ownership_pct: string; // e.g. "50"
+  interest_type: string; // e.g. Owner, Managing Employee, Officer
+  relationship: string;
+  ssn_encrypted: EncryptedValue | null;
+  ssn_last4: string;
 }
 
 export interface Assignment {

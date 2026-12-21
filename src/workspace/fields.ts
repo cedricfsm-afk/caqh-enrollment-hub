@@ -12,7 +12,7 @@ export const PROVIDER_CARDS: CardDef<Provider>[] = [
     { field: 'legal_last_name', label: 'Last name' }, { field: 'legal_first_name', label: 'First name' },
     { field: 'middle_name', label: 'Middle name' }, { field: 'suffix', label: 'Suffix' },
     { field: 'degree', label: 'Degree' }, { field: 'gender', label: 'Gender' }, dt('dob', 'Date of birth'),
-    { field: 'languages', label: 'Languages', kind: 'list' },
+    { field: 'languages', label: 'Languages', kind: 'list' }, { field: 'ethnicity', label: 'Ethnicity' },
   ] },
   { title: 'IDs & CAQH', fields: [
     { field: 'individual_npi', label: 'Individual NPI' }, { field: 'caqh_id', label: 'CAQH ID' },
@@ -49,7 +49,7 @@ export const PROVIDER_CARDS: CardDef<Provider>[] = [
   ] },
   { title: 'Directory', fields: [
     yn('telehealth_available', 'Telehealth available'), yn('directory_display', 'Display in directory'),
-    { field: 'age_range_served', label: 'Age range served' },
+    { field: 'age_range_served', label: 'Age range served' }, { field: 'provider_limitations', label: 'Provider limitations' },
   ] },
 ];
 
@@ -76,7 +76,21 @@ export const LOCATION_FIELDS: FieldDef<Location>[] = [
   { field: 'clia_number', label: 'CLIA number' }, yn('after_hours_access', 'After-hours access'),
   yn('handicap_accessible', 'Handicap accessible'), yn('cultural_competency', 'Cultural competency training'),
   { field: 'panel_id_or_ipa_site_code', label: 'Panel ID / IPA site code' },
+  { field: 'group_type', label: 'Clinic/Group type' },
+  { field: 'languages', label: 'Facility/Group languages', kind: 'list' }, { field: 'practice_limitations', label: 'Practice/Facility limitations' },
+  { field: 'authorized_signer_name', label: 'Authorized signer name' }, { field: 'authorized_signer_title', label: 'Authorized signer title' },
+  { field: 'cred_contact_name', label: 'Credentialing contact name' }, { field: 'cred_contact_title', label: 'Credentialing contact title' },
+  { field: 'cred_contact_phone', label: 'Credentialing contact phone' }, { field: 'cred_contact_fax', label: 'Credentialing contact fax' },
+  { field: 'cred_contact_email', label: 'Credentialing contact email' },
+  { field: 'group_license_number', label: 'Facility/Group license number' }, { field: 'group_license_state', label: 'Facility/Group license state' },
+  { field: 'group_license_type', label: 'Facility/Group license type' },
+  dt('group_license_effective_date', 'Facility/Group license effective'), dt('group_license_exp_date', 'Facility/Group license expiration'),
+  { field: 'group_malpractice_carrier', label: 'Group liability carrier' }, { field: 'group_malpractice_policy_no', label: 'Group liability policy number' },
+  dt('group_malpractice_effective_date', 'Group liability effective'), dt('group_malpractice_exp_date', 'Group liability expiration'),
+  { field: 'group_malpractice_per_claim', label: 'Group liability per claim' }, { field: 'group_malpractice_aggregate', label: 'Group liability aggregate' },
 ];
+
+export const GROUP_TYPES = ['Solo', 'Group', 'FQHC', 'RHC', 'Clinic', 'Hospital-Owned', 'IPA'];
 
 const LOC_LABELS = new Map<string, string>(LOCATION_FIELDS.map((f) => [f.field, f.label]));
 export const locationFieldLabel = (f: string): string => LOC_LABELS.get(f) ?? f;
@@ -84,3 +98,15 @@ export const locationFieldLabel = (f: string): string => LOC_LABELS.get(f) ?? f;
 const LABELS = new Map<string, string>(PROVIDER_CARDS.flatMap((c) => c.fields.map((f) => [f.field, f.label] as [string, string])));
 LABELS.set('ssn', 'SSN');
 export const providerFieldLabel = (f: string): string => LABELS.get(f) ?? f;
+
+/** Facility/Group Details sections (field names from LOCATION_FIELDS; any field not listed shows under "Other"). */
+export const LOCATION_SECTIONS: Array<{ title: string; fields: Array<keyof Location & string> }> = [
+  { title: 'Facility/Group', fields: ['group_name', 'dba_name', 'group_type', 'group_npi', 'ein_tin', 'group_medicaid_number', 'group_medicare_number', 'clia_number', 'panel_id_or_ipa_site_code'] },
+  { title: 'Authorized signer & credentialing contact', fields: ['authorized_signer_name', 'authorized_signer_title', 'cred_contact_name', 'cred_contact_title', 'cred_contact_phone', 'cred_contact_fax', 'cred_contact_email'] },
+  { title: 'Facility/Group license', fields: ['group_license_number', 'group_license_state', 'group_license_type', 'group_license_effective_date', 'group_license_exp_date'] },
+  { title: 'Group liability insurance', fields: ['group_malpractice_carrier', 'group_malpractice_policy_no', 'group_malpractice_effective_date', 'group_malpractice_exp_date', 'group_malpractice_per_claim', 'group_malpractice_aggregate'] },
+  { title: 'Service location', fields: ['service_location_name', 'service_address_1', 'service_address_2', 'service_city', 'service_state', 'service_zip', 'service_county', 'service_phone', 'service_fax', 'service_email'] },
+  { title: 'Billing, correspondence & pay-to', fields: ['billing_address_same', 'billing_address_1', 'billing_city', 'billing_state', 'billing_zip', 'correspondence_address_same', 'correspondence_address_1', 'correspondence_city', 'correspondence_state', 'correspondence_zip', 'payto_address_1', 'payto_city', 'payto_state', 'payto_zip'] },
+  { title: 'Office manager', fields: ['office_manager_name', 'office_manager_phone', 'office_manager_fax', 'office_manager_email'] },
+  { title: 'Access & services', fields: ['after_hours_access', 'handicap_accessible', 'cultural_competency', 'languages', 'practice_limitations'] },
+];

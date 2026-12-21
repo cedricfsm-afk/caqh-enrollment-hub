@@ -4,6 +4,7 @@ import {
   type BackupKind, type Payload, type RestoreMode, type RestorePreview,
 } from '../backup/backup';
 import { markBackedUp } from '../backup/status';
+import { hasSessionPasscode, sessionPasscode } from '../crypto/keyring';
 
 const RESTORE_ERRORS = {
   wrong_passphrase: 'That backup passphrase is not right.',
@@ -25,6 +26,10 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
   const [msg, setMsg] = useState('');
   const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
+  // Reuse the app passcode (held in memory for this session only) unless the user picks a separate one.
+  const canReuse = hasSessionPasscode();
+  const [useApp, setUseApp] = useState(canReuse);
+  const reuse = canReuse && useApp;
 
   const pickFile = async (f: File | null) => {
     setFile(f);
@@ -42,7 +47,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
     setMsg('');
     try {
       if (mode === 'export') {
-        const blob = await exportBackup(pass);
+        const blob = await exportBackup(reuse ? sessionPasscode() ?? '' : pass);
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = backupFileName(new Date());
@@ -51,7 +56,12 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
         markBackedUp();
         onClose();
       } else if (file) {
-        const r = await readBackup(file, pass);
+        const r = await readBackup(file, reuse && kind === 'encrypted' ? sessionPasscode() ?? '' : pass);
+        if (!r.ok && r.error === 'wrong_passphrase' && reuse) {
+          // Older backups may use a different passphrase: ask for it.
+          setUseApp(false);
+          return setMsg('This backup does not use your app passcode. Enter its backup passphrase.');
+        }
         if (!r.ok) return setMsg(RESTORE_ERRORS[r.error]);
         setPayload(r.payload);
         setPreview(await previewRestore(r.payload));
@@ -114,17 +124,24 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
     );
   }
 
-  const needPass = mode === 'export' || kind === 'encrypted';
+  const askPass = mode === 'export' || kind === 'encrypted';
+  const needPass = askPass && !reuse;
   return (
     <form className="modal" role="dialog" aria-label={mode === 'export' ? 'Export backup' : 'Restore backup'} onSubmit={submit}>
       <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Import Backup'}</h2>
       {mode === 'export'
-        ? <p>Choose a backup passphrase. You will need it to restore. It can differ from your app passcode.</p>
+        ? <p>{reuse ? 'The backup is encrypted with your app passcode. You will need it to restore.' : 'Choose a backup passphrase. You will need it to restore. It can differ from your app passcode.'}</p>
         : <p>Pick a backup file. You will see what is in it before anything changes.</p>}
       {mode === 'restore' && (
         <label>Backup file<input type="file" accept=".json,application/json" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} /></label>
       )}
-      {mode === 'restore' && kind === 'encrypted' && <p className="hint">Encrypted backup: enter its passphrase.</p>}
+      {mode === 'restore' && kind === 'encrypted' && <p className="hint">{reuse ? 'Encrypted backup: your app passcode will be tried.' : 'Encrypted backup: enter its passphrase.'}</p>}
+      {askPass && canReuse && (
+        <label className="inline">
+          <input type="checkbox" checked={useApp} onChange={(e) => { setUseApp(e.target.checked); setMsg(''); }} />
+          {mode === 'export' ? ' Use my app passcode for this backup' : ' Try my app passcode'}
+        </label>
+      )}
       {mode === 'restore' && kind === 'plain' && <p className="warning">Plain JSON backup (not encrypted). No passphrase needed.</p>}
       {needPass && <label>Backup passphrase<input type="password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>}
       {msg && <p role="alert" className="error">{msg}</p>}

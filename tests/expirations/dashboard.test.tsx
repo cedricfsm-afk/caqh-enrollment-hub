@@ -6,7 +6,7 @@ import { seedPayers } from '../../src/db/payers';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { ExpirationsDashboard } from '../../src/expirations/ExpirationsDashboard';
 import { loadRenewals } from '../../src/expirations/store';
-import { addDays, todayIso } from '../../src/model/dates';
+import { addDays, fmtDate, todayIso } from '../../src/model/dates';
 import { loadReadinessIndex } from '../../src/readiness/batch';
 import { loadSampleData } from '../../src/sample/sample-data';
 
@@ -24,7 +24,7 @@ const rows = () => within(screen.getByRole('table', { name: 'Action queue' })).g
 describe('expirations dashboard', () => {
   it('KPI tile filters the action queue', async () => {
     const u = userEvent.setup();
-    render(<ExpirationsDashboard onBack={() => {}} />);
+    render(<ExpirationsDashboard />);
     await screen.findByRole('table', { name: 'Action queue' });
     const kpi = within(screen.getByRole('group', { name: 'Expiration windows' })).getByRole('button', { name: /Expired/ });
     expect(kpi).toHaveTextContent('1Expired'); // Okafor's CAQH attestation (130 days ago)
@@ -34,13 +34,14 @@ describe('expirations dashboard', () => {
   });
 
   it('inline edit persists, marks Updated and clears the readiness finding', async () => {
-    render(<ExpirationsDashboard onBack={() => {}} />);
+    render(<ExpirationsDashboard />);
     await screen.findByRole('table', { name: 'Action queue' });
     const before = await loadReadinessIndex();
     expect(before.byProvider.get('sample-prov-2')).toBe('BLOCKED');
     const input = screen.getByLabelText(/Okafor.* CAQH Attestation last attested/);
     const fresh = addDays(todayIso(), -1);
-    fireEvent.change(input, { target: { value: fresh } });
+    fireEvent.change(input, { target: { value: fmtDate(fresh) } });
+    fireEvent.blur(input);
     await waitFor(async () => expect((await db.providers.get('sample-prov-2'))!.caqh_last_attest_date).toBe(fresh));
     await waitFor(async () => expect((await loadRenewals())['sample-prov-2|caqh_last_attest_date']).toBe('Updated'));
     const after = await loadReadinessIndex();
@@ -52,7 +53,7 @@ describe('expirations dashboard', () => {
 
   it('renewal status persists', async () => {
     const u = userEvent.setup();
-    render(<ExpirationsDashboard onBack={() => {}} />);
+    render(<ExpirationsDashboard />);
     await screen.findByRole('table', { name: 'Action queue' });
     await u.selectOptions(screen.getByLabelText(/Okafor.* License renewal status/), 'Requested');
     await waitFor(async () => expect((await loadRenewals())['sample-prov-2|primary_license_exp']).toBe('Requested'));
@@ -60,7 +61,7 @@ describe('expirations dashboard', () => {
 
   it('payer filter narrows to enrolled providers', async () => {
     const u = userEvent.setup();
-    render(<ExpirationsDashboard onBack={() => {}} />);
+    render(<ExpirationsDashboard />);
     await screen.findByRole('table', { name: 'Action queue' });
     await u.selectOptions(screen.getByLabelText('Payer'), 'aetna');
     await waitFor(() => expect(rows().every((r) => /Rivera/.test(r.textContent ?? ''))).toBe(true));

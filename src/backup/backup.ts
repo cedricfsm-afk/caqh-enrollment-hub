@@ -7,7 +7,7 @@ import { fromB64, randomBytes, toB64 } from '../crypto/b64';
 import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
 import { isoDate } from '../model/dates';
-import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider, SheetTemplate } from '../model/types';
+import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, OwnershipInterest, Payer, PdfTemplate, Provider, SheetTemplate } from '../model/types';
 import { DUP_IGNORED_KEY } from '../readiness/batch';
 import { RENEWAL_KEY } from '../expirations/store';
 
@@ -17,6 +17,9 @@ export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY];
 export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate(d)}.enc.json`;
 
 type BackupProvider = Omit<Provider, 'ssn_encrypted'> & { ssn_plain: string };
+/** Owner SSNs travel as plain digits inside the encrypted file (the device key does not leave the device). */
+type BackupOwner = Omit<OwnershipInterest, 'ssn_encrypted'> & { ssn_plain: string };
+type BackupLocation = Omit<Location, 'ownership_interests'> & { ownership_interests?: BackupOwner[] };
 type BackupTemplate = Omit<PdfTemplate, 'pdf_bytes'> & { pdf_b64: string };
 type BackupSheetTemplate = Omit<SheetTemplate, 'file_bytes'> & { file_b64: string };
 
@@ -24,7 +27,7 @@ export interface Payload {
   exported_at: string;
   app_version: string;
   providers: BackupProvider[];
-  locations: Location[];
+  locations: BackupLocation[];
   assignments: Assignment[];
   enrollments: Enrollment[];
   payers: Payer[];
@@ -45,9 +48,17 @@ export async function exportBackup(passphrase: string): Promise<Blob> {
   for (const { ssn_encrypted, ...p } of await db.providers.toArray()) {
     providers.push({ ...p, ssn_plain: ssn_encrypted ? await decryptSsn(ssn_encrypted) : '' });
   }
+  const locations: BackupLocation[] = [];
+  for (const l of await db.locations.toArray()) {
+    const { ownership_interests, ...rest } = l;
+    if (!ownership_interests) { locations.push(rest); continue; }
+    const owners: BackupOwner[] = [];
+    for (const { ssn_encrypted, ...o } of ownership_interests) owners.push({ ...o, ssn_plain: ssn_encrypted ? await decryptSsn(ssn_encrypted) : '' });
+    locations.push({ ...rest, ownership_interests: owners });
+  }
   const payload: Payload = {
     exported_at: new Date().toISOString(), app_version: APP_VERSION, providers,
-    locations: await db.locations.toArray(), assignments: await db.assignments.toArray(),
+    locations, assignments: await db.assignments.toArray(),
     enrollments: await db.enrollments.toArray(), payers: await db.payers.toArray(),
     audit_log: await db.audit_log.toArray(),
     meta: (await db.meta.bulkGet(BACKED_UP_META)).filter((r): r is MetaRow => !!r),
@@ -175,6 +186,17 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
   for (const { ssn_plain, ...p } of payload.providers) {
     providers.push({ ...p, ssn_encrypted: ssn_plain ? await encryptSsn(ssn_plain) : null });
   }
+  const locations: Location[] = [];
+  for (const l of payload.locations) {
+    if (!Array.isArray(l.ownership_interests)) { locations.push(l as Location); continue; }
+    const owners: OwnershipInterest[] = [];
+    for (const o of l.ownership_interests) {
+      const { ssn_plain, ...rest } = o as BackupOwner & { ssn_encrypted?: unknown };
+      delete rest.ssn_encrypted;
+      owners.push({ ...rest, ssn_encrypted: ssn_plain ? await encryptSsn(ssn_plain) : null, ssn_last4: ssn_plain ? ssn_plain.slice(-4) : rest.ssn_last4 ?? '' });
+    }
+    locations.push({ ...l, ownership_interests: owners });
+  }
   const meta = (Array.isArray(payload.meta) ? payload.meta : []).filter((r) => BACKED_UP_META.includes(r?.key));
   const templates = Array.isArray(payload.pdf_templates)
     ? payload.pdf_templates.map(({ pdf_b64, ...t }) => ({ ...t, pdf_bytes: fromB64(pdf_b64) }))
@@ -183,7 +205,7 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
     ? payload.sheet_templates.map(({ file_b64, ...t }) => ({ ...t, file_bytes: fromB64(file_b64) }))
     : null;
   const incoming: Record<BackupTable, Array<Record<string, unknown>>> = {
-    ...rowsOf(payload), providers, pdf_templates: templates ?? [], sheet_templates: sheets ?? [],
+    ...rowsOf(payload), providers, locations, pdf_templates: templates ?? [], sheet_templates: sheets ?? [],
   } as unknown as Record<BackupTable, Array<Record<string, unknown>>>;
   const counts: Record<string, number> = {};
   try {

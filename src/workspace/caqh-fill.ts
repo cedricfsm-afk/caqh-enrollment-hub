@@ -1,3 +1,4 @@
+import { digitsOnly } from '../model/ssn';
 import type { Assignment, CaqhAddress, CaqhPracticeLocation, Location, YesNo } from '../model/types';
 import { normalizeAddress, sameAddress } from '../readiness/hygiene';
 import { locationFieldLabel } from './fields';
@@ -22,7 +23,7 @@ export function locationPatch(c: CaqhPracticeLocation): Patch {
     Object.assign(p, {
       group_name: legal,
       dba_name: c.name && normalizeAddress(c.name) !== normalizeAddress(legal) ? c.name : '',
-      group_npi: d.group_npi, ein_tin: d.tax_id, service_county: county(d.county), service_fax: d.fax,
+      group_npi: d.group_npi, ein_tin: digitsOnly(d.tax_id), service_county: county(d.county), service_fax: d.fax,
       service_email: d.email, group_medicaid_number: d.group_medicaid_number, group_medicare_number: d.group_medicare_number,
       office_manager_name: d.office_manager.name, office_manager_phone: d.office_manager.phone,
       office_manager_fax: d.office_manager.fax, office_manager_email: d.office_manager.email,

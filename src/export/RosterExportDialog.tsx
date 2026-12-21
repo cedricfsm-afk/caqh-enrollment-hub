@@ -7,7 +7,7 @@ import { LayoutEditor } from './LayoutEditor';
 import { TEMPLATE_LABELS, payerDef } from './presets';
 import {
   ALL_STATUSES, DEFAULT_STATUSES, buildPayerRoster, loadSnapshot, locationName, logRosterExport,
-  packageRosterCsv, providerName, rosterTsv, scopeOptions, type RosterTable,
+  packageRosterCsv, providerName, rosterTsv, scopeOptions, withoutTerminated, type RosterTable,
 } from './roster';
 
 type Action = 'CSV' | 'TSV';
@@ -35,7 +35,9 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
   // Unticked locations / provider-at-location pairs. Stored as exclusions so new data starts included.
   const [offLocs, setOffLocs] = useState<Set<string>>(new Set());
   const [offPairs, setOffPairs] = useState<Set<string>>(new Set());
-  const snapshot = useLiveQuery(loadSnapshot, []);
+  const [showTerminated, setShowTerminated] = useState(false);
+  const fullSnapshot = useLiveQuery(loadSnapshot, []);
+  const snapshot = useMemo(() => (fullSnapshot && !showTerminated ? withoutTerminated(fullSnapshot) : fullSnapshot), [fullSnapshot, showTerminated]);
   const readiness = useLiveQuery(loadReadinessIndex, []);
   const [gate, setGate] = useState<{ action: Action; tables: RosterTable[] } | null>(null);
 
@@ -136,6 +138,9 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
           ))}
           <label className="inline" title="Providers assigned to a location with no enrollment for the chosen payers">
             <input type="checkbox" checked={unenrolled} onChange={() => setUnenrolled((v) => !v)} />{NO_ENROLLMENT}
+          </label>
+          <label className="inline" title="Terminated providers are left out of rosters unless this is ticked">
+            <input type="checkbox" checked={showTerminated} onChange={() => setShowTerminated((v) => !v)} />Include terminated providers
           </label>
         </fieldset>
       </div>

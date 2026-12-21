@@ -74,11 +74,11 @@ describe('filters, sort, exports', () => {
     expect(r[0].id).toBe(items[0].id);
   });
 
-  it('renewal CSV has MM/DD/YYYY dates and status', () => {
+  it('renewal CSV has MM-DD-YYYY dates and status', () => {
     const csv = renewalCsv(sortItems(items, 'due', 1, {}), { 'p1|dea_exp': 'Requested' });
     const lines = csv.trim().split('\r\n');
     expect(lines[0]).toBe('Provider_or_Group,NPI,Credential_Type,Detail,Due_Date,Days_Remaining,Window,Renewal_Status');
-    expect(lines[1]).toBe('"SAMPLE-Zed, Ann",1234567893,DEA,AB1,05/01/2026,-45,Expired,Requested');
+    expect(lines[1]).toBe('"SAMPLE-Zed, Ann",1234567893,DEA,AB1,05-01-2026,-45,Expired,Requested');
     expect(lines).toHaveLength(4);
   });
 
@@ -110,5 +110,15 @@ describe('extra CAQH licenses', () => {
     const p = prov('p10', { primary_license_number: 'S1', primary_license_exp: '2027-01-01' });
     delete p.licenses;
     expect(collectExpirations([p], [], TODAY).filter((i) => i.type === 'License')).toHaveLength(1);
+  });
+});
+
+describe('terminated providers', () => {
+  it('are left out of expirations, so the queue, CSV and .ics skip them', () => {
+    const active = prov('a', { primary_license_exp: '2026-07-01' });
+    const gone = prov('t', { primary_license_exp: '2026-07-01', status: 'Terminated', termination_date: '2026-06-01' });
+    const items = collectExpirations([active, gone], [], TODAY);
+    expect(items.map((i) => i.provider_id)).toEqual(['a']);
+    expect(items).toHaveLength(1); // the CSV and .ics are built from this list
   });
 });

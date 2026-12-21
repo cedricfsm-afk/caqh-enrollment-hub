@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react';
 import type { Location } from '../model/types';
 import { CopyButton } from '../ui/CopyButton';
+import { digitsOnly } from '../model/ssn';
 
 export const billingAddress = (l: Location): string =>
   l.billing_address_same === 'Yes'
@@ -23,14 +25,30 @@ interface Props {
   onLock: () => void;
   onEditLocation: () => void;
   onAddLocation: () => void;
+  onFacility: () => void;
+  /** Shows the pinned "← Back to Workspace" button (a sub-view or dialog is open). */
+  away: boolean;
+  onBackToWorkspace: () => void;
 }
 
 export function TopBar(p: Props) {
   const loc = p.locations.find((l) => l.location_id === p.locationId);
+  const ref = useRef<HTMLElement>(null);
+  // Dialogs open below the (pinned) top bar: publish its height for the CSS.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const set = () => document.documentElement.style.setProperty('--topbar-h', `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <header className="topbar" role="banner">
+    <header className="topbar" role="banner" ref={ref}>
+      {p.away && <button type="button" className="back-pinned" onClick={p.onBackToWorkspace}>← Back to Workspace</button>}
       <label className="loc-select">
-        Group / clinic location
+        Facility/Group Name
         <select value={p.locationId} onChange={(e) => p.onLocation(e.target.value)}>
           {!p.locations.length && <option value="">No locations yet</option>}
           {p.locations.map((l) => (
@@ -39,11 +57,12 @@ export function TopBar(p: Props) {
         </select>
       </label>
       {loc && <button type="button" onClick={p.onEditLocation}>Edit location</button>}
+      {loc && <button type="button" onClick={p.onFacility}>Facility/Group Details</button>}
       <button type="button" onClick={p.onAddLocation}>+ Add Location</button>
       {loc && (
         <div className="quick">
           <span className="quick-item"><b>Group NPI</b><CopyButton label="Group NPI" value={loc.group_npi} /></span>
-          <span className="quick-item"><b>Tax ID/EIN</b><CopyButton label="Tax ID/EIN" value={loc.ein_tin} /></span>
+          <span className="quick-item"><b>Tax ID/EIN</b><CopyButton label="Tax ID/EIN" value={digitsOnly(loc.ein_tin)} /></span>
           <span className="quick-item"><b>Billing</b><CopyButton label="Billing Address" value={billingAddress(loc)} /></span>
         </div>
       )}

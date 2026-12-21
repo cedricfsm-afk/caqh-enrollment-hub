@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { db } from '../db/db';
 import { fmtDate, isoDate, todayIso } from '../model/dates';
+import { DateInput } from '../ui/DateInput';
 import { loadReadinessIndex } from '../readiness/batch';
 import { ReadinessPill } from '../readiness/ReadinessPill';
 import {
@@ -24,7 +25,7 @@ function download(text: string, type: string, name: string) {
   URL.revokeObjectURL(a.href);
 }
 
-export function ExpirationsDashboard({ onBack }: { onBack: () => void }) {
+export function ExpirationsDashboard() {
   const today = todayIso();
   const data = useLiveQuery(async () => {
     const [providers, locations, enrollments, payers, renewals] = await Promise.all([
@@ -72,7 +73,6 @@ export function ExpirationsDashboard({ onBack }: { onBack: () => void }) {
     <section className="expirations" aria-label="Expirations dashboard">
       <header className="exp-head">
         <h2>Expirations</h2>
-        <button type="button" onClick={onBack}>← Back to workspace</button>
         <div className="actions">
           <button type="button" disabled={!shown.length}
             onClick={() => { download(renewalCsv(shown, renewals), 'text/csv;charset=utf-8', renewalFileName(today)); setMsg(`Exported ${shown.length} rows.`); }}>
@@ -169,9 +169,9 @@ export function ExpirationsDashboard({ onBack }: { onBack: () => void }) {
                       <td><span className={`win ${WINDOW_CLASS[i.window]}`}>{fmtDate(i.due)}</span></td>
                       <td>{i.days < 0 ? `${-i.days} ago` : i.days}</td>
                       <td>
-                        <input type="date" value={i.stored_date}
+                        <DateInput value={i.stored_date}
                           aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : 'expires'}`}
-                          onChange={(e) => { if (e.target.value) void updateStoredDate(i, e.target.value); }} />
+                          onChange={(v) => { if (v) void updateStoredDate(i, v); }} />
                       </td>
                       <td>
                         <select aria-label={`${label} renewal status`} value={renewals[i.id] ?? 'Not Started'}

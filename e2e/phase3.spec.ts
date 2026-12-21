@@ -22,7 +22,7 @@ test('phase 3 smoke: readiness pills, findings, pre-export gate, all local', asy
   await expect(roster.getByRole('button', { name: /SAMPLE-Rivera/ }).getByTestId('readiness-pill')).toHaveText('READY');
 
   await okafor.click();
-  await page.getByLabel('Group / clinic location').selectOption('sample-loc-2');
+  await page.getByLabel('Facility/Group Name').selectOption('sample-loc-2');
   const matrix = page.getByRole('complementary', { name: 'Payer enrollment matrix' });
   await matrix.getByRole('row', { name: /Medicare/ }).getByRole('button', { name: /Readiness BLOCKED/ }).click();
   await expect(matrix.getByRole('list', { name: 'Medicare readiness issues' })).toContainText('Work history gap of 7 months');

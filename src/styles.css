@@ -191,3 +191,30 @@ button.danger { background: #b3261e; color: #fff; }
 .modal label.same-as { align-self: end; padding-bottom: 6px; }
 .fill-conflicts .old { text-decoration: line-through; color: #8a5a00; }
 .caqh-locs li { margin-bottom: 6px; }
+
+/* Facility/Group details + pinned back button */
+.facility { padding: 14px 18px; display: grid; gap: 12px; overflow: auto; }
+.copy-list { margin: 0; display: grid; gap: 4px; }
+.copy-row { display: grid; grid-template-columns: minmax(140px, 2fr) 3fr; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); padding: 2px 0; }
+.copy-row dt { font-size: 12px; color: var(--muted); font-weight: 600; } .copy-row dd { margin: 0; }
+.copy-row .copy { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.topbar { z-index: 25; }
+.topbar .back-pinned { background: #fff; color: var(--brand); font-weight: 700; }
+.schedule, .ownership { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 10px; margin: 0; }
+.schedule table, .ownership table { border-collapse: collapse; font-size: 13px; }
+.schedule th, .schedule td, .ownership th, .ownership td { padding: 2px 6px; text-align: left; }
+.owner-ssn { display: inline-flex; gap: 6px; align-items: center; }
+.copy-list.owner { border-top: 1px dashed var(--line); padding-top: 4px; }
+.bad-date { border-color: var(--bad) !important; background: #fde4e1; }
+.provider-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.provider-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge.bad { background: #fde4e1; color: #a4161a; border: 1px solid #f2a39b; font-weight: 700; }
+.npi-lookup { font-size: 12px; display: inline-block; margin: 0 0 6px; }
+.roster-group { margin: 6px 0; } .roster-group > button.group-head { width: 100%; display: flex; justify-content: space-between; font-weight: 700; background: #eef1f5; }
+.roster-group ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.row.terminated .name { text-decoration: line-through; color: var(--muted); }
+/* Dialogs sit below the pinned top bar so "← Back to Workspace" stays reachable. */
+.workspace .modal { top: calc(var(--topbar-h, 0px) + 12px); max-height: calc(100vh - var(--topbar-h, 0px) - 24px); }
+.schedule, .ownership { min-width: 0; overflow-x: auto; }
+.schedule table { width: auto; }
+.copy-row dd, .copy-row .copy-value { min-width: 0; overflow-wrap: anywhere; } .copy-row .copy button { flex: none; }

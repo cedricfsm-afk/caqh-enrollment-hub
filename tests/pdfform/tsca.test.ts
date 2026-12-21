@@ -80,7 +80,7 @@ describe('TSCA preset', () => {
     expect(text('HOME MAILING ADDRESS_1')).toBe('1 Fake Home Ln');
     expect(text('POSTAL CODE_1')).toBe('79001');
     expect(text('CORRESPONDENCE ADDRESS_1')).toBe('PO Box 77');
-    expect(text('DATE OF BIRTH MMDDYYYY_2')).toBe('04/09/1985');
+    expect(text('DATE OF BIRTH MMDDYYYY_2')).toBe('04-09-1985');
     expect(text('PLACE OF BIRTH_2')).toBe('Sampleville, TX');
     expect(text('CITIZENSHIP_2')).toBe('US');
     expect(box('Female_1')).toBe(true);
@@ -89,7 +89,7 @@ describe('TSCA preset', () => {
     expect(text('ATTENDANCE DATES (MM/YYYY TO MMYYYY_3')).toBe('08/2008 to 05/2010');
     expect(text('LICENSE NUMBER')).toBe('AP90022');
     expect(text('LICENSE NUMBER_2')).toBe('900111');
-    expect(text('ORIGINAL DATE OF ISSUE (MM/DD/YYYY)')).toBe('03/01/2015');
+    expect(text('ORIGINAL DATE OF ISSUE (MM/DD/YYYY)')).toBe('03-01-2015');
     expect(radio('Do you currently practice in this state?_100')).toBe('Yes');
     expect(text('NATIONAL PROVIDER IDENTIFIER WHEN AVAILABLE_6')).toBe('1234567893');
     expect(box('EDUCATIONAL COUNCIL FOR FOREIGN MEDICAL GRADUATES (ECFMG) N/A_25')).toBe(true);
@@ -106,7 +106,7 @@ describe('TSCA preset', () => {
     expect(radio('DO YOU HAVE HOSPITAL PRIVILEGES?_100')).toBe('No');
     expect(text('1 NAMETITLE')).toBe('Pat Reference, Nurse Practitioner');
     expect(text('NAME OF CURRENT MALPRACTICE INSURANCE CARRIER OR SELF-INSURED ENTITY')).toBe('SAMPLE County Hospital District');
-    expect(text('EXPIRATION DATE MMDDYYYY_16')).toBe('12/31/2027');
+    expect(text('EXPIRATION DATE MMDDYYYY_16')).toBe('12-31-2027');
     expect(text('AMOUNT OF COVERAGE PER OCCURRENCE_16')).toBe('$100,000');
     expect(text('TAX ID NUMBER_19')).toBe('900000001');
     expect(text('CREDENTIALING CONTACT_19')).toBe('Cred Contact');
@@ -118,7 +118,7 @@ describe('TSCA preset', () => {
     expect(box('all new patients')).toBe(true);
     expect(radio('Have you ever received a reprimand or been fined by any state licensing board?')).toBe('No');
     expect(text('NAME PLEASE PRINT OR TYPE')).toBe('Jordan Q SAMPLE-Rivera, MSN');
-    expect(text('DATE (MM/DD/ YYYY)')).toBe('12/21/2026');
+    expect(text('DATE (MM/DD/ YYYY)')).toBe('12-21-2026');
 
     // Sanity: a good share of the form is filled.
     let filled = 0;

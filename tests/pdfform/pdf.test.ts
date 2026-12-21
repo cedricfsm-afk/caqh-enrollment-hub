@@ -36,10 +36,10 @@ describe('inspectPdf', () => {
 describe('resolveText', () => {
   it('formats dates, lists, SSN and composed values', () => {
     const c = ctx();
-    expect(resolveText('provider.dob', c)).toBe('01/31/1980');
-    expect(resolveText('today_date', c)).toBe('12/19/2026');
+    expect(resolveText('provider.dob', c)).toBe('01-31-1980');
+    expect(resolveText('today_date', c)).toBe('12-19-2026');
     expect(resolveText('provider.languages', c)).toBe('English, Spanish');
-    expect(resolveText('provider.ssn_full', c)).toBe('900-11-1111');
+    expect(resolveText('provider.ssn_full', c)).toBe('900111111');
     expect(resolveText('provider.ssn_last4', c)).toBe('***-**-1111');
     expect(resolveText('provider.full_name', c)).toBe('Ana SAMPLE-Test, MD');
     expect(resolveText('location.service_full_address', c)).toBe('1 Test Way, Austin, TX 78701');
@@ -58,10 +58,10 @@ describe('fillPdf', () => {
     const out = await PDFDocument.load(await fillPdf(await makeSampleForm(), mapping, ctx(), false));
     const form = out.getForm();
     expect(form.getTextField('Provider Last Name').getText()).toBe('SAMPLE-Test');
-    expect(form.getTextField('Date of Birth').getText()).toBe('01/31/1980');
-    expect(form.getTextField('SSN').getText()).toBe('900-11-1111');
+    expect(form.getTextField('Date of Birth').getText()).toBe('01-31-1980');
+    expect(form.getTextField('SSN').getText()).toBe('900111111');
     expect(form.getTextField('Group NPI').getText()).toBe('1999999992');
-    expect(form.getTextField('Signature Date').getText()).toBe('12/19/2026');
+    expect(form.getTextField('Signature Date').getText()).toBe('12-19-2026');
     expect(form.getTextField('City').getText()).toBeUndefined();
     expect(form.getDropdown('Gender').getSelected()).toEqual(['Female']);
     expect(form.getCheckBox('Accepting New Patients').isChecked()).toBe(true);

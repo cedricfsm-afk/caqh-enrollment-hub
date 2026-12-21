@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { deleteProvider, upsert } from '../db/repo';
+import { fmtDate, todayIso } from '../model/dates';
+import { isTerminated, type Provider } from '../model/types';
+import { DateInput } from '../ui/DateInput';
+
+const name = (p: Provider) => [p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'this provider';
+
+/** Terminate (soft: status + date, hidden from active rosters) or Delete (hard, logged so it can be undone). */
+export function ProviderActions({ provider, onDeleted }: { provider: Provider; onDeleted?: () => void }) {
+  const [mode, setMode] = useState<null | 'terminate' | 'delete'>(null);
+  const [date, setDate] = useState(todayIso());
+  const terminated = isTerminated(provider);
+  return (
+    <div className="provider-actions">
+      {terminated && <span className="badge bad" data-testid="terminated-badge">Terminated {fmtDate(provider.termination_date ?? '')}</span>}
+      {terminated
+        ? <button type="button" onClick={() => void upsert('providers', { ...provider, status: 'Active', termination_date: '' }, 'ui')}>Reactivate</button>
+        : <button type="button" onClick={() => { setDate(todayIso()); setMode('terminate'); }}>Terminate</button>}
+      <button type="button" className="danger" onClick={() => setMode('delete')}>Delete</button>
+      {mode === 'terminate' && (
+        <form className="confirm" aria-label="Terminate provider"
+          onSubmit={(e) => { e.preventDefault(); if (!date) return; void upsert('providers', { ...provider, status: 'Terminated', termination_date: date }, 'ui'); setMode(null); }}>
+          <label>Termination date<DateInput value={date} onChange={setDate} /></label>
+          <span className="hint">Hidden from active rosters unless you choose to show terminated providers.</span>
+          <button type="button" onClick={() => setMode(null)}>Cancel</button>
+          <button type="submit" disabled={!date}>Terminate {name(provider)}</button>
+        </form>
+      )}
+      {mode === 'delete' && (
+        <div className="modal" role="dialog" aria-label="Delete provider">
+          <h2>Delete {name(provider)}?</h2>
+          <p>This removes the provider and their location assignments and payer enrollments.
+            A snapshot is saved in the Audit Log, so you can undo it there with Revert.</p>
+          <p className="hint">To keep the record but take it off rosters, use Terminate instead.</p>
+          <div className="row-actions">
+            <button type="button" onClick={() => setMode(null)}>Cancel</button>
+            <button type="button" className="danger" onClick={() => { void deleteProvider(provider.provider_id).then(() => onDeleted?.()); setMode(null); }}>
+              Delete permanently
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

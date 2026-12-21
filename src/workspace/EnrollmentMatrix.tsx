@@ -7,6 +7,7 @@ import type { Enrollment, EnrollmentAction, EnrollmentStatus, Payer } from '../m
 import { FindingsList, ReadinessPill } from '../readiness/ReadinessPill';
 import type { Readiness } from '../readiness/types';
 import { AddPayerDialog } from './AddPayerDialog';
+import { DateInput } from '../ui/DateInput';
 
 const STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
 const ACTIONS: EnrollmentAction[] = ['Initial', 'Add Location', 'Update', 'Reassignment', 'Recredential', 'Termination'];
@@ -18,10 +19,12 @@ interface Props {
   readinessFor?: (payer: Payer) => Readiness | undefined;
 }
 
-function TextInput({ label, value, type = 'text', onSave }: { label: string; value: string; type?: string; onSave: (v: string) => void }) {
+function TextInput({ label, value, type = 'text', onSave }: { label: string; value: string; type?: 'text' | 'date'; onSave: (v: string) => void }) {
   return (
     <label>{label}
-      <input type={type} defaultValue={value} key={value} onBlur={(e) => e.target.value !== value && onSave(e.target.value)} />
+      {type === 'date'
+        ? <DateInput value={value} onChange={onSave} />
+        : <input type="text" defaultValue={value} key={value} onBlur={(e) => e.target.value !== value && onSave(e.target.value)} />}
     </label>
   );
 }

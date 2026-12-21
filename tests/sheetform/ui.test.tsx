@@ -23,7 +23,7 @@ const uploadInput = () => screen.getByText('Upload payer Excel or CSV template')
 describe('Excel / CSV form filler screen', () => {
   it('rejects old .xls files with a clear message', async () => {
     const u = userEvent.setup({ applyAccept: false });
-    render(<SheetFormFiller onBack={() => {}} />);
+    render(<SheetFormFiller />);
     await u.upload(uploadInput(), new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], 'old.xls'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Save As → Excel Workbook \(\.xlsx\)/);
   });
@@ -34,7 +34,7 @@ describe('Excel / CSV form filler screen', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => { created.push(b as Blob); return 'blob:x'; });
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    render(<SheetFormFiller onBack={() => {}} />);
+    render(<SheetFormFiller />);
     const file = new File([await makeRosterXlsx() as BlobPart], 'SAMPLE_Payer_Roster.xlsx');
     await u.upload(uploadInput(), file);
     expect(await screen.findByRole('status')).toHaveTextContent('Found 14 columns on sheet "Roster & Locations"');
@@ -61,7 +61,7 @@ describe('Excel / CSV form filler screen', () => {
     const r = await inspectXlsx(new Uint8Array(await created.at(-1)!.arrayBuffer()));
     if (!r.ok) throw new Error('bad output');
     const head = r.sheets[1].head;
-    expect([head[3][4], head[3][6], head[3][8]]).toEqual(['Grace', 'SAMPLE-Nguyen', '900-55-6666']);
+    expect([head[3][4], head[3][6], head[3][8]]).toEqual(['Grace', 'SAMPLE-Nguyen', '900556666']);
     expect([head[4][4], head[4][9]]).toEqual(['Alicia', 'Y']);
     expect((await db.audit_log.toArray()).some((e) => e.action_type === 'SHEET_FORM_GENERATE' && e.changes[1].after === 'Yes')).toBe(true);
   });

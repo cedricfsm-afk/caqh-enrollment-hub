@@ -1,4 +1,7 @@
-import type { Assignment, Enrollment, Location, Provider } from './types';
+import { WEEK_DAYS, type Assignment, type Enrollment, type Location, type Provider, type WeekSchedule } from './types';
+
+/** Every day closed, no times: a new location has no hours until someone enters them. */
+export const blankSchedule = (): WeekSchedule => Object.fromEntries(WEEK_DAYS.map((d) => [d, { open: false, start: '', end: '' }])) as WeekSchedule;
 
 export const blankProvider = (provider_id: string): Provider => ({
   provider_id, legal_last_name: '', legal_first_name: '', middle_name: '', suffix: '', degree: '',
@@ -9,12 +12,23 @@ export const blankProvider = (provider_id: string): Provider => ({
   primary_license_exp: '', dea_number: '', dea_exp: '', dea_tx_address_match: '', board_certified: '',
   board_name: '', board_cert_exp: '', malpractice_carrier: '', malpractice_policy_no: '',
   malpractice_per_claim: '', malpractice_aggregate: '', malpractice_exp: '', hospital_affiliation: '',
-  languages: [], telehealth_available: '', directory_display: '', medical_school: '', graduation_year: '',
+  telehealth_available: '', directory_display: '', medical_school: '', graduation_year: '',
   residency_completion_year: '', oig_sam_cleared: '', adverse_action_disclosed: '', pecos_enrolled: '',
   ptan_medicare: '', medicaid_id: '', medicaid_tpi_api: '', tmhp_pems_enrollment_type: '',
   reassignment_855r: '', eft_588_on_file: '', pif2_ownership_disclosed: '', age_range_served: '',
   pcp_or_specialist: '', work_history: [], documents: [], caqh_practice_locations: [], licenses: [], malpractice_policies: [], field_confidence: {},
+  ...PROVIDER_DEFAULTS, languages: [...PROVIDER_DEFAULTS.languages],
 });
+
+/** Defaults for new records. Forms and exports also fall back to these when a field is blank (see FILL_DEFAULTS). */
+export const PROVIDER_DEFAULTS = { languages: ['English'], ethnicity: 'N/A', provider_limitations: 'None' } satisfies Partial<Provider>;
+export const LOCATION_DEFAULTS = { languages: ['English'], handicap_accessible: 'Yes', practice_limitations: 'None' } satisfies Partial<Location>;
+
+/** Source key → text used when the record's value is blank. */
+export const FILL_DEFAULTS: Record<string, string> = {
+  'provider.languages': 'English', 'provider.ethnicity': 'N/A', 'provider.provider_limitations': 'None',
+  'location.languages': 'English', 'location.handicap_accessible': 'Yes', 'location.practice_limitations': 'None',
+};
 
 export const blankLocation = (location_id: string): Location => ({
   location_id, group_name: '', dba_name: '', group_npi: '', ein_tin: '', service_location_name: '',
@@ -23,8 +37,16 @@ export const blankLocation = (location_id: string): Location => ({
   billing_city: '', billing_state: '', billing_zip: '', correspondence_address_same: 'No', correspondence_address_1: '', correspondence_city: '',
   correspondence_state: '', correspondence_zip: '', payto_address_1: '', payto_city: '', payto_state: '',
   payto_zip: '', group_medicaid_number: '', group_medicare_number: '',
-  office_manager_name: '', office_manager_phone: '', office_manager_fax: '', office_manager_email: '', clia_number: '', after_hours_access: '', handicap_accessible: '', cultural_competency: '',
+  office_manager_name: '', office_manager_phone: '', office_manager_fax: '', office_manager_email: '', clia_number: '', after_hours_access: '', cultural_competency: '',
   panel_id_or_ipa_site_code: '', documents: [],
+  ...LOCATION_DEFAULTS, languages: [...LOCATION_DEFAULTS.languages],
+  group_type: '', authorized_signer_name: '', authorized_signer_title: '',
+  cred_contact_name: '', cred_contact_title: '', cred_contact_phone: '', cred_contact_fax: '', cred_contact_email: '',
+  schedule: blankSchedule(),
+  group_license_number: '', group_license_state: '', group_license_type: '', group_license_effective_date: '', group_license_exp_date: '',
+  group_malpractice_carrier: '', group_malpractice_policy_no: '', group_malpractice_effective_date: '', group_malpractice_exp_date: '',
+  group_malpractice_per_claim: '', group_malpractice_aggregate: '',
+  ownership_interests: [],
 });
 
 export const blankAssignment = (provider_id: string, location_id: string): Assignment => ({

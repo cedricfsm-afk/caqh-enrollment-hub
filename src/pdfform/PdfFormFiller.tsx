@@ -62,7 +62,7 @@ function download(blob: Blob, name: string) {
 
 const baseName = (f: string) => f.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
 
-export function PdfFormFiller({ onBack }: { onBack: () => void }) {
+export function PdfFormFiller() {
   const templates = useLiveQuery(listTemplates, []) ?? [];
   const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
@@ -81,11 +81,13 @@ export function PdfFormFiller({ onBack }: { onBack: () => void }) {
   const open = async (bytes: Uint8Array, file_name: string, saved?: PdfTemplate) => {
     const r = await inspectPdf(bytes);
     if (!r.ok) { fail(REASON[r.reason]); if (!saved) setDraft(null); return; }
+    // A new form is auto-matched by default (blank fields stay blank; the full SSN is never auto-mapped).
+    const mapping = saved?.mapping ?? suggestMapping(r.fields, Object.fromEntries(r.fields.map((f) => [f.name, ''])));
     setDraft({
-      template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, bytes, fields: r.fields,
-      mapping: saved?.mapping ?? Object.fromEntries(r.fields.map((f) => [f.name, ''])),
+      template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, bytes, fields: r.fields, mapping,
     });
-    say(saved ? `Opened "${saved.name}".` : `Found ${r.fields.length} fillable fields. Map them, then save.`);
+    const matched = Object.values(mapping).filter(Boolean).length;
+    say(saved ? `Opened "${saved.name}".` : `Found ${r.fields.length} fillable fields and auto-matched ${matched}. Check them, then save.`);
   };
 
   const upload = async (file: File | undefined) => {
@@ -130,7 +132,6 @@ export function PdfFormFiller({ onBack }: { onBack: () => void }) {
   return (
     <section className="expirations pdf-filler" aria-label="PDF form filler">
       <header className="exp-head">
-        <button type="button" onClick={onBack}>← Back to workspace</button>
         <h2>PDF Form Filler</h2>
         <div className="actions">
           <button type="button" onClick={() => void makeSampleForm().then((b) => download(new Blob([b as BlobPart], { type: 'application/pdf' }), SAMPLE_FORM_FILE))}>

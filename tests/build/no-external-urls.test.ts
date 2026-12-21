@@ -23,6 +23,8 @@ const ALLOW = [
   /^https:\/\/github\.com\/Hopding\/pdf-lib$/,
   /^https:\/\/stuk\.github\.io\/jszip\/documentation\//,
   /^https:\/\/rolldown\.rs\/in-depth\/bundling-cjs#require-external-modules$/,
+  // NPI Registry helper: a plain link the user clicks (opens in a new tab). The app never requests it and adds no data to it.
+  /^https:\/\/npiregistry\.cms\.hhs\.gov\/search$/,
 ];
 
 function newestMtime(dir: string): number {

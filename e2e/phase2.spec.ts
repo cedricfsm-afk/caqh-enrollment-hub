@@ -17,7 +17,7 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   await page.getByLabel('Confirm passcode').fill('phase two pass');
   await page.getByRole('button', { name: 'Set passcode' }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
-  await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(3);
+  await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations
 
   await page.getByRole('button', { name: 'Roster Export' }).click();
   const dlg = page.getByRole('dialog', { name: 'Roster export' });

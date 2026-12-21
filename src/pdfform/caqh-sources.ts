@@ -3,6 +3,8 @@ import type {
   Assignment, CaqhAddress, CaqhPracticeLocation, CaqhProfile, Location, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem,
 } from '../model/types';
 import { normalizeAddress } from '../readiness/hygiene';
+import { formatSchedule } from '../model/schedule';
+import { digitsOnly, maskSsn } from '../model/ssn';
 
 /** What a fill can read. `caqhLocation` is the provider's CAQH practice location that matches the chosen location. */
 export interface ExtraContext {
@@ -15,8 +17,8 @@ export interface ExtraContext {
 export interface ExtraSource {
   key: string;
   label: string;
-  group: 'CAQH details' | 'Location';
-  /** Value as text, already formatted (dates MM/DD/YYYY, months MM/YYYY, Yes/No). */
+  group: 'Provider' | 'CAQH details' | 'Location';
+  /** Value as text, already formatted (dates MM-DD-YYYY, months MM/YYYY, Yes/No). */
   get: (c: ExtraContext) => string;
 }
 
@@ -93,10 +95,34 @@ function slot(h: Map<number, [number, number]>, d: number, part: 'morning' | 'af
   const n = (b - a) / 60;
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
-const hoursOf = (c: ExtraContext) => parseHours(c.assignment?.office_hours?.trim() || c.caqhLocation?.details?.office_hours || '');
+/** Office hours: the provider's at this location, else the location schedule, else CAQH. */
+export const officeHours = (c: Pick<ExtraContext, 'assignment' | 'location' | 'caqhLocation'>): string =>
+  c.assignment?.office_hours?.trim() || formatSchedule(c.location?.schedule) || c.caqhLocation?.details?.office_hours || '';
+const hoursOf = (c: ExtraContext) => parseHours(officeHours(c));
 
 /** The credentialing contact for the chosen location (named for it), else the primary one, else the first. */
-function credContact(c: ExtraContext) {
+type Contact = { name: string; title: string; phone: string; fax: string; email: string } & CaqhAddress;
+
+/**
+ * Credentialing contact: the one entered on the location, else the provider's CAQH contact for this location.
+ * A location contact uses the location's correspondence address (else its service address).
+ */
+export function credContact(c: ExtraContext): Contact | null {
+  const l = c.location;
+  if (l && (l.cred_contact_name || l.cred_contact_phone || l.cred_contact_email)) {
+    const corr = l.correspondence_address_same !== 'Yes' && l.correspondence_address_1;
+    return {
+      name: l.cred_contact_name ?? '', title: l.cred_contact_title ?? '', phone: l.cred_contact_phone ?? '',
+      fax: l.cred_contact_fax ?? '', email: l.cred_contact_email ?? '',
+      address_1: corr ? l.correspondence_address_1 : l.service_address_1, address_2: corr ? '' : l.service_address_2,
+      city: corr ? l.correspondence_city : l.service_city, state: corr ? l.correspondence_state : l.service_state,
+      zip: corr ? l.correspondence_zip : l.service_zip,
+    };
+  }
+  return caqhCredContact(c);
+}
+
+function caqhCredContact(c: ExtraContext): Contact | null {
   const list = prof(c).credentialing_contacts ?? [];
   const names = [c.caqhLocation?.name, c.location?.service_location_name, c.location?.dba_name].filter((x): x is string => !!x?.trim()).map((x) => x.trim().toLowerCase());
   return list.find((x) => names.some((n) => x.locations.toLowerCase().includes(n))) ?? list.find((x) => x.primary === 'Yes') ?? list[0] ?? null;
@@ -275,17 +301,50 @@ export const EXTRA_SOURCES: ExtraSource[] = [
   S('location.service_street', 'Service address (street + suite)', (c) => (c.location ? join(c.location.service_address_1, c.location.service_address_2) : ''), 'Location'),
   S('location.practicing_here', 'Practicing at this location (Yes/No)', (c) => c.caqhLocation?.details?.practicing_here || (c.assignment ? (/^(active|current)?$/i.test(c.assignment.location_status.trim()) ? 'Yes' : '') : ''), 'Location'),
   S('location.accepting_new', 'Accepting new patients (Yes/No)', (c) => c.assignment?.accepting_new_patients || c.caqhLocation?.details?.accepting_new_patients || '', 'Location'),
-  S('location.ada', 'Handicapped accessible (Yes/No)', (c) => c.location?.handicap_accessible || c.caqhLocation?.details?.handicap_accessible || '', 'Location'),
+  S('location.ada', 'Handicapped accessible (Yes/No)', (c) => c.location?.handicap_accessible || c.caqhLocation?.details?.handicap_accessible || (c.location ? 'Yes' : ''), 'Location'),
   S('location.phone_coverage', '24/7 phone coverage type', (c) => c.caqhLocation?.details?.phone_coverage_type ?? '', 'Location'),
   S('location.check_payable_to', 'Check payable to', (c) => c.caqhLocation?.details?.check_payable_to || c.location?.group_name || '', 'Location'),
   S('location.billing_company', 'Billing company / contact name', (c) => c.caqhLocation?.details?.billing?.name ?? '', 'Location'),
   S('location.billing_street', 'Billing address (street)', (c) => c.location?.billing_address_1 ?? '', 'Location'),
-  ...(['name', 'street', 'city', 'state', 'zip', 'phone', 'fax', 'email'] as const).map((f) =>
-    S(`location.cred.${f}`, `Credentialing contact ${f}`, (c) => {
+  ...(['cred', 'contracting'] as const).flatMap((who) => (['name', 'title', 'street', 'city', 'state', 'zip', 'phone', 'fax', 'email'] as const).map((f) =>
+    S(`location.${who}.${f}`, `${who === 'cred' ? 'Credentialing' : 'Contracting (= credentialing)'} contact ${f}`, (c) => {
       const x = credContact(c);
       if (!x) return '';
-      return f === 'street' ? street(x) : x[f];
-    }, 'Location')),
+      return f === 'street' ? street(x) : x[f] ?? '';
+    }, 'Location'))),
+  ...[0, 1, 2].flatMap((i) => {
+    const h = (c: ExtraContext) => (c.provider.hospital_privileges ?? [])[i];
+    const t = (c: ExtraContext) => {
+      const list = [...(c.provider.taxonomies ?? [])].sort((a, b) => Number(b.primary) - Number(a.primary));
+      return list[i];
+    };
+    return [
+      S(`provider.hosp.${i}.name`, `Hospital privileges ${n(i)} name`, (c) => h(c)?.hospital_name ?? '', 'Provider'),
+      S(`provider.hosp.${i}.npi`, `Hospital privileges ${n(i)} NPI`, (c) => h(c)?.hospital_npi ?? '', 'Provider'),
+      S(`provider.hosp.${i}.ein`, `Hospital privileges ${n(i)} EIN`, (c) => digitsOnly(h(c)?.hospital_ein ?? ''), 'Provider'),
+      S(`provider.hosp.${i}.address`, `Hospital privileges ${n(i)} address`, (c) => h(c)?.hospital_address ?? '', 'Provider'),
+      S(`provider.tax.${i}.code`, `Taxonomy ${n(i)} code (primary first)`, (c) => t(c)?.code ?? '', 'Provider'),
+      S(`provider.tax.${i}.desc`, `Taxonomy ${n(i)} description`, (c) => t(c)?.desc ?? '', 'Provider'),
+      S(`provider.tax.${i}.state`, `Taxonomy ${n(i)} state`, (c) => t(c)?.state ?? '', 'Provider'),
+      S(`provider.tax.${i}.license`, `Taxonomy ${n(i)} license`, (c) => t(c)?.license ?? '', 'Provider'),
+    ];
+  }),
+  S('provider.status', 'Provider status (Active / Terminated)', (c) => c.provider.status ?? 'Active', 'Provider'),
+  S('provider.termination_date', 'Provider termination date', (c) => date(c.provider.termination_date), 'Provider'),
+  S('location.schedule', 'Location schedule (open days and hours)', (c) => formatSchedule(c.location?.schedule), 'Location'),
+  S('location.office_hours', 'Office hours (provider at location, else location schedule, else CAQH)', (c) => officeHours(c), 'Location'),
+  ...[0, 1, 2].flatMap((i) => {
+    const o = (c: ExtraContext) => (c.location?.ownership_interests ?? [])[i];
+    const n = `Owner ${i + 1}`;
+    return [
+      S(`location.owner.${i}.name`, `${n} full name`, (c) => o(c)?.full_name ?? '', 'Location'),
+      S(`location.owner.${i}.address`, `${n} address`, (c) => o(c)?.address ?? '', 'Location'),
+      S(`location.owner.${i}.pct`, `${n} ownership %`, (c) => o(c)?.ownership_pct ?? '', 'Location'),
+      S(`location.owner.${i}.type`, `${n} interest type`, (c) => o(c)?.interest_type ?? '', 'Location'),
+      S(`location.owner.${i}.relationship`, `${n} relationship`, (c) => o(c)?.relationship ?? '', 'Location'),
+      S(`location.owner.${i}.ssn_masked`, `${n} SSN (masked ***-**-1234)`, (c) => maskSsn(o(c)?.ssn_last4 ?? ''), 'Location'),
+    ];
+  }),
   ...DAY.flatMap((d, i) => (['morning', 'afternoon', 'evening', 'hours', 'closed'] as const).map((part) =>
     S(`location.hours.${i}.${part}`, `${d} ${part === 'closed' ? 'no office hours (Yes/No)' : part === 'hours' ? 'number of hours' : part}`, (c) => slot(hoursOf(c), i, part), 'Location'))),
 ];

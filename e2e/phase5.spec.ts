@@ -44,7 +44,7 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   expect(names[0]).toMatch(/^SAMPLE-Nguyen_Grace_Test-Form_\d{4}-\d{2}-\d{2}\.pdf$/);
   const rivera = names.find((n) => n.startsWith('SAMPLE-Rivera'))!;
   const form = (await PDFDocument.load(await zip.file(rivera)!.async('uint8array'))).getForm();
-  expect(form.getTextField('SSN').getText()).toBe('900-11-2222');
+  expect(form.getTextField('SSN').getText()).toBe('900112222');
   expect(form.getTextField('Provider Last Name').getText()).toBe('SAMPLE-Rivera');
 
   // Reopen the saved template after a reload: bytes + mapping persist in IndexedDB.

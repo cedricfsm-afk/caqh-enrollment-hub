@@ -27,7 +27,8 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
 
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
-  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(3);
+  // Grouped by location: Nguyen works at both sample locations, so 3 providers make 4 rows.
+  await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4);
 
   await page.locator('input[type=file][accept="application/pdf"]').setInputFiles(FIXTURE);
   const review = page.getByRole('dialog', { name: 'Review CAQH import' });
@@ -45,11 +46,13 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   await locs.getByRole('checkbox', { name: /Houston/ }).click();
   await expect(locs.getByRole('checkbox', { name: /Houston/ })).toBeChecked();
 
-  await page.getByLabel('Group / clinic location').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
+  await page.getByLabel('Facility/Group Name').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await page.getByRole('checkbox', { name: 'Enroll in TMHP' }).click();
   await expect(page.getByRole('row', { name: /^TMHP\b.*Draft/ })).toBeVisible();
 
   await page.getByRole('banner').getByRole('button', { name: 'Export Encrypted Backup' }).click();
+  // A separate backup passphrase (the default would reuse the app passcode).
+  await page.getByLabel('Use my app passcode for this backup').uncheck();
   await page.getByLabel('Backup passphrase').fill('backup phrase');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog', { name: 'Export backup' }).getByRole('button', { name: 'Export', exact: true }).click()]);
   expect(download.suggestedFilename()).toMatch(/^caqh-roster-backup-\d{4}-\d{2}-\d{2}\.enc\.json$/);
@@ -67,18 +70,20 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   await expect(page2.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(0);
   await page2.getByRole('button', { name: 'Import Backup' }).click();
   await page2.locator('input[type=file][accept*=json]').setInputFiles(backupPath);
+  await page2.getByLabel('Try my app passcode').uncheck();
   await page2.getByLabel('Backup passphrase').fill('backup phrase');
   await page2.getByRole('button', { name: 'Preview' }).click();
   await page2.getByRole('dialog', { name: 'Restore preview' }).getByRole('button', { name: 'Replace All' }).click();
   await page2.getByRole('dialog', { name: 'Restore backup' }).getByRole('button', { name: 'Close' }).click();
 
   const roster2 = page2.getByRole('navigation', { name: 'Provider roster' });
-  await expect(roster2.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4);
-  await roster2.getByRole('button', { name: /SAMPLE-Castillo/ }).click();
+  await expect(roster2.getByRole('button', { name: /SAMPLE-Castillo/ })).toHaveCount(2); // at both locations
+  await expect(roster2.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(6);
+  await roster2.getByRole('button', { name: /SAMPLE-Castillo/ }).first().click();
   const locs2 = page2.getByRole('region', { name: 'Location assignments' });
   await expect(locs2.getByRole('checkbox', { name: /North Austin/ })).toBeChecked();
   await expect(locs2.getByRole('checkbox', { name: /Houston/ })).toBeChecked();
-  await page2.getByLabel('Group / clinic location').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
+  await page2.getByLabel('Facility/Group Name').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await expect(page2.getByRole('checkbox', { name: 'Enroll in TMHP' })).toBeChecked();
 
   const ssn = page2.getByTestId('ssn-field');
