@@ -15,6 +15,7 @@ interface Props {
   onRosterExport: () => void;
   onExpirations: () => void;
   onPdfForms: () => void;
+  onSheetForms: () => void;
   onAuditLog: () => void;
   onBackup: () => void;
   onRestore: () => void;
@@ -55,6 +56,7 @@ export function TopBar(p: Props) {
         <button type="button" onClick={p.onRosterExport}>Roster Export</button>
         <button type="button" onClick={p.onExpirations}>Expirations</button>
         <button type="button" onClick={p.onPdfForms}>PDF Forms</button>
+        <button type="button" onClick={p.onSheetForms}>Excel/CSV Forms</button>
         <button type="button" onClick={p.onAuditLog}>Audit Log</button>
         <button type="button" onClick={p.onSample}>Load Synthetic Sample Data</button>
         <button type="button" onClick={p.onBackup}>Export Encrypted Backup</button>

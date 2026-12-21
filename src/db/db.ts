@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
-  Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider,
+  Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider, SheetTemplate,
 } from '../model/types';
 
 export class HubDB extends Dexie {
@@ -13,6 +13,8 @@ export class HubDB extends Dexie {
   meta!: EntityTable<MetaRow, 'key'>;
   /** Phase 5: blank fillable forms + their field mappings (no provider data). */
   pdf_templates!: EntityTable<PdfTemplate, 'template_id'>;
+  /** Blank Excel/CSV roster templates + their column mappings (no provider data). */
+  sheet_templates!: EntityTable<SheetTemplate, 'template_id'>;
 
   constructor(name = 'caqh-hub') {
     super(name);
@@ -26,6 +28,7 @@ export class HubDB extends Dexie {
       meta: 'key',
     });
     this.version(2).stores({ pdf_templates: 'template_id, name' });
+    this.version(3).stores({ sheet_templates: 'template_id, name' });
   }
 }
 
