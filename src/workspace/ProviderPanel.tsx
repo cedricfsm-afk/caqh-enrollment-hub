@@ -11,6 +11,7 @@ import { SsnField } from './SsnField';
 import { WorkHistoryEditor } from './WorkHistoryEditor';
 import { ProviderActions } from './ProviderActions';
 import { HospitalPrivilegesEditor, TaxonomiesEditor } from './ProviderLists';
+import { ExternalIcon } from '../ui/icons';
 
 /** NPPES search page. Opened only when the user clicks; nothing is sent (no NPI in the link). */
 export const NPI_REGISTRY_URL = 'https://npiregistry.cms.hhs.gov/search';
@@ -43,7 +44,7 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
                 {def.field === 'individual_npi' && (
                   <a className="npi-lookup" href={NPI_REGISTRY_URL} target="_blank" rel="noopener noreferrer"
                     title="Opens the CMS NPI Registry in a new tab. Nothing is sent from this app: copy the NPI and paste it there.">
-                    Lookup NPI Registry ↗
+                    Lookup NPI Registry <ExternalIcon />
                   </a>
                 )}
               </div>

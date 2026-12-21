@@ -12,11 +12,11 @@ beforeEach(async () => {
 });
 
 describe('first-run tips', () => {
-  it('shows install and FileVault tips until each is dismissed', async () => {
+  it('shows the install tip, then the FileVault tip once the first is dismissed', async () => {
     const u = userEvent.setup();
     const { unmount } = render(<Tips />);
     expect(await screen.findByText(/Install app/)).toBeInTheDocument();
-    expect(screen.getByText(/FileVault/)).toBeInTheDocument();
+    expect(screen.queryByText(/FileVault/)).toBeNull();
     await u.click(screen.getAllByRole('button', { name: 'Dismiss' })[0]);
     await waitFor(() => expect(screen.queryByText(/Install app/)).toBeNull());
     unmount();

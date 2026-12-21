@@ -76,7 +76,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor }: Props
     <section className="matrix">
       <h2>Payer enrollments</h2>
       <table>
-        <thead><tr><th>Payer</th><th>Enrolled</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th>Payer</th><th className="cell-center">Enrolled</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {payers.map((p) => {
             const e = enrollments.find((x) => x.payer_id === p.payer_id);
@@ -84,12 +84,12 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor }: Props
             return (
               <Fragment key={p.payer_id}>
                 <tr>
-                  <th scope="row">{p.name}{" "}<span className="sub">{p.category}</span></th>
-                  <td><input type="checkbox" aria-label={`Enroll in ${p.name}`} checked={!!e} onChange={() => void toggle(p, e)} /></td>
+                  <th scope="row"><span className="payer-name">{p.name}</span>{" "}<span className="sub">{p.category}</span></th>
+                  <td className="cell-center"><input type="checkbox" aria-label={`Enroll in ${p.name}`} checked={!!e} onChange={() => void toggle(p, e)} /></td>
                   <td>{e && <span className={`status status-${e.status.replace(' ', '-').toLowerCase()}`}>{e.status}</span>}{' '}
                     {r && <ReadinessPill status={r.status} count={r.findings.length} expanded={why === p.payer_id}
                       onClick={() => setWhy(why === p.payer_id ? null : p.payer_id)} />}</td>
-                  <td>{e && <button type="button" onClick={() => setOpen(open === p.payer_id ? null : p.payer_id)}>Details</button>}</td>
+                  <td className="cell-end">{e && <button type="button" className="quiet" aria-expanded={open === p.payer_id} onClick={() => setOpen(open === p.payer_id ? null : p.payer_id)}>Details</button>}</td>
                 </tr>
                 {r && why === p.payer_id && <tr><td colSpan={4}><FindingsList readiness={r} title={`${p.name} readiness issues`} /></td></tr>}
                 {e && open === p.payer_id && <tr><td colSpan={4}><Details payer={p} e={e} /></td></tr>}
@@ -108,7 +108,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor }: Props
           }}>Remove</button>
         </div>
       )}
-      {adding ? <AddPayerDialog onClose={() => setAdding(false)} /> : <button type="button" onClick={() => setAdding(true)}>+ Add Custom Payer</button>}
+      {adding ? <AddPayerDialog onClose={() => setAdding(false)} /> : <button type="button" className="quiet add-payer" onClick={() => setAdding(true)}>+ Add Custom Payer</button>}
     </section>
   );
 }

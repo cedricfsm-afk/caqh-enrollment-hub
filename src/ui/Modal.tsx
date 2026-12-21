@@ -6,7 +6,7 @@ const FIRST_FIELD = 'input:not([disabled]):not([type=hidden]):not([type=checkbox
 /**
  * One dialog shell for the whole app: moves focus in, keeps Tab inside, closes on Esc,
  * hands focus back on close, and lays a scrim over the page (but not the pinned top bar,
- * so "← Back to Workspace" stays clickable).
+ * so the Workspace tab stays clickable).
  */
 export function Modal({ label, onClose, className = '', onSubmit, children }: {
   label: string;

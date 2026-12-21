@@ -25,6 +25,8 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   guardNetwork(page, offenders);
   await setPasscode(page, 'first passcode');
 
+  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
+
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
   // Grouped by location: Nguyen works at both sample locations, so 3 providers make 4 rows.
@@ -50,6 +52,7 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   await page.getByRole('checkbox', { name: 'Enroll in TMHP' }).click();
   await expect(page.getByRole('row', { name: /^TMHP\b.*Draft/ })).toBeVisible();
 
+  await page.getByRole('banner').getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('banner').getByRole('button', { name: 'Export Encrypted Backup' }).click();
   // A separate backup passphrase (the default would reuse the app passcode).
   await page.getByLabel('Use my app passcode for this backup').uncheck();
@@ -68,6 +71,7 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   guardNetwork(page2, offenders);
   await setPasscode(page2, 'second passcode');
   await expect(page2.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(0);
+  await page2.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page2.getByRole('button', { name: 'Import Backup' }).click();
   await page2.locator('input[type=file][accept*=json]').setInputFiles(backupPath);
   await page2.getByLabel('Try my app passcode').uncheck();

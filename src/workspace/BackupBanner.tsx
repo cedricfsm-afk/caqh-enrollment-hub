@@ -17,9 +17,9 @@ export function BackupBanner({ onExport }: { onExport: () => void }) {
   }, []);
   if (!reason) return null;
   return (
-    <div className="backup-banner" role="status" aria-label="Backup reminder">
+    <div className="notice backup-banner" role="status" aria-label="Backup reminder">
       <span><b>Time to back up.</b> {reason}</span>
-      <button type="button" onClick={onExport}>Export Encrypted Backup</button>
+      <button type="button" className="primary" onClick={onExport}>Export Encrypted Backup</button>
       <button type="button" onClick={() => snoozeReminder()}>Snooze 24h</button>
     </div>
   );

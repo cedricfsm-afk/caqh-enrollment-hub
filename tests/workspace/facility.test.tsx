@@ -23,13 +23,13 @@ describe('Facility/Group Details workspace', () => {
     const bar = await screen.findByRole('banner');
     await within(bar).findByRole('option', { name: /North Austin/ });
     await u.selectOptions(within(bar).getByLabelText('Facility/Group Name'), 'sample-loc-1');
-    expect(within(bar).queryByRole('button', { name: '← Back to Workspace' })).toBeNull();
+    expect(within(bar).queryByRole('button', { name: 'Back to Workspace' })).toBeNull();
     await u.click(within(bar).getByRole('button', { name: 'Facility/Group Details' }));
     const view = await screen.findByRole('region', { name: 'Facility/Group details' });
     expect(within(view).getByTestId('copy-Group legal name')).toHaveTextContent('SAMPLE Lone Star Family Clinic PLLC');
     expect(within(view).getByRole('button', { name: 'Copy Group NPI' })).toBeEnabled();
     expect(within(view).getByTestId('facility-service_zip')).toBeInTheDocument();
-    await u.click(within(bar).getByRole('button', { name: '← Back to Workspace' }));
+    await u.click(within(bar).getByRole('button', { name: 'Back to Workspace' }));
     expect(screen.queryByRole('region', { name: 'Facility/Group details' })).toBeNull();
     expect(await screen.findByRole('navigation', { name: 'Provider roster' })).toBeInTheDocument();
   });
@@ -40,7 +40,7 @@ describe('Facility/Group Details workspace', () => {
     const bar = await screen.findByRole('banner');
     await u.click(within(bar).getByRole('button', { name: '+ Add Location' }));
     expect(screen.getByRole('dialog', { name: 'Edit location' })).toBeInTheDocument();
-    await u.click(within(bar).getByRole('button', { name: '← Back to Workspace' }));
+    await u.click(within(bar).getByRole('button', { name: 'Back to Workspace' }));
     expect(screen.queryByRole('dialog', { name: 'Edit location' })).toBeNull();
   });
 });

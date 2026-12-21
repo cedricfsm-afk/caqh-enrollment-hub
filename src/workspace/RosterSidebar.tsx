@@ -4,6 +4,7 @@ import { isTerminated, type Assignment, type Location, type Provider } from '../
 import { ReadinessPill } from '../readiness/ReadinessPill';
 import type { ReadinessStatus } from '../readiness/types';
 import { missingCount } from './missing';
+import { ChevronDown, ChevronRight, PlusIcon } from '../ui/icons';
 
 interface Props {
   providers: Provider[]; selectedId: string; onSelect: (id: string) => void; onAdd: () => void;
@@ -54,7 +55,7 @@ export function RosterSidebar({
   return (
     <nav className="sidebar" aria-label="Provider roster">
       <input type="search" aria-label="Search providers" placeholder="Search name or NPI" value={q} onChange={(e) => setQ(e.target.value)} />
-      <button type="button" className="add" onClick={onAdd}>+ Add Provider</button>
+      <button type="button" className="add" aria-label="+ Add Provider" onClick={onAdd}><PlusIcon /><span>Add Provider</span></button>
       {duplicateCount > 0 && (
         <button type="button" className="dup-banner" onClick={onResolveDuplicates}>
           {duplicateCount} possible {duplicateCount === 1 ? 'duplicate' : 'duplicates'}: Resolve
@@ -69,7 +70,7 @@ export function RosterSidebar({
         return (
           <section key={g.id} className="roster-group" aria-label={`${g.name} providers`}>
             <button type="button" className="group-head" aria-expanded={open} onClick={() => toggle(g.id)}>
-              <span>{open ? '▾' : '▸'} {g.name}</span><span className="badge" data-testid="group-count">{g.list.length}</span>
+              <span className="group-name">{open ? <ChevronDown /> : <ChevronRight />}<span>{g.name}</span></span><span className="badge" data-testid="group-count">{g.list.length}</span>
             </button>
             {open && (
               <ul>

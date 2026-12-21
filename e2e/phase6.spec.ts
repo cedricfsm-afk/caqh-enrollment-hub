@@ -15,6 +15,7 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
   await page.getByLabel('New passcode').fill('phase six pass');
   await page.getByLabel('Confirm passcode').fill('phase six pass');
   await page.getByRole('button', { name: 'Set passcode' }).click();
+  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
   await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations
@@ -52,10 +53,11 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
   expect(text.split('\r\n')[0]).toContain('action_type');
   expect(text).toContain('REVERT');
   expect(text).not.toMatch(/900-?\d{2}-?\d{4}/);
-  await page.getByRole('button', { name: '← Back to Workspace' }).click();
+  await page.getByRole('button', { name: 'Back to Workspace' }).click();
 
   // Plain JSON import → preview → Merge skips every existing ID.
   const plain = JSON.stringify({ providers: [], locations: [], assignments: [], enrollments: [], payers: [], audit_log: [] });
+  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Import Backup' }).click();
   await page.locator('input[type=file][accept*=json]').setInputFiles({ name: 'plain.json', mimeType: 'application/json', buffer: Buffer.from(plain) });
   await expect(page.getByText('Plain JSON backup (not encrypted)')).toBeVisible();

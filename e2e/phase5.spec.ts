@@ -17,6 +17,7 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await page.getByLabel('New passcode').fill('phase five pass');
   await page.getByLabel('Confirm passcode').fill('phase five pass');
   await page.getByRole('button', { name: 'Set passcode' }).click();
+  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
 
