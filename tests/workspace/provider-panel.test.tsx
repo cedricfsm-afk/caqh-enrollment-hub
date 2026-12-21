@@ -6,7 +6,8 @@ import { seedPayers } from '../../src/db/payers';
 import { upsert } from '../../src/db/repo';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { decryptSsn } from '../../src/crypto/ssn-crypto';
-import { blankProvider } from '../../src/model/factories';
+import { blankLocation, blankProvider } from '../../src/model/factories';
+import type { CaqhPracticeLocation } from '../../src/model/types';
 import type { ImportPlanItem } from '../../src/import/import-batch';
 import { loadSampleData } from '../../src/sample/sample-data';
 import { ImportReviewModal } from '../../src/workspace/ImportReviewModal';
@@ -172,9 +173,80 @@ describe('location assignments', () => {
       expect(l).toMatchObject({ service_address_1: '1 Parsed St', service_city: 'Waco', service_zip: '76701' });
     });
   });
+
+  it('fills all CAQH clinic details, assigns the provider and copies office hours', async () => {
+    await upsert('providers', { ...blankProvider('pc-new'), legal_last_name: 'SAMPLE-New', caqh_practice_locations: [CAQH_LOC] }, 'ui');
+    const u = userEvent.setup();
+    await renderPanel('pc-new');
+    await u.click(screen.getByRole('button', { name: 'Create location from SAMPLE Fill Clinic' }));
+    let id = '';
+    await waitFor(async () => {
+      const l = (await db.locations.toArray()).find((x) => x.service_location_name === 'SAMPLE Fill Clinic')!;
+      expect(l).toMatchObject({
+        group_name: 'SAMPLE Fill Group LLC', group_npi: '1987654328', ein_tin: '900000001', service_fax: '254-555-0001',
+        office_manager_name: 'Pat Example', correspondence_address_same: 'Yes', correspondence_address_1: '9 Fill St',
+        billing_address_same: 'Yes', billing_address_1: '9 Fill St',
+      });
+      id = l.location_id;
+    });
+    expect(await db.assignments.get(['pc-new', id])).toMatchObject({ office_hours: 'Mon 8:00 AM-5:00 PM', accepting_new_patients: 'Yes', is_primary_location: true });
+  });
+
+  it('fills a matching saved location and asks before replacing typed values', async () => {
+    const p = (await db.providers.get('sample-prov-1'))!;
+    const before = (await db.locations.get('sample-loc-1'))!;
+    await upsert('locations', { ...before, office_manager_name: '' }, 'ui');
+    await upsert('providers', { ...p, caqh_practice_locations: [{ ...CAQH_LOC, address_1: before.service_address_1, zip: before.service_zip }] }, 'ui');
+    const u = userEvent.setup();
+    await renderPanel();
+    await u.click(await screen.findByRole('button', { name: 'Fill location from SAMPLE Fill Clinic' }));
+    const box = await screen.findByRole('checkbox', { name: 'Replace Group legal name' });
+    await waitFor(async () => expect((await db.locations.get('sample-loc-1'))!.office_manager_name).toBe('Pat Example'));
+    expect((await db.locations.get('sample-loc-1'))!.group_name).toBe(before.group_name);
+    await u.click(box);
+    await u.click(screen.getByRole('button', { name: 'Replace ticked' }));
+    await waitFor(async () => expect((await db.locations.get('sample-loc-1'))!.group_name).toBe('SAMPLE Fill Group LLC'));
+    expect((await db.locations.get('sample-loc-1'))!.group_npi).toBe(before.group_npi); // not ticked: kept
+  });
 });
 
+const CAQH_LOC: CaqhPracticeLocation = {
+  name: 'SAMPLE Fill Clinic', address_1: '9 Fill St', address_2: '', city: 'Waco', state: 'TX', zip: '76701', phone: '254-555-0000',
+  details: {
+    office_type: 'Primary Practice', county: 'Sample County', email: '', fax: '254-555-0001', correspondence_here: 'Yes', mailing: null,
+    group_npi: '1987654328', group_medicaid_number: '', group_medicare_number: '', w9_name: 'SAMPLE Fill Group LLC', group_name: '',
+    tax_id: '900000001', tax_id_type: 'Group', phone_24_7: '', phone_coverage_type: '', handicap_accessible: 'Yes',
+    accepting_new_patients: 'Yes', office_hours: 'Mon 8:00 AM-5:00 PM',
+    office_manager: { name: 'Pat Example', phone: '', fax: '', email: '' }, billing: null, payee: null, check_payable_to: '',
+  },
+};
+
 describe('location editor', () => {
+  it('fills from a CAQH practice location and copies service address when "same as service" is ticked', async () => {
+    await upsert('providers', { ...blankProvider('pc-new'), legal_last_name: 'SAMPLE-New', caqh_practice_locations: [CAQH_LOC] }, 'ui');
+    const u = userEvent.setup();
+    const onClose = vi.fn();
+    render(<LocationEditor location={{ ...blankLocation('L-new'), group_name: 'Typed Name' }} onClose={onClose} />);
+    const pick = await screen.findByLabelText('Fill from CAQH practice location');
+    await waitFor(() => expect(within(pick).getAllByRole('option')).toHaveLength(2));
+    await u.selectOptions(pick, within(pick).getAllByRole('option')[1]);
+    expect(screen.getByLabelText('Service address 1')).toHaveValue('9 Fill St');
+    expect(screen.getByLabelText('Group legal name')).toHaveValue('Typed Name');
+    expect(screen.getByRole('checkbox', { name: 'Replace Group legal name' })).not.toBeChecked();
+    await u.click(screen.getByRole('button', { name: 'Keep mine' }));
+    const corr = screen.getByRole('checkbox', { name: 'Correspondence same as service location' });
+    expect(corr).toBeChecked();
+    await u.click(corr);
+    await u.clear(screen.getByLabelText('Correspondence address'));
+    await u.type(screen.getByLabelText('Correspondence address'), 'PO Box 5');
+    await u.click(screen.getByRole('button', { name: 'Save location' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(await db.locations.get('L-new')).toMatchObject({
+      group_name: 'Typed Name', service_address_1: '9 Fill St', correspondence_address_same: 'No', correspondence_address_1: 'PO Box 5',
+      billing_address_same: 'Yes', billing_address_1: '9 Fill St', group_npi: '1987654328',
+    });
+  });
+
   it('edits a location and its group documents', async () => {
     const u = userEvent.setup();
     const loc = (await db.locations.get('sample-loc-2'))!;

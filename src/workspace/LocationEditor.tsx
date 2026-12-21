@@ -1,24 +1,85 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { db } from '../db/db';
 import { upsert } from '../db/repo';
-import { GROUP_DOC_TYPES, type Location } from '../model/types';
+import { GROUP_DOC_TYPES, type CaqhPracticeLocation, type Location } from '../model/types';
+import { applySameAsService, locationPatch, planFill, type FillConflict } from './caqh-fill';
 import { DocumentsChecklist } from './DocumentsChecklist';
 import { LOCATION_FIELDS } from './fields';
+import { FillConflicts } from './FillConflicts';
+
+/** Fields the "Same as service location" boxes fill in. */
+const COPIED: Record<'billing_address_same' | 'correspondence_address_same', Array<keyof Location>> = {
+  billing_address_same: ['billing_address_1', 'billing_city', 'billing_state', 'billing_zip'],
+  correspondence_address_same: ['correspondence_address_1', 'correspondence_city', 'correspondence_state', 'correspondence_zip'],
+};
+const SAME_LABEL = { billing_address_same: 'Billing', correspondence_address_same: 'Correspondence' };
+
+interface Choice { key: string; label: string; loc: CaqhPracticeLocation }
 
 export function LocationEditor({ location, onClose }: { location: Location; onClose: () => void }) {
   const [draft, setDraft] = useState<Location>(location);
+  const [conflicts, setConflicts] = useState<{ list: FillConflict[]; patch: Record<string, string> } | null>(null);
+  const [filled, setFilled] = useState('');
+  const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
+  const choices: Choice[] = providers.flatMap((p) => p.caqh_practice_locations.map((loc, i) => ({
+    key: `${p.provider_id}:${i}`, loc,
+    label: `${loc.name} — ${[loc.address_1, loc.city].filter(Boolean).join(', ')} (${[p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'provider'})`,
+  })));
+
   const set = (k: keyof Location, v: string) => setDraft((d) => ({ ...d, [k]: v }));
+  const shown = applySameAsService(draft);
+  const locked = new Set<keyof Location>(Object.entries(COPIED).flatMap(([flag, fs]) => (draft[flag as keyof Location] === 'Yes' ? fs : [])));
+
+  function fillFrom(key: string) {
+    const c = choices.find((x) => x.key === key)?.loc;
+    if (!c) return;
+    const patch = locationPatch(c);
+    const plan = planFill(draft, patch);
+    setDraft((d) => ({ ...d, ...plan.updates }) as Location);
+    setConflicts(plan.conflicts.length ? { list: plan.conflicts, patch } : null);
+    const n = Object.keys(plan.updates).length;
+    setFilled(`Filled ${n} field${n === 1 ? '' : 's'} from CAQH${plan.conflicts.length ? `; ${plan.conflicts.length} already had a value` : ''}.`);
+  }
+
   return (
     <form className="modal wide" role="dialog" aria-label="Edit location"
-      onSubmit={async (e) => { e.preventDefault(); await upsert('locations', draft, 'ui'); onClose(); }}>
+      onSubmit={async (e) => { e.preventDefault(); await upsert('locations', applySameAsService(draft), 'ui'); onClose(); }}>
       <h2>{location.service_location_name || 'New location'}</h2>
-      <div className="grid">
-        {LOCATION_FIELDS.map((f) => (
-          <label key={f.field}>{f.label}
-            {f.kind === 'yesno'
-              ? <select value={String(draft[f.field])} onChange={(e) => set(f.field, e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select>
-              : <input value={String(draft[f.field] ?? '')} onChange={(e) => set(f.field, e.target.value)} />}
+      {choices.length > 0 && (
+        <div className="caqh-fill">
+          <label>Fill from CAQH practice location
+            <select value="" onChange={(e) => fillFrom(e.target.value)}>
+              <option value="">Choose a practice location…</option>
+              {choices.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
           </label>
-        ))}
+          {filled && <p role="status" className="hint">{filled}</p>}
+          {conflicts && (
+            <FillConflicts conflicts={conflicts.list} onKeep={() => setConflicts(null)}
+              onApply={(fields) => { setDraft((d) => ({ ...d, ...Object.fromEntries(fields.map((f) => [f, conflicts.patch[f]])) })); setConflicts(null); }} />
+          )}
+        </div>
+      )}
+      <div className="grid">
+        {LOCATION_FIELDS.map((f) => {
+          if (f.field === 'billing_address_same' || f.field === 'correspondence_address_same') {
+            const flag = f.field;
+            return (
+              <label key={flag} className="same-as">
+                <span><input type="checkbox" checked={draft[flag] === 'Yes'} onChange={(e) => set(flag, e.target.checked ? 'Yes' : 'No')} />
+                  {' '}{SAME_LABEL[flag]} same as service location</span>
+              </label>
+            );
+          }
+          return (
+            <label key={f.field}>{f.label}
+              {f.kind === 'yesno'
+                ? <select value={String(draft[f.field] ?? '')} onChange={(e) => set(f.field, e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select>
+                : <input value={String(shown[f.field] ?? '')} readOnly={locked.has(f.field)} onChange={(e) => set(f.field, e.target.value)} />}
+            </label>
+          );
+        })}
       </div>
       <DocumentsChecklist title="Group documents" types={GROUP_DOC_TYPES} docs={draft.documents}
         onChange={(documents) => setDraft((d) => ({ ...d, documents }))} />

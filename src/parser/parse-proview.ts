@@ -1,5 +1,5 @@
 import { todayIso } from '../model/dates';
-import type { CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem } from '../model/types';
+import type { CaqhAddress, CaqhLocationDetails, CaqhPracticeLocation, Confidence, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem, YesNo } from '../model/types';
 import {
   CAQH_FIELD_MAP, PROVIEW_HEADER, PROVIEW_LABELS as L, PROVIEW_SECTIONS, type ProviewSection,
 } from './caqh-field-map';
@@ -203,6 +203,101 @@ function parseWork(es: Entry[] = []): Array<Omit<WorkHistoryItem, 'id'>> {
   return jobs;
 }
 
+/** Sub-headings inside one practice location, in print order. */
+const LOC_SUBS = [
+  'Mailing Address', 'Phone Numbers', 'Phone Coverage', 'Tax Information', 'Network Denial', 'Office Hours', 'Patients',
+  'Colleagues', 'Covering Colleagues', 'Mid-Level Practitioners', 'Office Manager or Business Staff Contact',
+  'Credentialing Contact', 'Billing Contact', 'Payment and Remittance', 'Practice Limitations and Patient Populations',
+  'Accessibility', 'Telehealth', 'Services', 'Certifications',
+].map(key);
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const TIME = /^(\d{1,2}:\d{2}\s*[AP]M|none|closed)$/i;
+const yn = (s?: string): YesNo => (s === undefined || !s.trim() ? '' : yes(s) ? 'Yes' : /^n/i.test(s) ? 'No' : '');
+
+/** Text of a heading-like entry: a heading, or a label with no value. */
+const headText = (e: Entry) => key(e.kind === 'head' ? e.text : e.kind === 'pair' && !e.value ? e.label : '');
+
+/** The entries under one sub-heading (up to the next sub-heading). */
+function sub(es: Entry[], name: string): Entry[] {
+  const k = key(name);
+  const i = es.findIndex((e) => headText(e) === k);
+  if (i < 0) return [];
+  const j = es.findIndex((e, n) => n > i && LOC_SUBS.includes(headText(e)) && headText(e) !== k);
+  return es.slice(i + 1, j < 0 ? es.length : j);
+}
+
+function address(ps: Pair[], street1: string[], street2: string[]): CaqhAddress | null {
+  const a = {
+    address_1: get(ps, street1) ?? '', address_2: get(ps, street2) ?? '', city: get(ps, L.locCity) ?? '',
+    state: (get(ps, L.locState) ?? '').toUpperCase(), zip: get(ps, L.locZip) ?? '',
+  };
+  return a.address_1 || a.city ? a : null;
+}
+const person = (ps: Pair[]) => [get(ps, ['First Name']), get(ps, ['Middle Name']), get(ps, ['Last Name']), get(ps, ['Suffix'])]
+  .filter(Boolean).join(' ');
+
+/** "Mon 8:00 AM-5:00 PM; Tue ..." from the Office Hours rows. The start time can print on the line under the day. */
+function hours(es: Entry[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < es.length; i++) {
+    const e = es[i];
+    const t = e.kind === 'head' ? e.text : e.kind === 'pair' ? e.label : '';
+    const day = DAYS.find((d) => key(t).startsWith(key(d)));
+    if (!day) continue;
+    let start = e.kind === 'pair' && key(t).endsWith('starttime') ? e.value : '';
+    let end = '';
+    for (let j = i + 1; j < es.length && j <= i + 4; j++) {
+      const n = es[j];
+      if (n.kind === 'pair' && key(n.label) === 'starttime') start ||= n.value;
+      else if (!start && n.kind === 'head' && TIME.test(n.text.trim())) start = n.text.trim();
+      else if (n.kind === 'pair' && key(n.label) === 'endtime') { end = n.value; break; }
+    }
+    if (!start || !end || /^(none|closed)$/i.test(start) || /^(none|closed)$/i.test(end)) continue;
+    out.push(`${day.slice(0, 3)} ${start}-${end}`);
+  }
+  return out.join('; ');
+}
+
+function details(es: Entry[]): CaqhLocationDetails {
+  const ps = pairsOf(es);
+  const S = (name: string) => pairsOf(sub(es, name));
+  const tax = S('Tax Information'), phones = S('Phone Numbers'), cover = S('Phone Coverage');
+  const mgr = S('Office Manager or Business Staff Contact'), bill = S('Billing Contact'), pay = S('Payment and Remittance');
+  const billSame = yes(get(bill, ['Office Manager & Billing Contact are same ?', 'Office Manager & Billing Contact are same']));
+  const payIdx = idx(pay, ['Office Manager & Payee Contact are same ?', 'Office Manager & Payee Contact are same']);
+  const payee = payIdx < 0 || yes(pay[payIdx].value) ? [] : pay.slice(payIdx + 1);
+  const billAddr = billSame ? null : address(bill, L.locStreet1, L.locStreet2);
+  const payAddr = address(payee, L.locStreet1, L.locStreet2);
+  return {
+    office_type: get(ps, ['Office Type']) ?? '',
+    county: get(ps, ['County']) ?? '',
+    email: get(ps, ['Email Address']) ?? '',
+    fax: get(phones, ['Fax Number']) ?? get(ps, ['Fax Number']) ?? '',
+    correspondence_here: yn(get(ps, ['Can general correspondence be sent to this location?'])),
+    mailing: address(S('Mailing Address'), ['Street1', 'Street 1'], ['Street2', 'Street 2']),
+    group_npi: get(ps, ['Organization (Type 2) NPI']) ?? '',
+    group_medicaid_number: get(ps, ['Group Medicaid Number']) ?? '',
+    group_medicare_number: get(ps, ['Group Medicare Number']) ?? '',
+    w9_name: get(tax, ['Practice Name as it appears on the W-9']) ?? '',
+    group_name: get(tax, ['Group Name']) ?? '',
+    // An individual Tax ID can be the provider's SSN, which is only ever stored encrypted: never keep it here.
+    tax_id: /individual|ssn|social/i.test(get(tax, ['Type of Tax ID']) ?? '') ? '' : get(tax, ['Tax ID']) ?? '',
+    tax_id_type: get(tax, ['Type of Tax ID']) ?? '',
+    phone_24_7: yn(get(cover, ['Does this location provide 24hour/7day a week phone coverage?'])),
+    phone_coverage_type: get(cover, ['Phone Coverage Type']) ?? '',
+    handicap_accessible: yn(get(ps, ['Does this office provide handicapped accessibility ?'])),
+    accepting_new_patients: yn(get(ps, ['Do you accept new patients at this practice location?'])),
+    office_hours: hours(sub(es, 'Office Hours')),
+    office_manager: {
+      name: person(mgr), phone: get(mgr, ['Phone Number']) ?? '', fax: get(mgr, ['Fax Number']) ?? '',
+      email: get(mgr, ['E-mail Address', 'Email Address']) ?? '',
+    },
+    billing: billAddr && { ...billAddr, name: get(bill, ['Billing Company Name']) || person(bill) },
+    payee: payAddr && { ...payAddr, name: person(payee) },
+    check_payable_to: get(pay, ['Check Payable to']) ?? '',
+  };
+}
+
 function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
   // Sub-headings can print in either font, so match them as headings or as empty labels.
   const text = (e: Entry) => key(e.kind === 'head' ? e.text : e.kind === 'pair' ? e.label : '');
@@ -212,16 +307,19 @@ function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
   const list = es.slice(a < 0 ? 0 : a, z < 0 ? es.length : z);
   const starts = L.locStart.map(key);
   const hasStart = list.some((e) => starts.includes(text(e)));
-  const groups: Pair[][] = [];
+  const groups: Entry[][] = [];
   for (const e of list) {
     if (hasStart ? starts.includes(text(e)) : e.kind === 'pair' && is(e, L.locName)) groups.push([]);
-    if (e.kind === 'pair') groups.at(-1)?.push(e);
+    groups.at(-1)?.push(e);
   }
-  return groups.flatMap((b) => {
+  return groups.flatMap((g) => {
+    const b = pairsOf(g);
     const n = idx(b, L.locName);
     if (n < 0) return [];
     const end = idx(b, L.locMailing, n);
-    const addr = b.slice(n, end < 0 ? b.length : end);
+    const mailHead = g.findIndex((e) => headText(e) === key('Mailing Address'));
+    const addrEnd = end >= 0 ? end : mailHead < 0 ? b.length : pairsOf(g.slice(0, mailHead)).length;
+    const addr = b.slice(n, Math.max(addrEnd, n + 1));
     return [{
       name: b[n].value,
       address_1: get(addr, L.locStreet1) ?? '',
@@ -230,6 +328,7 @@ function parseLocations(es: Entry[] = []): CaqhPracticeLocation[] {
       state: get(addr, L.locState) ?? '',
       zip: get(addr, L.locZip) ?? '',
       phone: get(b, L.locPhone, n) ?? '',
+      details: details(g),
     }];
   });
 }

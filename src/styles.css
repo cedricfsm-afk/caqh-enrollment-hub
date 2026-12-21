@@ -176,3 +176,10 @@ button.pill { cursor: pointer; }
 .audit-diff .diff-after { background: #e2f5e6; color: #1b5e20; }
 .restore-preview { border-collapse: collapse; margin: 8px 0; }
 button.danger { background: #b3261e; color: #fff; }
+.caqh-fill { margin: 8px 0 12px; display: grid; gap: 6px; }
+.fill-conflicts { border: 1px solid #e0b252; background: #fff8e6; border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+.fill-conflicts ul { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 4px; }
+.modal .fill-conflicts label, .modal label.same-as { display: block; }
+.modal label.same-as { align-self: end; padding-bottom: 6px; }
+.fill-conflicts .old { text-decoration: line-through; color: #8a5a00; }
+.caqh-locs li { margin-bottom: 6px; }
