@@ -12,6 +12,11 @@ export class LockedError extends Error {
 interface StoredKeyring { salt: string; iv: string; wrapped: string }
 
 let dataKey: CryptoKey | null = null;
+/**
+ * The passcode of this unlocked session, kept in memory only so Export Backup can reuse it.
+ * Never written to IndexedDB, localStorage or anywhere else; cleared on lock.
+ */
+let sessionPass: string | null = null;
 const listeners = new Set<(unlocked: boolean) => void>();
 const notify = () => listeners.forEach((l) => l(dataKey !== null));
 
@@ -40,6 +45,7 @@ export async function setupPasscode(passcode: string): Promise<void> {
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
   await wrapAndStore(key, passcode);
   dataKey = key;
+  sessionPass = passcode;
   notify();
 }
 
@@ -61,20 +67,28 @@ export async function unlock(passcode: string): Promise<boolean> {
   const key = await tryUnwrap(passcode);
   if (!key) return false;
   dataKey = key;
+  sessionPass = passcode;
   notify();
   return true;
 }
 
 export function lock(): void {
   dataKey = null;
+  sessionPass = null;
   notify();
 }
+
+/** True while unlocked with a passcode typed in this session. */
+export const hasSessionPasscode = (): boolean => dataKey !== null && sessionPass !== null;
+/** The session passcode (memory only), or null when locked. */
+export const sessionPasscode = (): string | null => (dataKey ? sessionPass : null);
 
 export async function changePasscode(oldPasscode: string, next: string): Promise<boolean> {
   const key = await tryUnwrap(oldPasscode);
   if (!key) return false;
   await wrapAndStore(key, next);
   dataKey = key;
+  sessionPass = next;
   notify();
   return true;
 }
