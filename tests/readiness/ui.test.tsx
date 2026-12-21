@@ -63,8 +63,9 @@ describe('pre-export gate', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     const onClose = vi.fn();
     render(<RosterExportDialog onClose={onClose} />);
-    await u.selectOptions(await screen.findByLabelText('Preset'), 'tx_medicaid');
-    await waitFor(() => expect(screen.getAllByTestId('readiness-pill').length).toBe(2));
+    await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
+    await u.click(screen.getByRole('checkbox', { name: 'Superior (TX)' }));
+    await waitFor(() => expect(screen.getAllByTestId('readiness-pill').length).toBe(1));
     await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
     const gate = await screen.findByRole('alertdialog', { name: 'Pre-export gate' });
     expect(gate).toHaveTextContent('1 row is BLOCKED');
@@ -85,6 +86,8 @@ describe('pre-export gate', () => {
     const write = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     render(<RosterExportDialog onClose={() => {}} />);
+    await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
+    await u.click(screen.getByRole('checkbox', { name: 'Aetna' }));
     await screen.findByTestId('readiness-pill');
     await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
     expect(write).toHaveBeenCalledOnce();

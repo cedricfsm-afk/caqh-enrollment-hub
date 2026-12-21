@@ -196,13 +196,25 @@ export interface Enrollment {
   termination_reason: string;
 }
 
+/** A payer's own roster columns (names from the export column catalog), in file order. */
+export interface PayerLayout {
+  columns: string[];
+  /** Columns shown yellow when blank. */
+  required: string[];
+}
+
 export interface Payer {
   payer_id: string;
   name: string;
   category: string;
+  /** Layout template: action codes + starting columns. 'none' = start blank. */
   preset: PayerPreset;
   is_custom: boolean;
   sort_order: number;
+  /** Two-letter state this payer serves; '' or missing = any / national. */
+  state?: string;
+  /** This payer's edited roster layout. Missing = the template's columns. */
+  layout?: PayerLayout;
 }
 
 export type AuditAction =

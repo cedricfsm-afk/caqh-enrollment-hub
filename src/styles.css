@@ -75,13 +75,21 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .export-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
 .status-filter { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 0; }
 .modal .status-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
-.scope-filter { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 10px; max-height: 24vh; overflow: auto; }
+.scope-filter { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 10px; max-height: 24vh; overflow: auto; }
 .scope-loc { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px 6px; margin: 0; display: flex; flex-direction: column; gap: 3px; min-width: 220px; }
 .scope-loc legend { display: flex; gap: 8px; align-items: center; font-weight: 600; }
 .modal .scope-filter label.inline { display: inline-flex; gap: 4px; align-items: center; }
 .scope-filter .hint { margin: 0; font-size: 12px; font-weight: 400; }
 .scope-all { display: inline-flex; gap: 6px; font-weight: 400; }
 .scope-all button.link { background: none; border: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font-size: 12px; }
+.payer-filter { flex-direction: row; min-width: 0; }
+.payer-filter legend .scope-all { margin-left: 8px; }
+.payer-pick { display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.payer-pick button.link, .payer-filter legend button.link { background: none; border: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font-size: 12px; }
+.layout-editor .layout-cols { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px 6px 6px 34px; margin: 8px 0; }
+.layout-editor .layout-cols li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+.layout-editor .col-name { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.roster-block { min-width: 0; }
 .roster-section { display: flex; gap: 10px; align-items: center; margin: 12px 0 4px; font-size: 14px; }
 .roster-preview { overflow: auto; max-height: 52vh; border: 1px solid var(--line); border-radius: 8px; }
 .roster-preview table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }

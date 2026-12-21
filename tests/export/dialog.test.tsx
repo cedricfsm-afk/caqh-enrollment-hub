@@ -7,6 +7,8 @@ import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { RosterExportDialog } from '../../src/export/RosterExportDialog';
 import { loadSampleData } from '../../src/sample/sample-data';
 
+type U = ReturnType<typeof userEvent.setup>;
+
 beforeEach(async () => {
   lock();
   await db.delete();
@@ -16,117 +18,126 @@ beforeEach(async () => {
   await loadSampleData();
 });
 
+const mockClipboard = () => {
+  const write = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+  return write;
+};
+/** Opens the dialog with only these payers ticked. */
+async function open(u: U, payers: string[], noEnrollment = true) {
+  render(<RosterExportDialog onClose={() => {}} />);
+  await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
+  for (const p of payers) await u.click(screen.getByRole('checkbox', { name: p }));
+  if (!noEnrollment) await u.click(screen.getByRole('checkbox', { name: 'No enrollment' }));
+}
+const rows = () => within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row');
+
 describe('roster export dialog', () => {
-  it('previews rows with yellow blank-required cells and switches presets', async () => {
-    const u = userEvent.setup();
+  it('starts with the payers you have enrollments with, one table each', async () => {
     render(<RosterExportDialog onClose={() => {}} />);
-    await u.click(await screen.findByRole('checkbox', { name: 'No enrollment' }));
-    const table = await screen.findByRole('table', { name: 'Roster preview' });
-    expect(within(table).getAllByRole('row')).toHaveLength(2); // header + Aetna
+    await screen.findAllByRole('table', { name: /^Roster preview: / });
+    for (const p of ['Aetna', 'Medicare', 'Superior (TX)', 'TMHP (TX)', 'UHC', 'Wellmed']) {
+      expect(screen.getByRole('checkbox', { name: p })).toBeChecked();
+    }
+    expect(screen.getByRole('checkbox', { name: 'Cigna' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Export \d+ CSVs \(zip\)$/ })).toBeEnabled();
+  });
+
+  it('previews one payer in its own layout with yellow blank-required cells', async () => {
+    const u = userEvent.setup();
+    await open(u, ['Superior (TX)'], false);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const table = screen.getByRole('table', { name: 'Roster preview' });
+    expect(within(table).getAllByRole('columnheader')[1]).toHaveTextContent('Action_Type');
     expect(table.querySelectorAll('td.blank-required').length).toBeGreaterThan(0);
-    await u.selectOptions(screen.getByLabelText('Preset'), 'tx_medicaid');
-    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row')).toHaveLength(3));
-    await u.click(screen.getByRole('checkbox', { name: 'Approved' }));
-    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row')).toHaveLength(2));
+    await u.click(screen.getByRole('checkbox', { name: 'In Review' }));
+    expect(await screen.findByText(/No enrollments match/)).toBeInTheDocument();
   });
 
   it('copies TSV with a header row', async () => {
     const u = userEvent.setup();
-    const write = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
-    render(<RosterExportDialog onClose={() => {}} />);
-    await u.click(await screen.findByRole('checkbox', { name: 'No enrollment' }));
-    await screen.findByRole('table', { name: 'Roster preview' });
+    const write = mockClipboard();
+    await open(u, ['Aetna'], false);
+    await waitFor(() => expect(rows()).toHaveLength(2));
     await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
-    expect(write).toHaveBeenCalledOnce();
     const tsv = write.mock.calls[0][0] as string;
     expect(tsv.split('\n')[0].split('\t')[0]).toBe('Update_Type');
     expect(tsv.split('\n')).toHaveLength(2);
     expect(await screen.findByRole('status')).toHaveTextContent('Copied 1 rows');
   });
 
-  it('disables export when no rows match', async () => {
+  it('asks for a payer when none is ticked', async () => {
     const u = userEvent.setup();
-    render(<RosterExportDialog onClose={() => {}} />);
-    await u.click(await screen.findByRole('checkbox', { name: 'No enrollment' }));
-    await screen.findByRole('table', { name: 'Roster preview' });
-    await u.click(screen.getByRole('checkbox', { name: 'Submitted' }));
-    expect(await screen.findByText(/No enrollments match/)).toBeInTheDocument();
+    await open(u, []);
+    expect(await screen.findByText('Tick one or more payers above.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+  });
+
+  it('No enrollment rows keep the payer name and blank the action, regardless of status', async () => {
+    const u = userEvent.setup();
+    const write = mockClipboard();
+    await open(u, ['Aetna']);
+    // Rivera is enrolled; Okafor and both Nguyen assignments have no Aetna enrollment.
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    for (const st of ['Draft', 'Submitted', 'In Review', 'Approved']) await u.click(screen.getByRole('checkbox', { name: st }));
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    expect(within(screen.getByRole('table', { name: 'Roster preview' })).getByRole('rowheader', { name: /SAMPLE-Okafor.*No enrollment/ }))
+      .toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
+    const lines = (write.mock.calls.at(-1)![0] as string).split('\n');
+    expect(lines).toHaveLength(4);
+    expect(lines[1].split('\t')[0]).toBe('');
   });
 
   it('picks locations and providers at each location; only those rows export', async () => {
     const u = userEvent.setup();
-    const write = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
-    render(<RosterExportDialog onClose={() => {}} />);
-    await u.click(await screen.findByRole('checkbox', { name: 'No enrollment' }));
-    await screen.findByRole('table', { name: 'Roster preview' });
-    await u.selectOptions(screen.getByLabelText('Preset'), 'tx_medicaid');
-    const rows = () => within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row');
-    await waitFor(() => expect(rows()).toHaveLength(3));
-
+    const write = mockClipboard();
+    await open(u, ['Superior (TX)', 'TMHP (TX)'], false);
+    await waitFor(() => expect(screen.getAllByRole('table', { name: /^Roster preview: / })).toHaveLength(2));
     const north = screen.getByRole('group', { name: 'SAMPLE Lone Star – North Austin' });
-    // Providers come from assignments: Nguyen is assigned here but has no TX Medicaid enrollment.
     expect(within(north).getByRole('checkbox', { name: /SAMPLE-Rivera, Alicia/ })).toBeChecked();
-    expect(within(north).getByText(/no matching enrollments/)).toBeInTheDocument();
+    expect(within(north).getByText(/no matching enrollments/)).toBeInTheDocument(); // Nguyen
 
-    // Untick the Houston location: its rows leave the preview.
+    // Untick Houston: Superior (Okafor) has no rows left, so only TMHP shows.
     await u.click(screen.getByRole('checkbox', { name: 'SAMPLE Gulf Coast – Houston Medical Center' }));
     await waitFor(() => expect(rows()).toHaveLength(2));
-    expect(screen.getByRole('table', { name: 'Roster preview' })).toHaveTextContent('SAMPLE-Rivera');
-    expect(screen.getByRole('table', { name: 'Roster preview' })).not.toHaveTextContent('SAMPLE-Okafor');
-
+    expect(screen.getByText('No rows for: Superior (TX).')).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
     const anyway = screen.queryByRole('button', { name: 'Export Anyway (Flagged)' });
     if (anyway) await u.click(anyway);
     await waitFor(() => expect(write).toHaveBeenCalled());
     const tsv = write.mock.calls.at(-1)![0] as string;
-    expect(tsv.split('\n')).toHaveLength(2);
     expect(tsv).toContain('SAMPLE-Rivera');
     expect(tsv).not.toContain('SAMPLE-Okafor');
 
-    // Untick the only remaining provider: nothing to export.
     await u.click(within(north).getByRole('checkbox', { name: /SAMPLE-Rivera, Alicia/ }));
     expect(await screen.findByText(/No enrollments match/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
   });
 
-  it('No enrollment adds assigned providers with blank payer cells, so a location exports regardless of status', async () => {
+  it('edits a payer layout: remove, reorder, add a column, mark required, reset', async () => {
     const u = userEvent.setup();
-    const write = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
-    render(<RosterExportDialog onClose={() => {}} />);
-    const table = await screen.findByRole('table', { name: 'Roster preview' });
-    expect(screen.getByRole('checkbox', { name: 'No enrollment' })).toBeChecked();
-    // Commercial: Rivera·Aetna plus Okafor and Nguyen, who are assigned but have no commercial enrollment.
-    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(4));
-    expect(within(table).getByRole('rowheader', { name: /SAMPLE-Okafor.*No enrollment/ })).toBeInTheDocument();
-    // Even with every status unticked, the location's assigned providers still export.
-    for (const st of ['Draft', 'Submitted', 'In Review', 'Approved']) await u.click(screen.getByRole('checkbox', { name: st }));
-    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row')).toHaveLength(3));
-    await u.click(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' }));
-    const lines = (write.mock.calls.at(-1)![0] as string).split('\n');
-    expect(lines).toHaveLength(3);
-    expect(lines[1].split('\t')[0]).toBe(''); // Update_Type blank: no enrollment
-  });
-
-  it('picks payers within a preset and can export all presets at once', async () => {
-    const u = userEvent.setup();
-    render(<RosterExportDialog onClose={() => {}} />);
-    await u.click(await screen.findByRole('checkbox', { name: 'No enrollment' }));
-    await u.selectOptions(screen.getByLabelText('Preset'), 'tx_medicaid');
-    const rows = () => within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row');
-    await waitFor(() => expect(rows()).toHaveLength(3));
-    await u.click(screen.getByRole('checkbox', { name: /^Superior/ }));
+    await open(u, ['Aetna'], false);
     await waitFor(() => expect(rows()).toHaveLength(2));
-    expect(screen.getByRole('table', { name: 'Roster preview' })).not.toHaveTextContent('SAMPLE-Okafor');
+    await u.click(screen.getByRole('button', { name: 'Edit layout: Aetna' }));
+    const ed = screen.getByRole('region', { name: 'Export layout: Aetna' });
+    await u.click(within(ed).getByRole('button', { name: 'Remove Update_Type' }));
+    await u.click(within(ed).getByRole('button', { name: 'Move Termination_Reason up' }));
+    await u.selectOptions(within(ed).getByLabelText('Add column'), 'Medicare_PTAN');
+    await u.click(within(ed).getByRole('button', { name: 'Add' }));
+    await u.click(within(ed).getByRole('button', { name: 'Save layout' }));
 
-    await u.selectOptions(screen.getByLabelText('Preset'), 'all');
-    const tables = await screen.findAllByRole('table', { name: /^Roster preview: / });
-    expect(tables).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'Copy for Sheets (TSV)' })).toBeDisabled();
-    expect(screen.getAllByRole('button', { name: 'Copy this layout (TSV)' })).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'Export CSVs (zip)' })).toBeEnabled();
+    await waitFor(async () => expect((await db.payers.get('aetna'))?.layout?.columns.slice(0, 2)).toEqual(['Termination_Reason', 'Effective_Date']));
+    const aetna = (await db.payers.get('aetna'))!;
+    expect(aetna.layout!.columns.at(-1)).toBe('Medicare_PTAN');
+    expect(aetna.layout!.columns).not.toContain('Update_Type');
+    expect((await db.payers.get('bcbs'))?.layout).toBeUndefined(); // other payers untouched
+    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('columnheader')[1])
+      .toHaveTextContent('Termination_Reason'));
+
+    await u.click(screen.getByRole('button', { name: 'Edit layout: Aetna' }));
+    await u.click(screen.getByRole('button', { name: 'Reset to template' }));
+    await u.click(screen.getByRole('button', { name: 'Save layout' }));
+    await waitFor(async () => expect((await db.payers.get('aetna'))?.layout?.columns[0]).toBe('Update_Type'));
   });
 });

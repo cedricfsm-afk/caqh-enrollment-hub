@@ -29,12 +29,13 @@ test('phase 3 smoke: readiness pills, findings, pre-export gate, all local', asy
 
   await page.getByRole('button', { name: 'Roster Export' }).click();
   const dlg = page.getByRole('dialog', { name: 'Roster export' });
-  await dlg.getByLabel('Preset').selectOption('tx_medicaid');
+  await dlg.getByRole('button', { name: 'Clear payers' }).click();
+  await dlg.getByRole('checkbox', { name: 'Superior (TX)' }).check();
   await dlg.getByRole('button', { name: 'Export CSV' }).click();
   const gate = dlg.getByRole('alertdialog', { name: 'Pre-export gate' });
   await expect(gate).toContainText('1 row is BLOCKED');
   const [download] = await Promise.all([page.waitForEvent('download'), gate.getByRole('button', { name: 'Export Anyway (Flagged)' }).click()]);
-  expect(download.suggestedFilename()).toMatch(/^roster-tx-medicaid-/);
+  expect(download.suggestedFilename()).toMatch(/^roster-superior-/);
   await expect(dlg.getByRole('status')).toContainText('1 flagged BLOCKED');
 
   expect(offenders).toEqual([]);
