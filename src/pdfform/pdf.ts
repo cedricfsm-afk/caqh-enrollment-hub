@@ -1,3 +1,4 @@
+import { fmtDate } from '../model/dates';
 import {
   PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField, StandardFonts, type PDFField,
 } from 'pdf-lib';
@@ -76,6 +77,6 @@ export async function fillPdf(template: Uint8Array, mapping: Mapping, ctx: FillC
 
 const safe = (s: string) => s.trim().replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'Unknown';
 
-/** `[LastName]_[FirstName]_[TemplateName]_[YYYY-MM-DD].pdf` */
+/** `[LastName]_[FirstName]_[TemplateName]_[MM-DD-YYYY].pdf`; `today` is ISO. */
 export const outputFileName = (last: string, first: string, template: string, today: string): string =>
-  `${safe(last)}_${safe(first)}_${safe(template)}_${today}.pdf`;
+  `${safe(last)}_${safe(first)}_${safe(template)}_${fmtDate(today)}.pdf`;

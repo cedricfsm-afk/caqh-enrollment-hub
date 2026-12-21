@@ -21,7 +21,7 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'PDF Forms' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports' }).click();
   const scr = page.getByRole('region', { name: 'PDF form filler' });
   const [sample] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Download Sample Test PDF' }).click()]);
   expect(sample.suggestedFilename()).toBe('SAMPLE_Test_Enrollment_Form.pdf');
@@ -38,11 +38,11 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await scr.getByLabel('Select all').check();
   const [zipDl] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Generate 3 PDFs (.zip)' }).click()]);
-  expect(zipDl.suggestedFilename()).toMatch(/^Batch_3_Test-Form_\d{4}-\d{2}-\d{2}\.zip$/);
+  expect(zipDl.suggestedFilename()).toMatch(/^Batch_3_Test-Form_\d{2}-\d{2}-\d{4}\.zip$/);
   const zip = await JSZip.loadAsync(readFileSync(await zipDl.path()));
   const names = Object.keys(zip.files).sort();
   expect(names).toHaveLength(3);
-  expect(names[0]).toMatch(/^SAMPLE-Nguyen_Grace_Test-Form_\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect(names[0]).toMatch(/^SAMPLE-Nguyen_Grace_Test-Form_\d{2}-\d{2}-\d{4}\.pdf$/);
   const rivera = names.find((n) => n.startsWith('SAMPLE-Rivera'))!;
   const form = (await PDFDocument.load(await zip.file(rivera)!.async('uint8array'))).getForm();
   expect(form.getTextField('SSN').getText()).toBe('900112222');
@@ -52,13 +52,13 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await page.reload();
   await page.getByLabel('Passcode').fill('phase five pass');
   await page.getByRole('button', { name: 'Unlock' }).click();
-  await page.getByRole('button', { name: 'PDF Forms' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports' }).click();
   await scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true }).click();
   await expect(scr.getByLabel('Source for SSN')).toHaveValue('provider.ssn_full');
   await scr.getByRole('radio', { name: 'Flatten PDF' }).check();
   await scr.getByRole('group', { name: 'Providers to generate' }).getByLabel(/SAMPLE-Okafor/).check();
   const [one] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Generate PDF' }).click()]);
-  expect(one.suggestedFilename()).toMatch(/^SAMPLE-Okafor_Daniel_Test-Form_\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect(one.suggestedFilename()).toMatch(/^SAMPLE-Okafor_Daniel_Test-Form_\d{2}-\d{2}-\d{4}\.pdf$/);
   expect((await PDFDocument.load(readFileSync(await one.path()))).getForm().getFields()).toHaveLength(0);
 
   expect(offenders).toEqual([]);

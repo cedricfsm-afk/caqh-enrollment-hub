@@ -12,6 +12,7 @@ import { digitsOnly } from '../model/ssn';
 import { ScheduleEditor } from './ScheduleEditor';
 import { FillConflicts } from './FillConflicts';
 import { Modal } from '../ui/Modal';
+import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 
 /** Fields the "Same as service location" boxes fill in. */
 const COPIED: Record<'billing_address_same' | 'correspondence_address_same', Array<keyof Location>> = {
@@ -26,6 +27,8 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
   const [draft, setDraft] = useState<Location>(location);
   const [conflicts, setConflicts] = useState<{ list: FillConflict[]; patch: Record<string, string> } | null>(null);
   const [filled, setFilled] = useState('');
+  useUnsaved(JSON.stringify(draft) !== JSON.stringify(location));
+  const cancel = () => { if (confirmDiscard()) onClose(); };
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
   const choices: Choice[] = providers.flatMap((p) => p.caqh_practice_locations.map((loc, i) => ({
     key: `${p.provider_id}:${i}`, loc,
@@ -48,7 +51,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
   }
 
   return (
-    <Modal label="Edit location" onClose={onClose} className="wide"
+    <Modal label="Edit location" onClose={cancel} className="wide"
       onSubmit={async (e) => { e.preventDefault(); await upsert('locations', applySameAsService({ ...draft, ein_tin: digitsOnly(draft.ein_tin) }), 'ui'); onClose(); }}>
       <h2>{location.service_location_name || 'New location'}</h2>
       {choices.length > 0 && (
@@ -105,7 +108,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
       <DocumentsChecklist title="Group documents" types={GROUP_DOC_TYPES} docs={draft.documents}
         onChange={(documents) => setDraft((d) => ({ ...d, documents }))} />
       <div className="row-actions">
-        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="button" onClick={cancel}>Cancel</button>
         <button type="submit">Save location</button>
       </div>
     </Modal>

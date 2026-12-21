@@ -40,14 +40,14 @@ describe('templates + batch generate', () => {
     const t = (await db.pdf_templates.get(id))!;
     const files = await generateFiles(t, { providerIds: ids, locationId: 'sample-loc-1', flatten: false, today: '2026-12-19' });
     expect(files.map((f) => f.name)).toEqual([
-      'SAMPLE-Rivera_Alicia_Test-Form_2026-12-19.pdf', 'SAMPLE-Okafor_Daniel_Test-Form_2026-12-19.pdf', 'SAMPLE-Nguyen_Grace_Test-Form_2026-12-19.pdf',
+      'SAMPLE-Rivera_Alicia_Test-Form_12-19-2026.pdf', 'SAMPLE-Okafor_Daniel_Test-Form_12-19-2026.pdf', 'SAMPLE-Nguyen_Grace_Test-Form_12-19-2026.pdf',
     ]);
     const form = (await PDFDocument.load(files[0].bytes)).getForm();
     expect(form.getTextField('SSN').getText()).toBe('900112222');
     expect(form.getTextField('Group NPI').getText()).toBe((await db.locations.get('sample-loc-1'))!.group_npi);
 
     const zip = await packageFiles(files, t.name, '2026-12-19');
-    expect(zip.name).toBe('Batch_3_Test-Form_2026-12-19.zip');
+    expect(zip.name).toBe('Batch_3_Test-Form_12-19-2026.zip');
     const names = Object.keys((await JSZip.loadAsync(await zip.blob.arrayBuffer())).files);
     expect(names.sort()).toEqual(files.map((f) => f.name).sort());
 
@@ -68,6 +68,6 @@ describe('templates + batch generate', () => {
     const p = (await db.providers.get('sample-prov-1'))!;
     await db.providers.put({ ...p, provider_id: 'clone' });
     const files = await generateFiles((await db.pdf_templates.get(id))!, { providerIds: ['sample-prov-1', 'clone'], locationId: '', flatten: false, today: '2026-12-19' });
-    expect(files.map((f) => f.name)).toEqual(['SAMPLE-Rivera_Alicia_Dup_2026-12-19.pdf', 'SAMPLE-Rivera_Alicia_Dup_2026-12-19 (2).pdf']);
+    expect(files.map((f) => f.name)).toEqual(['SAMPLE-Rivera_Alicia_Dup_12-19-2026.pdf', 'SAMPLE-Rivera_Alicia_Dup_12-19-2026 (2).pdf']);
   });
 });

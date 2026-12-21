@@ -47,7 +47,7 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
   expect(icsText).toContain('BEGIN:VCALENDAR');
   expect(icsText).not.toMatch(/SAMPLE|Okafor|Rivera|Nguyen|S900/);
 
-  await page.getByRole('button', { name: 'Back to Workspace' }).click();
+  await page.getByRole('button', { name: 'Provider Info' }).click();
   const okafor = page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ });
   await expect(okafor).toBeVisible();
 

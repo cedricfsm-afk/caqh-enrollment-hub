@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { savePayerLayout } from '../db/payers';
 import type { Payer } from '../model/types';
+import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 import { COLUMN_CATALOG, TEMPLATE_LABELS, templateLayout } from './presets';
 
 /** Edit one payer's roster columns: add, remove, reorder, mark required. */
@@ -9,6 +10,8 @@ export function LayoutEditor({ payer, onClose }: { payer: Payer; onClose: () => 
   const [columns, setColumns] = useState<string[]>(start.columns);
   const [required, setRequired] = useState<Set<string>>(new Set(start.required));
   const [adding, setAdding] = useState('');
+  useUnsaved(columns.join('|') !== start.columns.join('|')
+    || [...required].sort().join('|') !== [...start.required].sort().join('|'));
   const available = COLUMN_CATALOG.filter((c) => !columns.includes(c));
 
   const move = (i: number, d: -1 | 1) => setColumns((cur) => {
@@ -28,7 +31,7 @@ export function LayoutEditor({ payer, onClose }: { payer: Payer; onClose: () => 
 
   return (
     <section className="layout-editor" aria-label={`Export layout: ${payer.name}`}>
-      <h3>Export layout: {payer.name}{payer.state ? ` (${payer.state})` : ''}</h3>
+      <h2>Export layout: {payer.name}{payer.state ? ` (${payer.state})` : ''}</h2>
       <p className="hint">
         Template: {TEMPLATE_LABELS[payer.preset]}{payer.layout ? ' (edited)' : ''}. Columns export in this order.
         Required columns show yellow when blank.
@@ -60,7 +63,7 @@ export function LayoutEditor({ payer, onClose }: { payer: Payer; onClose: () => 
       </div>
       <div className="row-actions">
         <button type="button" onClick={reset}>Reset to template</button>
-        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="button" onClick={() => { if (confirmDiscard()) onClose(); }}>Cancel</button>
         <button type="button" onClick={() => void save()}>Save layout</button>
       </div>
     </section>

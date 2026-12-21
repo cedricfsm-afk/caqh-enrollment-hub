@@ -18,7 +18,7 @@ describe('location editor: Facility/Group fields', () => {
   it('saves type, schedule and an owner whose SSN is stored encrypted and shown masked', async () => {
     const u = userEvent.setup();
     render(<LocationEditor location={blankLocation('l1')} onClose={() => {}} />);
-    await u.type(screen.getByLabelText('Clinic/Group type'), 'FQHC');
+    await u.type(screen.getByLabelText('Facility/Group type'), 'FQHC');
     await u.type(screen.getByLabelText('Credentialing contact name'), 'SAMPLE Casey');
     await u.click(screen.getByLabelText('Wed open'));
     expect(screen.getByLabelText('Wed start')).toHaveValue('08:00');

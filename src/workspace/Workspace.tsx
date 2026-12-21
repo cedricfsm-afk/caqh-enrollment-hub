@@ -1,9 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Settings } from '../app/Settings';
 import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
-import { RosterExportDialog } from '../export/RosterExportDialog';
 import { db } from '../db/db';
 import { ExpirationsDashboard } from '../expirations/ExpirationsDashboard';
 import { upsert } from '../db/repo';
@@ -18,18 +17,16 @@ import { AuditLogView } from '../audit/AuditLogView';
 import { BackupBanner } from './BackupBanner';
 import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
+import { confirmDiscard } from '../ui/unsaved';
 import { FacilityDetails } from './FacilityDetails';
+import { FormsHub } from './FormsHub';
 import { ImportReviewModal } from './ImportReviewModal';
 import { LocationEditor } from './LocationEditor';
 import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
 import { TopBar, type View } from './TopBar';
 
-// PDF and Excel form tools pull in pdf-lib and JSZip: load them only when opened.
-const PdfFormFiller = lazy(() => import('../pdfform/PdfFormFiller').then((m) => ({ default: m.PdfFormFiller })));
-const SheetFormFiller = lazy(() => import('../sheetform/SheetFormFiller').then((m) => ({ default: m.SheetFormFiller })));
-
-type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'roster' | 'duplicates';
+type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'duplicates';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -44,6 +41,7 @@ export function Workspace() {
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
   const [view, setView] = useState<View>('workspace');
+  const [tabClicks, setTabClicks] = useState(0);
 
   useEffect(() => {
     if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
@@ -53,9 +51,18 @@ export function Workspace() {
   }, [providers, providerId]);
 
   const provider = providers.find((p) => p.provider_id === providerId);
-  const importFiles = async (files: File[]) => {
-    if (files.length) setPlan(await planImport(files));
+  /** Closes whatever is open, then goes on. Unsaved edits ask first. */
+  const leave = (go: () => void) => {
+    if (!confirmDiscard()) return;
+    setDialog(null);
+    setEditing(null);
+    setPlan(null);
+    go();
   };
+  const importFiles = (files: File[]) => {
+    if (files.length) leave(() => void planImport(files).then(setPlan));
+  };
+  const editLocation = (l: Location | undefined) => leave(() => { setEditing(l ?? null); setDialog('location'); });
   const addProvider = async () => {
     const id = newId();
     await upsert('providers', blankProvider(id), 'ui');
@@ -68,20 +75,17 @@ export function Workspace() {
       className={dragging ? 'workspace dragging' : 'workspace'}
       onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
       onDragLeave={() => setDragging(false)}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); void importFiles([...e.dataTransfer.files]); }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); importFiles([...e.dataTransfer.files]); }}
     >
       <TopBar
         locations={locations} locationId={locationId} onLocation={setLocationId}
-        onImport={(f) => void importFiles(f)} onSample={() => void loadSampleData()}
-        onRosterExport={() => setDialog('roster')}
+        onImport={importFiles} onSample={() => void loadSampleData()}
         view={view}
-        onView={(v) => { setDialog(null); setEditing(null); setPlan(null); setView(v); }}
-        onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
-        onSettings={() => setDialog('settings')} onLock={lock}
-        onEditLocation={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }}
-        onAddLocation={() => { const l = blankLocation(newId()); setEditing(l); setDialog('location'); }}
-        onFacility={() => { setDialog(null); setView('facility'); }}
-        away={view !== 'workspace' || dialog !== null || plan !== null}
+        onView={(v) => leave(() => { setView(v); setTabClicks((n) => n + 1); })}
+        onBackup={() => leave(() => setDialog('backup'))} onRestore={() => leave(() => setDialog('restore'))}
+        onSettings={() => leave(() => setDialog('settings'))} onLock={() => leave(lock)}
+        onEditLocation={() => editLocation(locations.find((l) => l.location_id === locationId))}
+        onAddLocation={() => editLocation(blankLocation(newId()))}
       />
       <div className="notices">
         <BackupBanner onExport={() => setDialog('backup')} />
@@ -89,14 +93,10 @@ export function Workspace() {
       </div>
       {view !== 'workspace' ? (
         <main className="view">
-          <Suspense fallback={<p className="empty" role="status">Loading…</p>}>
-            {view === 'expirations' ? <ExpirationsDashboard />
-              : view === 'pdf' ? <PdfFormFiller />
-              : view === 'sheet' ? <SheetFormFiller />
-              : view === 'audit' ? <AuditLogView />
-              : <FacilityDetails location={locations.find((l) => l.location_id === locationId)}
-                  onEdit={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }} />}
-          </Suspense>
+          {view === 'expirations' ? <ExpirationsDashboard />
+            : view === 'forms' ? <FormsHub onFix={() => setView('workspace')} closeSignal={tabClicks} />
+            : view === 'audit' ? <AuditLogView />
+            : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} />}
         </main>
       ) : (
       <div className="panes">
@@ -111,8 +111,7 @@ export function Workspace() {
         </aside>
       </div>
       )}
-      {dialog === 'location' && editing && <LocationEditor location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
-      {dialog === 'roster' && <RosterExportDialog onClose={() => setDialog(null)} />}
+      {dialog === 'location' && editing && <LocationEditor key={editing.location_id} location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
       {dialog === 'duplicates' && readiness && (
         <DuplicatesDialog pairs={readiness.duplicates} ignored={readiness.ignored} onClose={() => setDialog(null)} />
       )}

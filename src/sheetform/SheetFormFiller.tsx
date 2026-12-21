@@ -10,6 +10,7 @@ import { generateSheet, usesFullSsnSheet } from './fill';
 import { SHEET_SOURCES } from './sources';
 import { deleteSheetTemplate, listSheetTemplates, saveSheetTemplate } from './store';
 import { suggestColumns } from './suggest';
+import { usePicks, type Picks } from '../workspace/picks';
 import { HEAD_ROWS, colLetter, inspectXlsx, type SheetInfo } from './xlsx';
 
 interface Draft {
@@ -70,7 +71,9 @@ async function logSheetGeneration(name: string, providers: string[], rows: numbe
   });
 }
 
-export function SheetFormFiller() {
+export function SheetFormFiller({ picks }: { picks?: Picks }) {
+  const own = usePicks();
+  const { providerIds: picked, setProviderIds: setPicked, locationIds: locIds, setLocationIds: setLocIds } = picks ?? own;
   const templates = useLiveQuery(listSheetTemplates, []) ?? [];
   const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
@@ -78,8 +81,6 @@ export function SheetFormFiller() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
-  const [locIds, setLocIds] = useState<string[]>([]);
-  const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   const say = (m: string) => { setMsg(m); setError(''); };
@@ -173,9 +174,9 @@ export function SheetFormFiller() {
   return (
     <section className="expirations pdf-filler" aria-label="Excel and CSV form filler">
       <header className="exp-head">
-        <h2>Excel / CSV Forms</h2>
+        <h2 className="sr-only">Payer Spreadsheets</h2>
         <div className="actions">
-          <label className="button">
+          <label className="button primary">
             Upload payer Excel or CSV template
             <input type="file" accept=".xlsx,.xlsm,.csv,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden
               onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
@@ -266,23 +267,23 @@ export function SheetFormFiller() {
               {locations.map((l) => (
                 <label key={l.location_id} className="inline">
                   <input type="checkbox" checked={locIds.includes(l.location_id)}
-                    onChange={(e) => setLocIds((c) => (e.target.checked ? [...c, l.location_id] : c.filter((x) => x !== l.location_id)))} />
+                    onChange={({ target }) => setLocIds((c) => (target.checked ? [...c, l.location_id] : c.filter((x) => x !== l.location_id)))} />
                   {locName(l.location_id)}
                 </label>
               ))}
             </div>
             <div role="group" aria-label="Providers to fill">
               <label className="inline"><input type="checkbox" checked={!!providers.length && picked.length === providers.length}
-                onChange={(e) => setPicked(e.target.checked ? providers.map((p) => p.provider_id) : [])} />Select all</label>
+                onChange={(e) => { const on = e.target.checked; setPicked(() => (on ? providers.map((p) => p.provider_id) : [])); }} />Select all</label>
               {locIds.length > 0 && (
-                <button type="button" onClick={() => setPicked(providers.filter((p) => atPicked.has(p.provider_id)).map((p) => p.provider_id))}>
+                <button type="button" onClick={() => setPicked(() => providers.filter((p) => atPicked.has(p.provider_id)).map((p) => p.provider_id))}>
                   Pick providers at these locations
                 </button>
               )}
               {providers.map((p) => (
                 <label key={p.provider_id} className="inline">
                   <input type="checkbox" checked={picked.includes(p.provider_id)}
-                    onChange={(e) => setPicked((c) => (e.target.checked ? [...c, p.provider_id] : c.filter((x) => x !== p.provider_id)))} />
+                    onChange={({ target }) => setPicked((c) => (target.checked ? [...c, p.provider_id] : c.filter((x) => x !== p.provider_id)))} />
                   {p.legal_last_name || '(no last name)'}, {p.legal_first_name}
                   {locIds.length > 0 && !atPicked.has(p.provider_id) && <span className="muted"> (not at picked locations)</span>}
                 </label>

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EnrollmentStatus, Payer, PayerPreset } from '../model/types';
 import { loadReadinessIndex } from '../readiness/batch';
 import { ReadinessPill } from '../readiness/ReadinessPill';
@@ -10,6 +10,7 @@ import {
   packageRosterCsv, providerName, rosterTsv, scopeOptions, withoutTerminated, type RosterTable,
 } from './roster';
 import { Modal } from '../ui/Modal';
+import { confirmDiscard } from '../ui/unsaved';
 
 type Action = 'CSV' | 'TSV';
 const QUICK: PayerPreset[] = ['commercial', 'tx_medicaid', 'medicare'];
@@ -24,7 +25,8 @@ const setMany = (set: Set<string>, keys: string[], off: boolean) => {
   return n;
 };
 
-export function RosterExportDialog({ onClose }: { onClose: () => void }) {
+/** Roster Export panel. `onFix` takes the user to their provider data; a new `closeSignal` closes the layout editor. */
+export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; closeSignal?: number }) {
   const [statuses, setStatuses] = useState<EnrollmentStatus[]>(DEFAULT_STATUSES);
   const [unenrolled, setUnenrolled] = useState(true);
   const [msg, setMsg] = useState('');
@@ -37,6 +39,7 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
   const [offLocs, setOffLocs] = useState<Set<string>>(new Set());
   const [offPairs, setOffPairs] = useState<Set<string>>(new Set());
   const [showTerminated, setShowTerminated] = useState(false);
+  useEffect(() => setEditing(null), [closeSignal]);
   const fullSnapshot = useLiveQuery(loadSnapshot, []);
   const snapshot = useMemo(() => (fullSnapshot && !showTerminated ? withoutTerminated(fullSnapshot) : fullSnapshot), [fullSnapshot, showTerminated]);
   const readiness = useLiveQuery(loadReadinessIndex, []);
@@ -118,17 +121,14 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
   const visible = tables;
   const empty = rowCount(visible) === 0;
   const multi = visible.length > 1;
-  if (editing) {
-    return (
-      <Modal label="Roster export" onClose={() => setEditing(null)} className="xwide">
-        <h2>Roster Export</h2>
-        <LayoutEditor payer={allPayers.find((p) => p.payer_id === editing.payer_id) ?? editing} onClose={() => setEditing(null)} />
-      </Modal>
-    );
-  }
   return (
-    <Modal label="Roster export" onClose={onClose} className="xwide">
-      <h2>Roster Export</h2>
+    <section className="roster-panel" aria-label="Roster export">
+      <h2 className="sr-only">Roster Export</h2>
+      {editing && (
+        <Modal label="Edit export layout" onClose={() => { if (confirmDiscard()) setEditing(null); }} className="wide">
+          <LayoutEditor payer={allPayers.find((p) => p.payer_id === editing.payer_id) ?? editing} onClose={() => setEditing(null)} />
+        </Modal>
+      )}
       <div className="export-controls">
         <fieldset className="status-filter">
           <legend>Include statuses</legend>
@@ -169,7 +169,7 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
       </fieldset>
       <fieldset className="scope-filter" aria-label="Locations and providers">
         <legend>Locations and providers</legend>
-        {scope.length === 0 && <p className="hint">No locations yet. Add one in the workspace first.</p>}
+        {scope.length === 0 && <p className="hint">No locations yet. Add one in Facility Info first.</p>}
         {scope.map(({ location, providers }) => {
           const locOn = !offLocs.has(location.location_id);
           const name = locationName(location);
@@ -261,7 +261,7 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
               <li key={r.key}>{r.label}: {readiness?.byEnrollment.get(r.key)?.findings.find((f) => f.severity === 'BLOCKER')?.message}</li>
             ))}
           </ul>
-          <button type="button" onClick={() => { setGate(null); onClose(); }}>Fix First</button>
+          <button type="button" onClick={() => { setGate(null); onFix(); }}>Fix First</button>
           <button type="button" onClick={() => {
             const g = gate;
             setGate(null);
@@ -271,11 +271,10 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
       )}
       {msg && <p role="status">{msg}</p>}
       <div className="row-actions">
-        <button type="button" onClick={onClose}>Close</button>
         <button type="button" disabled={empty || multi} title={multi ? 'Each payer has its own columns: use "Copy this payer" above.' : undefined}
           onClick={() => attempt('TSV', visible)}>Copy for Sheets (TSV)</button>
-        <button type="button" disabled={empty} onClick={() => attempt('CSV', visible)}>{multi ? `Export ${visible.length} CSVs (zip)` : 'Export CSV'}</button>
+        <button type="button" className="primary" disabled={empty} onClick={() => attempt('CSV', visible)}>{multi ? `Export ${visible.length} CSVs (zip)` : 'Export CSV'}</button>
       </div>
-    </Modal>
+    </section>
   );
 }

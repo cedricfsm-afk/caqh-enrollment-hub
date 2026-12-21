@@ -17,6 +17,12 @@ export function fmtDate(iso: string): string {
   return m ? `${m[2]}-${m[3]}-${m[1]}` : iso;
 }
 
+/** Timestamp → local `MM-DD-YYYY h:mm:ss AM`. */
+export function fmtDateTime(timestamp: string): string {
+  const d = new Date(timestamp);
+  return `${fmtDate(isoDate(d))} ${d.getHours() % 12 || 12}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+}
+
 /**
  * Typed date → ISO YYYY-MM-DD. Takes MM-DD-YYYY (also with / or .; 1-digit month/day are fine) and ISO.
  * '' → ''. Anything else, or an impossible date such as 02-30-2026, → null.

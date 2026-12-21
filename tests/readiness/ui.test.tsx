@@ -5,7 +5,7 @@ import { db } from '../../src/db/db';
 import { seedPayers } from '../../src/db/payers';
 import { upsert } from '../../src/db/repo';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
-import { RosterExportDialog } from '../../src/export/RosterExportDialog';
+import { RosterExport } from '../../src/export/RosterExport';
 import { loadSampleData } from '../../src/sample/sample-data';
 import { Workspace } from '../../src/workspace/Workspace';
 
@@ -62,7 +62,7 @@ describe('pre-export gate', () => {
     const write = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     const onClose = vi.fn();
-    render(<RosterExportDialog onClose={onClose} />);
+    render(<RosterExport onFix={onClose} />);
     await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
     await u.click(screen.getByRole('checkbox', { name: 'Superior (TX)' }));
     await waitFor(() => expect(screen.getAllByTestId('readiness-pill').length).toBe(1));
@@ -85,7 +85,7 @@ describe('pre-export gate', () => {
     const u = userEvent.setup();
     const write = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
-    render(<RosterExportDialog onClose={() => {}} />);
+    render(<RosterExport onFix={() => {}} />);
     await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
     await u.click(screen.getByRole('checkbox', { name: 'Aetna' }));
     await screen.findByTestId('readiness-pill');
