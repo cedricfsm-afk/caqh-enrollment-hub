@@ -7,6 +7,7 @@ import { RosterExportDialog } from '../export/RosterExportDialog';
 import { db } from '../db/db';
 import { ExpirationsDashboard } from '../expirations/ExpirationsDashboard';
 import { PdfFormFiller } from '../pdfform/PdfFormFiller';
+import { SheetFormFiller } from '../sheetform/SheetFormFiller';
 import { upsert } from '../db/repo';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
 import { blankLocation, blankProvider } from '../model/factories';
@@ -38,7 +39,7 @@ export function Workspace() {
   const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
-  const [view, setView] = useState<'workspace' | 'expirations' | 'pdf' | 'audit'>('workspace');
+  const [view, setView] = useState<'workspace' | 'expirations' | 'pdf' | 'sheet' | 'audit'>('workspace');
 
   useEffect(() => {
     if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
@@ -71,6 +72,7 @@ export function Workspace() {
         onRosterExport={() => setDialog('roster')}
         onExpirations={() => setView('expirations')}
         onPdfForms={() => setView('pdf')}
+        onSheetForms={() => setView('sheet')}
         onAuditLog={() => setView('audit')}
         onBackup={() => setDialog('backup')} onRestore={() => setDialog('restore')}
         onSettings={() => setDialog('settings')} onLock={lock}
@@ -81,6 +83,7 @@ export function Workspace() {
       <Tips />
       {view === 'expirations' ? <ExpirationsDashboard onBack={() => setView('workspace')} />
         : view === 'pdf' ? <PdfFormFiller onBack={() => setView('workspace')} />
+        : view === 'sheet' ? <SheetFormFiller onBack={() => setView('workspace')} />
         : view === 'audit' ? <AuditLogView onBack={() => setView('workspace')} /> : (
       <div className="panes">
         <RosterSidebar providers={providers} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}

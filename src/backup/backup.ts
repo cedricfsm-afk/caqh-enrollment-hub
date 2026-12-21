@@ -7,7 +7,7 @@ import { fromB64, randomBytes, toB64 } from '../crypto/b64';
 import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
 import { isoDate } from '../model/dates';
-import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider } from '../model/types';
+import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider, SheetTemplate } from '../model/types';
 import { DUP_IGNORED_KEY } from '../readiness/batch';
 import { RENEWAL_KEY } from '../expirations/store';
 
@@ -18,6 +18,7 @@ export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate
 
 type BackupProvider = Omit<Provider, 'ssn_encrypted'> & { ssn_plain: string };
 type BackupTemplate = Omit<PdfTemplate, 'pdf_bytes'> & { pdf_b64: string };
+type BackupSheetTemplate = Omit<SheetTemplate, 'file_bytes'> & { file_b64: string };
 
 export interface Payload {
   exported_at: string;
@@ -32,6 +33,8 @@ export interface Payload {
   meta?: MetaRow[];
   /** Added in Phase 5; older backups lack it (restore then leaves saved templates alone). */
   pdf_templates?: BackupTemplate[];
+  /** Excel/CSV roster templates; older backups lack it (restore then leaves them alone). */
+  sheet_templates?: BackupSheetTemplate[];
 }
 
 interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
@@ -49,6 +52,7 @@ export async function exportBackup(passphrase: string): Promise<Blob> {
     audit_log: await db.audit_log.toArray(),
     meta: (await db.meta.bulkGet(BACKED_UP_META)).filter((r): r is MetaRow => !!r),
     pdf_templates: (await db.pdf_templates.toArray()).map(({ pdf_bytes, ...t }) => ({ ...t, pdf_b64: toB64(pdf_bytes) })),
+    sheet_templates: (await db.sheet_templates.toArray()).map(({ file_bytes, ...t }) => ({ ...t, file_b64: toB64(file_bytes) })),
   };
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
@@ -66,7 +70,7 @@ const isPayload = (p: unknown): p is Payload =>
 export type RestoreMode = 'replace' | 'merge';
 export type BackupError = 'wrong_passphrase' | 'corrupt' | 'unsupported_version';
 export type BackupKind = 'encrypted' | 'plain' | 'corrupt';
-export const BACKUP_TABLES = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log', 'pdf_templates'] as const;
+export const BACKUP_TABLES = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log', 'pdf_templates', 'sheet_templates'] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 export interface RestorePreview {
   /** Rows in the file, per table. */
@@ -129,11 +133,12 @@ export async function readBackup(file: Blob, passphrase = ''): Promise<ReadResul
 const rowsOf = (p: Payload): Record<BackupTable, Array<Record<string, unknown>>> => ({
   providers: p.providers, locations: p.locations, assignments: p.assignments, enrollments: p.enrollments,
   payers: p.payers, audit_log: p.audit_log, pdf_templates: p.pdf_templates ?? [],
+  sheet_templates: p.sheet_templates ?? [],
 } as unknown as Record<BackupTable, Array<Record<string, unknown>>>);
 
 function rowKey(t: BackupTable, r: Record<string, unknown>): string | string[] {
   if (t === 'audit_log') return r.log_id as string;
-  if (t === 'pdf_templates') return r.template_id as string;
+  if (t === 'pdf_templates' || t === 'sheet_templates') return r.template_id as string;
   return keyOf(t, r) as string | string[];
 }
 
@@ -174,8 +179,11 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
   const templates = Array.isArray(payload.pdf_templates)
     ? payload.pdf_templates.map(({ pdf_b64, ...t }) => ({ ...t, pdf_bytes: fromB64(pdf_b64) }))
     : null;
+  const sheets = Array.isArray(payload.sheet_templates)
+    ? payload.sheet_templates.map(({ file_b64, ...t }) => ({ ...t, file_bytes: fromB64(file_b64) }))
+    : null;
   const incoming: Record<BackupTable, Array<Record<string, unknown>>> = {
-    ...rowsOf(payload), providers, pdf_templates: templates ?? [],
+    ...rowsOf(payload), providers, pdf_templates: templates ?? [], sheet_templates: sheets ?? [],
   } as unknown as Record<BackupTable, Array<Record<string, unknown>>>;
   const counts: Record<string, number> = {};
   try {
@@ -183,6 +191,7 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
       if (mode === 'replace') {
         for (const t of BACKUP_TABLES) {
           if (t === 'pdf_templates' && !templates) { counts[t] = 0; continue; } // older backup: leave saved templates alone
+          if (t === 'sheet_templates' && !sheets) { counts[t] = 0; continue; }
           await tbl(t).clear();
           await tbl(t).bulkAdd(incoming[t]);
           counts[t] = incoming[t].length;

@@ -262,7 +262,9 @@ export interface Payer {
 export type AuditAction =
   | 'CREATE' | 'UPDATE' | 'DELETE' | 'PDF_IMPORT_OVERWRITE' | 'MERGE' | 'BULK_ROSTER_EXPORT' | 'REVERT'
   /** Phase 6: filled-PDF batch from the Phase 5 form filler (counts and names only). */
-  | 'PDF_FORM_GENERATE';
+  | 'PDF_FORM_GENERATE'
+  /** Filled Excel/CSV roster template (counts and names only). */
+  | 'SHEET_FORM_GENERATE';
 
 export interface AuditChange {
   field: string;
@@ -295,6 +297,27 @@ export interface PdfTemplate {
   file_name: string;
   pdf_bytes: Uint8Array;
   /** PDF field name → source key (e.g. 'provider.individual_npi'); '' = leave blank. */
+  mapping: Record<string, string>;
+  created_at: string; // ISO
+  updated_at: string; // ISO
+}
+
+/** A payer's blank Excel or CSV roster template + how its columns map to app fields (no provider data). */
+export interface SheetTemplate {
+  template_id: string;
+  name: string;
+  file_name: string;
+  kind: 'xlsx' | 'csv';
+  file_bytes: Uint8Array;
+  /** Worksheet name (xlsx only; '' for csv). */
+  sheet_name: string;
+  /** 1-based row holding the column headers. */
+  header_row: number;
+  /** 1-based row where filled rows start. */
+  first_data_row: number;
+  /** One row per provider, or one per provider at each picked location. */
+  row_mode: 'provider' | 'provider_location';
+  /** Column letter (A, B, …, AB) → source key; '' = leave blank. */
   mapping: Record<string, string>;
   created_at: string; // ISO
   updated_at: string; // ISO
