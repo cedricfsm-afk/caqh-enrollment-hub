@@ -6,7 +6,7 @@ import type {
   Assignment, Enrollment, EnrollmentStatus, Location, Payer, Provider,
 } from '../model/types';
 import { toCsv, toTsv } from './format';
-import { GETTERS, PRESETS, type ExportPreset, type RowCtx } from './presets';
+import { GETTERS, PRESETS, payerDef, type ExportPreset, type PresetDef, type RowCtx } from './presets';
 
 export const ALL_STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
 /** Default export filter: every status except Denied (design §11). */
@@ -35,6 +35,11 @@ export interface RosterRow {
 
 export interface RosterTable {
   preset: ExportPreset;
+  /** Set for a per-payer roster (one payer, its own layout). */
+  payer?: Payer;
+  /** Shown above the table and used in the file name. */
+  title: string;
+  fileStem: string;
   headers: string[];
   rows: RosterRow[];
   missingCount: number;
@@ -147,13 +152,10 @@ export function joinRows(
     || cmp(a.location.service_location_name, b.location.service_location_name));
 }
 
-export function buildRoster(
-  s: Snapshot, preset: ExportPreset, statuses?: EnrollmentStatus[], opts?: RosterOptions,
-): RosterTable {
-  const def = PRESETS[preset];
+function toTable(rows: RowCtx[], def: PresetDef, extra: Pick<RosterTable, 'preset' | 'payer' | 'title' | 'fileStem'>): RosterTable {
   const req = new Set(def.required);
   let missingCount = 0;
-  const rows = joinRows(s, preset, statuses, opts).map((r): RosterRow => {
+  const out = rows.map((r): RosterRow => {
     const cells = def.columns.map((h): RosterCell => {
       const value = (GETTERS[h]?.(r, def) ?? '').trim();
       const required = req.has(h) || !!def.requiredWhen?.[h]?.(r);
@@ -167,7 +169,32 @@ export function buildRoster(
       cells,
     };
   });
-  return { preset, headers: def.columns, rows, missingCount };
+  return { ...extra, headers: def.columns, rows: out, missingCount };
+}
+
+/** Roster for a whole template family (the 3 spec layouts). */
+export function buildRoster(
+  s: Snapshot, preset: ExportPreset, statuses?: EnrollmentStatus[], opts?: RosterOptions,
+): RosterTable {
+  const def = PRESETS[preset];
+  return toTable(joinRows(s, preset, statuses, opts), def, { preset, title: def.label, fileStem: def.fileStem });
+}
+
+/**
+ * Roster for one payer in its own layout. "No enrollment" rows (opts.unenrolled) are
+ * assigned providers with no enrollment at this payer; they keep the payer's name.
+ * null when the payer has no columns.
+ */
+export function buildPayerRoster(
+  s: Snapshot, payer: Payer, statuses?: EnrollmentStatus[], opts: Omit<RosterOptions, 'payers'> = {},
+): RosterTable | null {
+  const def = payerDef(payer);
+  if (!def) return null;
+  // Join against this payer only, whatever its template, so every payer gets its own file.
+  const only: Snapshot = { ...s, payers: [{ ...payer, preset: def.id }] };
+  const rows = joinRows(only, def.id, statuses, { ...opts, payers: new Set([payer.payer_id]) })
+    .map((r) => (r.noEnrollment ? { ...r, payer } : r));
+  return toTable(rows, def, { preset: def.id, payer, title: def.label, fileStem: def.fileStem });
 }
 
 const values = (t: RosterTable) => t.rows.map((r) => r.cells.map((c) => c.value));
@@ -177,25 +204,32 @@ export const rosterTsv = (t: RosterTable): string => toTsv(t.headers, values(t))
 /** One table → its CSV; several → a .zip with one CSV per preset. */
 export async function packageRosterCsv(tables: RosterTable[], now: Date): Promise<{ name: string; blob: Blob }> {
   if (tables.length === 1) {
-    return { name: rosterFileName(tables[0].preset, now), blob: new Blob([rosterCsv(tables[0])], { type: 'text/csv;charset=utf-8' }) };
+    return { name: stemFileName(tables[0].fileStem, now), blob: new Blob([rosterCsv(tables[0])], { type: 'text/csv;charset=utf-8' }) };
   }
   const zip = new JSZip();
-  for (const t of tables) zip.file(rosterFileName(t.preset, now), rosterCsv(t));
+  const used = new Set<string>();
+  for (const t of tables) {
+    let name = stemFileName(t.fileStem, now);
+    for (let i = 2; used.has(name); i++) name = stemFileName(`${t.fileStem}-${i}`, now);
+    used.add(name);
+    zip.file(name, rosterCsv(t));
+  }
   const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
-  return { name: rosterFileName('all', now).replace(/\.csv$/, '.zip'), blob };
+  return { name: stemFileName('payers', now).replace(/\.csv$/, '.zip'), blob };
 }
 
-export const rosterFileName = (preset: ExportPreset | 'all', now: Date): string => {
+export const stemFileName = (stem: string, now: Date): string => {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `roster-${preset === 'all' ? 'all-presets' : PRESETS[preset].fileStem}-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.csv`;
+  return `roster-${stem}-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.csv`;
 };
+export const rosterFileName = (preset: ExportPreset, now: Date): string => stemFileName(PRESETS[preset].fileStem, now);
 
 /** Audit entry for an export: counts only, never row values. */
 export async function logRosterExport(t: RosterTable, format: 'CSV' | 'TSV', blockedRows = 0): Promise<void> {
   const flag = blockedRows ? `, flagged: ${blockedRows} BLOCKED` : '';
   await logAction({
-    action_type: 'BULK_ROSTER_EXPORT', entity_type: 'roster', entity_id: t.preset,
-    entity_label: `${PRESETS[t.preset].label}: ${t.rows.length} rows (${format}${flag})`, source: 'ui',
+    action_type: 'BULK_ROSTER_EXPORT', entity_type: 'roster', entity_id: t.payer?.payer_id ?? t.preset,
+    entity_label: `${t.title}: ${t.rows.length} rows (${format}${flag})`, source: 'ui',
     changes: [
       { field: 'rows', before: null, after: t.rows.length }, { field: 'blank_required', before: null, after: t.missingCount },
       ...(blockedRows ? [{ field: 'blocked_rows', before: null, after: blockedRows }] : []),

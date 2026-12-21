@@ -1,3 +1,4 @@
+import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
@@ -5,7 +6,7 @@ import { SEED_PAYERS, seedPayers } from '../../src/db/payers';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { GETTERS, PRESETS, PRESET_ORDER } from '../../src/export/presets';
 import {
-  buildRoster, joinRows, loadSnapshot, logRosterExport, pairKey, rosterCsv, rosterFileName, rosterTsv, scopeOptions,
+  buildPayerRoster, buildRoster, joinRows, packageRosterCsv, loadSnapshot, logRosterExport, pairKey, rosterCsv, rosterFileName, rosterTsv, scopeOptions,
 } from '../../src/export/roster';
 import { upsert } from '../../src/db/repo';
 import { loadSampleData } from '../../src/sample/sample-data';
@@ -137,5 +138,36 @@ describe('roster join', () => {
     expect(opts.map((o) => o.location.location_id).sort()).toEqual(['sample-loc-1', 'sample-loc-2']);
     const loc1 = opts.find((o) => o.location.location_id === 'sample-loc-1')!;
     expect(loc1.providers.map((p) => p.provider.provider_id).sort()).toEqual(['sample-prov-1', 'sample-prov-3']);
+  });
+
+  it('builds one roster per payer in its own layout; Triwest starts with no columns', async () => {
+    const s = await loadSnapshot();
+    const pay = (id: string) => s.payers.find((p) => p.payer_id === id)!;
+    const aetna = buildPayerRoster(s, pay('aetna'))!;
+    expect(aetna.headers[0]).toBe('Update_Type');
+    expect(aetna.rows.map((r) => r.key)).toEqual(['sample-prov-1|sample-loc-1|aetna']);
+    expect(aetna.fileStem).toBe('aetna');
+    // Unenrolled rows keep the payer (Payer_MCO_Name filled) with a blank action.
+    const sup = buildPayerRoster(s, pay('superior'), undefined, { unenrolled: true })!;
+    expect(sup.title).toBe('Superior (TX)');
+    const blank = sup.rows.filter((r) => r.label.endsWith('No enrollment'));
+    expect(blank).toHaveLength(3);
+    expect(blank.every((r) => r.cells[sup.headers.indexOf('Payer_MCO_Name')].value === 'Superior')).toBe(true);
+    expect(blank.every((r) => r.cells[0].value === '')).toBe(true);
+    expect(buildPayerRoster(s, pay('triwest'))).toBeNull();
+    const custom = buildPayerRoster(s, { ...pay('triwest'), layout: { columns: ['Provider_Last_Name'], required: [] } }, undefined, { unenrolled: true })!;
+    expect(custom.headers).toEqual(['Provider_Last_Name']);
+    expect(custom.rows).toHaveLength(4);
+  });
+
+  it('packages one CSV, or a zip with one CSV per payer', async () => {
+    const s = await loadSnapshot();
+    const now = new Date(2026, 11, 21);
+    const pay = (id: string) => buildPayerRoster(s, s.payers.find((p) => p.payer_id === id)!)!;
+    expect((await packageRosterCsv([pay('aetna')], now)).name).toBe('roster-aetna-2026-12-21.csv');
+    const z = await packageRosterCsv([pay('aetna'), pay('tmhp')], now);
+    expect(z.name).toBe('roster-payers-2026-12-21.zip');
+    const zip = await JSZip.loadAsync(await z.blob.arrayBuffer());
+    expect(Object.keys(zip.files).sort()).toEqual(['roster-aetna-2026-12-21.csv', 'roster-tmhp-2026-12-21.csv']);
   });
 });

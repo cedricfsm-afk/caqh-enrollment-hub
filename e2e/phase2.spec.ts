@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import JSZip from 'jszip';
 
 const ORIGIN = 'http://localhost:4173';
 
@@ -21,36 +22,43 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   await page.getByRole('button', { name: 'Roster Export' }).click();
   const dlg = page.getByRole('dialog', { name: 'Roster export' });
   await dlg.getByRole('checkbox', { name: 'No enrollment' }).uncheck();
-  await dlg.getByLabel('Preset').selectOption('tx_medicaid');
-  const table = dlg.getByRole('table', { name: 'Roster preview' });
-  await expect(table.getByRole('row')).toHaveCount(3);
-  await expect(table.locator('td.blank-required').first()).toHaveCSS('background-color', 'rgb(255, 243, 163)');
+  await dlg.getByRole('button', { name: 'Clear payers' }).click();
+  await dlg.getByRole('checkbox', { name: 'TMHP (TX)' }).check();
+  await dlg.getByRole('checkbox', { name: 'Superior (TX)' }).check();
+  // One table and one file per payer.
+  await expect(dlg.getByRole('table', { name: /^Roster preview: / })).toHaveCount(2);
+  const superior = dlg.getByRole('table', { name: 'Roster preview: Superior (TX)' });
+  await expect(superior.locator('td.blank-required').first()).toHaveCSS('background-color', 'rgb(255, 243, 163)');
 
-  // Phase 3: one TX Medicaid row is BLOCKED, so the pre-export gate asks first.
-  await dlg.getByRole('button', { name: 'Export CSV' }).click();
+  // Phase 3: the Superior row is BLOCKED, so the pre-export gate asks first.
+  await dlg.getByRole('button', { name: 'Export 2 CSVs (zip)' }).click();
   const anyway = dlg.getByRole('button', { name: 'Export Anyway (Flagged)' });
   const [download] = await Promise.all([page.waitForEvent('download'), anyway.click()]);
-  expect(download.suggestedFilename()).toMatch(/^roster-tx-medicaid-\d{4}-\d{2}-\d{2}\.csv$/);
-  const csv = readFileSync(await download.path(), 'utf8');
+  expect(download.suggestedFilename()).toMatch(/^roster-payers-\d{4}-\d{2}-\d{2}\.zip$/);
+  const zip = await JSZip.loadAsync(readFileSync(await download.path()));
+  const names = Object.keys(zip.files).sort();
+  expect(names).toHaveLength(2);
+  expect(names[0]).toMatch(/^roster-superior-/);
+  expect(names[1]).toMatch(/^roster-tmhp-/);
+  const csv = await zip.file(names[1])!.async('string');
   expect(csv.split('\r\n')[0]).toMatch(/^Action_Type,Effective_Date,Payer_MCO_Name,/);
   expect(csv).toContain('***-**-2222');
   expect(csv).not.toMatch(/900-?11-?2222/);
 
-  await dlg.getByRole('button', { name: 'Copy for Sheets (TSV)' }).click();
-  await anyway.click();
-  await expect(dlg.getByRole('status')).toContainText('Copied 2 rows');
+  await dlg.getByRole('region', { name: 'TMHP (TX) roster' }).getByRole('button', { name: 'Copy this payer (TSV)' }).click();
+  await expect(dlg.getByRole('status')).toContainText('Copied 1 rows');
   const tsv = await page.evaluate(() => navigator.clipboard.readText());
-  expect(tsv.split('\n')).toHaveLength(3);
+  expect(tsv.split('\n')).toHaveLength(2);
   expect(tsv.split('\n')[0].split('\t')).toHaveLength(55);
 
-  // Location / provider picker: untick Houston, only the North Austin row is left.
+  // Location / provider picker: untick Houston, only the North Austin (TMHP) row is left.
   await dlg.getByRole('checkbox', { name: 'SAMPLE Gulf Coast – Houston Medical Center' }).uncheck();
+  const table = dlg.getByRole('table', { name: 'Roster preview' });
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).not.toContainText('SAMPLE-Okafor');
-  // "No enrollment" adds Nguyen, assigned to North Austin with no TX Medicaid enrollment.
+  // "No enrollment" adds Nguyen, assigned to North Austin with no enrollment at these payers.
   await dlg.getByRole('checkbox', { name: 'No enrollment' }).check();
-  await expect(table.getByRole('row')).toHaveCount(3);
-  await expect(table).toContainText('SAMPLE-Nguyen, Grace · SAMPLE Lone Star – North Austin · No enrollment');
+  await expect(dlg.getByRole('table', { name: 'Roster preview: TMHP (TX)' })).toContainText('SAMPLE-Nguyen, Grace · SAMPLE Lone Star – North Austin · No enrollment');
 
   expect(offenders).toEqual([]);
   await ctx.close();

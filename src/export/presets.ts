@@ -222,3 +222,40 @@ export const PRESETS: Record<ExportPreset, PresetDef> = {
 };
 
 export const PRESET_ORDER: ExportPreset[] = ['commercial', 'tx_medicaid', 'medicare'];
+
+/** Every column the app knows how to fill, A–Z: the choices in the layout editor. */
+export const COLUMN_CATALOG: string[] = Object.keys(GETTERS).sort();
+
+/** Template used for action codes when a payer has no roster template ('none'). */
+const FALLBACK_TEMPLATE: ExportPreset = 'commercial';
+
+export const TEMPLATE_LABELS: Record<PayerPreset, string> = {
+  commercial: 'Commercial',
+  tx_medicaid: 'Medicaid & MCO (Texas columns)',
+  medicare: 'Medicare & Medicare Advantage',
+  none: 'Blank (add columns yourself)',
+};
+
+/** The template's starting layout for a payer ('none' = no columns). */
+export const templateLayout = (preset: PayerPreset): { columns: string[]; required: string[] } =>
+  preset === 'none' ? { columns: [], required: [] } : { columns: [...PRESETS[preset].columns], required: [...PRESETS[preset].required] };
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'payer';
+
+/**
+ * This payer's own roster definition: its edited layout, or its template's columns.
+ * Action codes and conditional rules come from the template. null when it has no columns.
+ */
+export function payerDef(payer: Payer): PresetDef | null {
+  const base = PRESETS[payer.preset === 'none' ? FALLBACK_TEMPLATE : payer.preset];
+  const layout = payer.layout ?? templateLayout(payer.preset);
+  if (!layout.columns.length) return null;
+  return {
+    ...base,
+    label: payer.state ? `${payer.name} (${payer.state})` : payer.name,
+    fileStem: slug(payer.name),
+    columns: layout.columns,
+    required: layout.required,
+    requiredWhen: Object.fromEntries(Object.entries(base.requiredWhen ?? {}).filter(([c]) => layout.columns.includes(c))),
+  };
+}
