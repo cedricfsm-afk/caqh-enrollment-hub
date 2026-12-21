@@ -41,6 +41,39 @@ export interface CaqhPracticeLocation {
   state: string;
   zip: string;
   phone: string;
+  /** Extra clinic details read from a ProView print. Missing on older imports and on the simple sample layout. */
+  details?: CaqhLocationDetails;
+}
+
+/** A street address as CAQH lists it (mailing, billing contact, payee). */
+export interface CaqhAddress { address_1: string; address_2: string; city: string; state: string; zip: string }
+
+export interface CaqhLocationDetails {
+  office_type: string; // e.g. Primary Practice
+  county: string;
+  email: string;
+  fax: string;
+  /** "Can general correspondence be sent to this location?" */
+  correspondence_here: YesNo;
+  mailing: CaqhAddress | null;
+  group_npi: string;
+  group_medicaid_number: string;
+  group_medicare_number: string;
+  /** Name on the W-9. */
+  w9_name: string;
+  group_name: string;
+  tax_id: string;
+  tax_id_type: string; // Group | Individual
+  phone_24_7: YesNo;
+  phone_coverage_type: string;
+  handicap_accessible: YesNo;
+  accepting_new_patients: YesNo;
+  /** e.g. "Mon 8:00 AM-5:00 PM; Tue 8:00 AM-5:00 PM" (closed days left out). */
+  office_hours: string;
+  office_manager: { name: string; phone: string; fax: string; email: string };
+  billing: (CaqhAddress & { name: string }) | null;
+  payee: (CaqhAddress & { name: string }) | null;
+  check_payable_to: string;
 }
 
 /** One license as listed in CAQH (all active ones are kept; the primary_license_* fields hold the main one). */
@@ -148,11 +181,14 @@ export interface Location {
   service_county: string;
   service_phone: string;
   service_fax: string;
+  service_email: string;
   billing_address_same: YesNo;
   billing_address_1: string;
   billing_city: string;
   billing_state: string;
   billing_zip: string;
+  /** Yes = correspondence goes to the service address (fields are copied on save). Missing on older records. */
+  correspondence_address_same?: YesNo;
   correspondence_address_1: string;
   correspondence_city: string;
   correspondence_state: string;
@@ -161,6 +197,12 @@ export interface Location {
   payto_city: string;
   payto_state: string;
   payto_zip: string;
+  group_medicaid_number: string;
+  group_medicare_number: string;
+  office_manager_name: string;
+  office_manager_phone: string;
+  office_manager_fax: string;
+  office_manager_email: string;
   clia_number: string;
   after_hours_access: YesNo;
   handicap_accessible: YesNo;

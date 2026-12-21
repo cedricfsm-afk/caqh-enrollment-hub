@@ -74,10 +74,39 @@ describe('parseCaqh on the ProView print layout', () => {
   it('reads only active practice locations', async () => {
     const r = await parse(fixture('caqh_proview_sample.pdf'));
     if (!r.ok) throw new Error(r.error);
-    expect(r.practiceLocations).toEqual([
+    expect(r.practiceLocations).toMatchObject([
       { name: 'SAMPLE Example Pediatrics PA', address_1: '100 Sample Rd Ste 200', address_2: '', city: 'Sampleburg', state: 'TX', zip: '79990-1111', phone: '940-555-0100' },
       { name: 'SAMPLE Kids Urgent Care- North', address_1: '22 Example Blvd', address_2: '', city: 'Exampleton', state: 'TX', zip: '79991', phone: '817-555-0101' },
     ]);
+    expect(r.practiceLocations).toHaveLength(2);
+  });
+
+  it('reads the clinic details of each practice location', async () => {
+    const r = await parse(fixture('caqh_proview_sample.pdf'));
+    if (!r.ok) throw new Error(r.error);
+    const [a, b] = r.practiceLocations.map((l) => l.details);
+    expect(a).toEqual({
+      office_type: 'Primary Practice', county: 'Sample County', email: 'office@example.test', fax: '210-555-0199',
+      correspondence_here: 'Yes',
+      mailing: { address_1: 'PO Box 1', address_2: '', city: 'Mailtown', state: 'TX', zip: '79000' },
+      group_npi: '1987654328', group_medicaid_number: 'GM900001', group_medicare_number: '',
+      w9_name: 'SAMPLE Example Pediatrics PA LLC', group_name: '', tax_id: '900000001', tax_id_type: 'Group',
+      phone_24_7: 'No', phone_coverage_type: 'Answering Service', handicap_accessible: 'Yes', accepting_new_patients: 'Yes',
+      office_hours: 'Mon 8:00 AM-5:00 PM; Tue 8:00 AM-12:00 PM',
+      office_manager: { name: 'Pat Example', phone: '210-555-0150', fax: '210-555-0151', email: 'pat@example.test' },
+      billing: { name: 'Bill Sample', address_1: '77 Billing Way', address_2: 'Ste 5', city: 'Billtown', state: 'TX', zip: '79100' },
+      payee: null, check_payable_to: 'SAMPLE Example Pediatrics PA',
+    });
+    expect(b?.billing).toBeNull();
+    expect(b?.office_manager.name).toBe('Pat Example');
+  });
+
+  it('never keeps an individual Tax ID (it can be an SSN)', async () => {
+    const rows = PROVIEW_SAMPLE.rows.map((row) => ('r' in row && row.r[0][0] === 'Tax ID :'
+      ? { r: [['Tax ID :', '900554321'], ['Type of Tax ID :', 'Individual']] as Array<[string, string]> } : row));
+    const r = await parse(ab(await makeProviewPdf({ ...PROVIEW_SAMPLE, rows })));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.practiceLocations[0].details).toMatchObject({ tax_id: '', tax_id_type: 'Individual' });
   });
 
   it('reports a Yes disclosure answer and a held DEA', async () => {

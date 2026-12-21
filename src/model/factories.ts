@@ -19,10 +19,11 @@ export const blankProvider = (provider_id: string): Provider => ({
 export const blankLocation = (location_id: string): Location => ({
   location_id, group_name: '', dba_name: '', group_npi: '', ein_tin: '', service_location_name: '',
   service_address_1: '', service_address_2: '', service_city: '', service_state: 'TX', service_zip: '',
-  service_county: '', service_phone: '', service_fax: '', billing_address_same: 'Yes', billing_address_1: '',
-  billing_city: '', billing_state: '', billing_zip: '', correspondence_address_1: '', correspondence_city: '',
+  service_county: '', service_phone: '', service_fax: '', service_email: '', billing_address_same: 'Yes', billing_address_1: '',
+  billing_city: '', billing_state: '', billing_zip: '', correspondence_address_same: 'No', correspondence_address_1: '', correspondence_city: '',
   correspondence_state: '', correspondence_zip: '', payto_address_1: '', payto_city: '', payto_state: '',
-  payto_zip: '', clia_number: '', after_hours_access: '', handicap_accessible: '', cultural_competency: '',
+  payto_zip: '', group_medicaid_number: '', group_medicare_number: '',
+  office_manager_name: '', office_manager_phone: '', office_manager_fax: '', office_manager_email: '', clia_number: '', after_hours_access: '', handicap_accessible: '', cultural_competency: '',
   panel_id_or_ipa_site_code: '', documents: [],
 });
 

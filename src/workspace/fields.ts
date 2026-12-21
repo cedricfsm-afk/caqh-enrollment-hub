@@ -61,17 +61,25 @@ export const LOCATION_FIELDS: FieldDef<Location>[] = [
   { field: 'service_city', label: 'Service city' }, { field: 'service_state', label: 'Service state' },
   { field: 'service_zip', label: 'Service ZIP' }, { field: 'service_county', label: 'Service county' },
   { field: 'service_phone', label: 'Service phone' }, { field: 'service_fax', label: 'Service fax' },
+  { field: 'service_email', label: 'Service email' },
   yn('billing_address_same', 'Billing same as service'),
   { field: 'billing_address_1', label: 'Billing address' }, { field: 'billing_city', label: 'Billing city' },
   { field: 'billing_state', label: 'Billing state' }, { field: 'billing_zip', label: 'Billing ZIP' },
+  yn('correspondence_address_same', 'Correspondence same as service'),
   { field: 'correspondence_address_1', label: 'Correspondence address' }, { field: 'correspondence_city', label: 'Correspondence city' },
   { field: 'correspondence_state', label: 'Correspondence state' }, { field: 'correspondence_zip', label: 'Correspondence ZIP' },
   { field: 'payto_address_1', label: 'Pay-to address' }, { field: 'payto_city', label: 'Pay-to city' },
   { field: 'payto_state', label: 'Pay-to state' }, { field: 'payto_zip', label: 'Pay-to ZIP' },
+  { field: 'group_medicaid_number', label: 'Group Medicaid number' }, { field: 'group_medicare_number', label: 'Group Medicare number' },
+  { field: 'office_manager_name', label: 'Office manager' }, { field: 'office_manager_phone', label: 'Office manager phone' },
+  { field: 'office_manager_fax', label: 'Office manager fax' }, { field: 'office_manager_email', label: 'Office manager email' },
   { field: 'clia_number', label: 'CLIA number' }, yn('after_hours_access', 'After-hours access'),
   yn('handicap_accessible', 'Handicap accessible'), yn('cultural_competency', 'Cultural competency training'),
   { field: 'panel_id_or_ipa_site_code', label: 'Panel ID / IPA site code' },
 ];
+
+const LOC_LABELS = new Map<string, string>(LOCATION_FIELDS.map((f) => [f.field, f.label]));
+export const locationFieldLabel = (f: string): string => LOC_LABELS.get(f) ?? f;
 
 const LABELS = new Map<string, string>(PROVIDER_CARDS.flatMap((c) => c.fields.map((f) => [f.field, f.label] as [string, string])));
 LABELS.set('ssn', 'SSN');
