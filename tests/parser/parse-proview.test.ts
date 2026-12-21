@@ -52,8 +52,8 @@ describe('parseCaqh on the ProView print layout', () => {
     const r = await parse(fixture('caqh_proview_sample.pdf'));
     if (!r.ok) throw new Error(r.error);
     expect(r.practiceLocations).toEqual([
-      { name: 'SAMPLE Example Pediatrics PA', address_1: '100 Sample Rd Ste 200', address_2: '', city: 'Decatur', state: 'TX', zip: '76234-1111', phone: '940-555-0100' },
-      { name: 'SAMPLE Kids Urgent Care- North', address_1: '22 Example Blvd', address_2: '', city: 'Fort Worth', state: 'TX', zip: '76177', phone: '817-555-0101' },
+      { name: 'SAMPLE Example Pediatrics PA', address_1: '100 Sample Rd Ste 200', address_2: '', city: 'Sampleburg', state: 'TX', zip: '79990-1111', phone: '940-555-0100' },
+      { name: 'SAMPLE Kids Urgent Care- North', address_1: '22 Example Blvd', address_2: '', city: 'Exampleton', state: 'TX', zip: '79991', phone: '817-555-0101' },
     ]);
   });
 
