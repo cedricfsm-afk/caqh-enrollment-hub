@@ -9,6 +9,7 @@ import {
   ALL_STATUSES, DEFAULT_STATUSES, buildPayerRoster, loadSnapshot, locationName, logRosterExport,
   packageRosterCsv, providerName, rosterTsv, scopeOptions, withoutTerminated, type RosterTable,
 } from './roster';
+import { Modal } from '../ui/Modal';
 
 type Action = 'CSV' | 'TSV';
 const QUICK: PayerPreset[] = ['commercial', 'tx_medicaid', 'medicare'];
@@ -119,14 +120,14 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
   const multi = visible.length > 1;
   if (editing) {
     return (
-      <div className="modal xwide" role="dialog" aria-label="Roster export">
+      <Modal label="Roster export" onClose={() => setEditing(null)} className="xwide">
         <h2>Roster Export</h2>
         <LayoutEditor payer={allPayers.find((p) => p.payer_id === editing.payer_id) ?? editing} onClose={() => setEditing(null)} />
-      </div>
+      </Modal>
     );
   }
   return (
-    <div className="modal xwide" role="dialog" aria-label="Roster export">
+    <Modal label="Roster export" onClose={onClose} className="xwide">
       <h2>Roster Export</h2>
       <div className="export-controls">
         <fieldset className="status-filter">
@@ -222,7 +223,7 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
               ? <span className="missing-note">{t.missingCount} required {t.missingCount === 1 ? 'cell is' : 'cells are'} blank (yellow).</span>
               : t.rows.length > 0 && 'No required cells blank.'}
           </p>
-          <div className="roster-preview">
+          <div className="roster-preview" tabIndex={0} role="region" aria-label={`${t.title} preview (scroll)`}>
             <table aria-label={multi ? `Roster preview: ${t.title}` : 'Roster preview'}>
               <thead>
                 <tr>
@@ -275,6 +276,6 @@ export function RosterExportDialog({ onClose }: { onClose: () => void }) {
           onClick={() => attempt('TSV', visible)}>Copy for Sheets (TSV)</button>
         <button type="button" disabled={empty} onClick={() => attempt('CSV', visible)}>{multi ? `Export ${visible.length} CSVs (zip)` : 'Export CSV'}</button>
       </div>
-    </div>
+    </Modal>
   );
 }

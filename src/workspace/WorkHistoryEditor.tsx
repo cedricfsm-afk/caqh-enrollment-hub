@@ -16,7 +16,7 @@ export function WorkHistoryEditor({ provider }: { provider: Provider }) {
     <section className="card" aria-label="Work history">
       <h3>Work history</h3>
       <table>
-        <thead><tr>{COLS.map(([, l]) => <th key={l}>{l}</th>)}<th /></tr></thead>
+        <thead><tr>{COLS.map(([, l]) => <th key={l}>{l}</th>)}<th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {provider.work_history.map((w, i) => (
             <tr key={w.id}>

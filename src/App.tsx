@@ -31,7 +31,7 @@ export function App() {
   }, []);
 
   if (gate === 'loading') return null;
-  if (gate === 'setup') return <FirstRun />;
-  if (gate === 'locked') return <LockScreen />;
+  if (gate === 'setup') return <main><FirstRun /></main>;
+  if (gate === 'locked') return <main><LockScreen /></main>;
   return <Unlocked />;
 }

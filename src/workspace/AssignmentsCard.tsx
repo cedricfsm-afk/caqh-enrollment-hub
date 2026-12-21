@@ -23,11 +23,16 @@ export function AssignmentsCard({ provider, locations }: { provider: Provider; l
     await remove('assignments', [pid, l.location_id], 'ui');
   }
 
+  // One transaction over the stored rows (not the rendered list), so there is never a moment
+  // with two primaries or none, and a stale render can't skip a row.
   async function makePrimary(locationId: string) {
-    for (const a of assignments) {
-      const want = a.location_id === locationId;
-      if (a.is_primary_location !== want) await upsert('assignments', { ...a, is_primary_location: want }, 'ui');
-    }
+    await db.transaction('rw', db.assignments, db.audit_log, async () => {
+      const rows = await db.assignments.where('provider_id').equals(pid).toArray();
+      for (const a of rows) {
+        const want = a.location_id === locationId;
+        if (a.is_primary_location !== want) await upsert('assignments', { ...a, is_primary_location: want }, 'ui');
+      }
+    });
   }
 
   return (

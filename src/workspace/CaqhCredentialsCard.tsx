@@ -27,7 +27,7 @@ export function CaqhCredentialsCard({ provider }: { provider: Provider }) {
       )}
       {policies.length > 0 && (
         <table aria-label="Malpractice policies">
-          <thead><tr><th></th><th>Carrier</th><th>Policy</th><th>Per claim</th><th>Aggregate</th><th>Effective</th><th>Expires</th></tr></thead>
+          <thead><tr><th>Which</th><th>Carrier</th><th>Policy</th><th>Per claim</th><th>Aggregate</th><th>Effective</th><th>Expires</th></tr></thead>
           <tbody>
             {policies.map((m, i) => (
               <tr key={`${m.policy_no}|${i}`}>

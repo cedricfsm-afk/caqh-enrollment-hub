@@ -23,7 +23,7 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
   const dash = page.getByRole('region', { name: 'Expirations dashboard' });
   const kpis = dash.getByRole('group', { name: 'Expiration windows' });
   await expect(kpis.getByRole('button', { name: /Expired/ })).toContainText('1');
-  await expect(dash.getByRole('region', { name: 'Monthly calendar' }).getByRole('gridcell').first()).toBeVisible();
+  await expect(dash.getByRole('region', { name: 'Monthly calendar' }).getByRole('button', { name: /: \d+ due$/ }).first()).toBeVisible();
 
   await kpis.getByRole('button', { name: /0–30d/ }).click();
   const queue = dash.getByRole('table', { name: 'Action queue' });

@@ -3,6 +3,7 @@ import { deleteProvider, upsert } from '../db/repo';
 import { fmtDate, todayIso } from '../model/dates';
 import { isTerminated, type Provider } from '../model/types';
 import { DateInput } from '../ui/DateInput';
+import { Modal } from '../ui/Modal';
 
 const name = (p: Provider) => [p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'this provider';
 
@@ -28,7 +29,7 @@ export function ProviderActions({ provider, onDeleted }: { provider: Provider; o
         </form>
       )}
       {mode === 'delete' && (
-        <div className="modal" role="dialog" aria-label="Delete provider">
+        <Modal label="Delete provider" onClose={() => setMode(null)}>
           <h2>Delete {name(provider)}?</h2>
           <p>This removes the provider and their location assignments and payer enrollments.
             A snapshot is saved in the Audit Log, so you can undo it there with Revert.</p>
@@ -39,7 +40,7 @@ export function ProviderActions({ provider, onDeleted }: { provider: Provider; o
               Delete permanently
             </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

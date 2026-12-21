@@ -128,14 +128,14 @@ export function ExpirationsDashboard() {
             <button type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>›</button>
             <button type="button" onClick={() => setMonth(today.slice(0, 7))}>Today</button>
           </div>
-          <div className="cal-grid" role="grid" aria-label={monthLabel}>
-            {WEEKDAYS.map((d) => <div key={d} className="cal-dow" role="columnheader">{d}</div>)}
+          <div className="cal-grid" role="group" aria-label={monthLabel}>
+            {WEEKDAYS.map((d) => <div key={d} className="cal-dow" aria-hidden="true">{d}</div>)}
             {cells.map((iso, n) => {
               if (!iso) return <div key={`x${n}`} className="cal-cell empty" />;
               const list = byDay.get(iso) ?? [];
               const cls = ['cal-cell', iso === today ? 'today' : '', f.day === iso ? 'selected' : ''].filter(Boolean).join(' ');
               return (
-                <button key={iso} type="button" className={cls} role="gridcell" disabled={!list.length}
+                <button key={iso} type="button" className={cls} disabled={!list.length}
                   aria-label={`${fmtDate(iso)}: ${list.length} due`} aria-pressed={f.day === iso}
                   onClick={() => setF((c) => ({ ...c, day: c.day === iso ? '' : iso, window: null }))}>
                   <span className="d">{Number(iso.slice(8))}</span>

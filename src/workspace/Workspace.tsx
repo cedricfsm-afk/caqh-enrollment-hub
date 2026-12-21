@@ -1,13 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Settings } from '../app/Settings';
 import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
 import { RosterExportDialog } from '../export/RosterExportDialog';
 import { db } from '../db/db';
 import { ExpirationsDashboard } from '../expirations/ExpirationsDashboard';
-import { PdfFormFiller } from '../pdfform/PdfFormFiller';
-import { SheetFormFiller } from '../sheetform/SheetFormFiller';
 import { upsert } from '../db/repo';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
 import { blankLocation, blankProvider } from '../model/factories';
@@ -26,6 +24,10 @@ import { LocationEditor } from './LocationEditor';
 import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
 import { TopBar } from './TopBar';
+
+// PDF and Excel form tools pull in pdf-lib and JSZip: load them only when opened.
+const PdfFormFiller = lazy(() => import('../pdfform/PdfFormFiller').then((m) => ({ default: m.PdfFormFiller })));
+const SheetFormFiller = lazy(() => import('../sheetform/SheetFormFiller').then((m) => ({ default: m.SheetFormFiller })));
 
 type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'roster' | 'duplicates';
 
@@ -86,12 +88,18 @@ export function Workspace() {
       />
       <BackupBanner onExport={() => setDialog('backup')} />
       <Tips />
-      {view === 'expirations' ? <ExpirationsDashboard />
-        : view === 'pdf' ? <PdfFormFiller />
-        : view === 'sheet' ? <SheetFormFiller />
-        : view === 'audit' ? <AuditLogView />
-        : view === 'facility' ? <FacilityDetails location={locations.find((l) => l.location_id === locationId)}
-            onEdit={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }} /> : (
+      {view !== 'workspace' ? (
+        <main className="view">
+          <Suspense fallback={<p className="empty" role="status">Loading…</p>}>
+            {view === 'expirations' ? <ExpirationsDashboard />
+              : view === 'pdf' ? <PdfFormFiller />
+              : view === 'sheet' ? <SheetFormFiller />
+              : view === 'audit' ? <AuditLogView />
+              : <FacilityDetails location={locations.find((l) => l.location_id === locationId)}
+                  onEdit={() => { setEditing(locations.find((l) => l.location_id === locationId) ?? null); setDialog('location'); }} />}
+          </Suspense>
+        </main>
+      ) : (
       <div className="panes">
         <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
           readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />

@@ -51,7 +51,7 @@ export function OwnershipEditor({ value, onChange }: { value: OwnershipInterest[
       <legend>Ownership &amp; control interests</legend>
       {list.length > 0 && (
         <table>
-          <thead><tr>{COLS.map(([, l]) => <th key={l}>{l}</th>)}<th>SSN</th><th /></tr></thead>
+          <thead><tr>{COLS.map(([, l]) => <th key={l}>{l}</th>)}<th>SSN</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {list.map((o, i) => (
               <tr key={o.id}>

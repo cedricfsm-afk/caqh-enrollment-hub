@@ -4,6 +4,7 @@ import { clearAllData } from '../backup/backup';
 import { db } from '../db/db';
 import { APP_VERSION } from '../version';
 import { requestPersistence } from './storage';
+import { Modal } from '../ui/Modal';
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const [confirm, setConfirm] = useState('');
@@ -15,7 +16,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   };
   const persisted = useLiveQuery(async () => (await db.meta.get('persisted'))?.value as boolean | undefined, []);
   return (
-    <div className="modal" role="dialog" aria-label="Settings">
+    <Modal label="Settings" onClose={onClose}>
       <h2>Settings</h2>
       <p>Version {APP_VERSION}</p>
       {persisted === true && <p>Storage: persistent. Chrome will not clear this data on its own.</p>}
@@ -35,6 +36,6 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <button type="button" className="danger" disabled={confirm !== 'DELETE' || clearing} onClick={() => void wipe()}>Clear All Data</button>
       </fieldset>
       <button type="button" onClick={onClose}>Close</button>
-    </div>
+    </Modal>
   );
 }

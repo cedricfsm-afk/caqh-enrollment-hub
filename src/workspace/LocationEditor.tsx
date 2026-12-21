@@ -11,6 +11,7 @@ import { DateInput } from '../ui/DateInput';
 import { digitsOnly } from '../model/ssn';
 import { ScheduleEditor } from './ScheduleEditor';
 import { FillConflicts } from './FillConflicts';
+import { Modal } from '../ui/Modal';
 
 /** Fields the "Same as service location" boxes fill in. */
 const COPIED: Record<'billing_address_same' | 'correspondence_address_same', Array<keyof Location>> = {
@@ -47,7 +48,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
   }
 
   return (
-    <form className="modal wide" role="dialog" aria-label="Edit location"
+    <Modal label="Edit location" onClose={onClose} className="wide"
       onSubmit={async (e) => { e.preventDefault(); await upsert('locations', applySameAsService({ ...draft, ein_tin: digitsOnly(draft.ein_tin) }), 'ui'); onClose(); }}>
       <h2>{location.service_location_name || 'New location'}</h2>
       {choices.length > 0 && (
@@ -107,6 +108,6 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
         <button type="button" onClick={onClose}>Cancel</button>
         <button type="submit">Save location</button>
       </div>
-    </form>
+    </Modal>
   );
 }
