@@ -1,6 +1,7 @@
+import JSZip from 'jszip';
 import { db } from '../db/db';
 import { logAction } from '../db/repo';
-import { blankAssignment } from '../model/factories';
+import { blankAssignment, blankEnrollment } from '../model/factories';
 import type {
   Assignment, Enrollment, EnrollmentStatus, Location, Payer, Provider,
 } from '../model/types';
@@ -81,28 +82,62 @@ export function scopeOptions(s: Snapshot): ScopeLocation[] {
     .sort((a, b) => cmpText(locationName(a.location), locationName(b.location)));
 }
 
+export interface RosterOptions {
+  /** Only these provider|location pairs (see pairKey). Omitted: all. */
+  pairs?: ReadonlySet<string>;
+  /** Only these payer ids. Omitted: every payer of the preset. */
+  payers?: ReadonlySet<string>;
+  /**
+   * Also add one row for each provider-at-location (assignment) that has no enrollment
+   * with any of the chosen payers in this preset. Payer and action cells stay blank.
+   */
+  unenrolled?: boolean;
+}
+
+/** Placeholder payer for a "No enrollment" row: its payer cells stay blank. */
+const noPayer = (preset: ExportPreset): Payer => ({
+  payer_id: '', name: '', category: '', preset, is_custom: false, sort_order: Number.MAX_SAFE_INTEGER,
+});
+
 /**
  * Joins the stores into one context per existing enrollment whose payer uses `preset`.
  * Enrollments pointing at a deleted provider, location or payer are skipped.
  * A missing assignment row falls back to a blank one, so its columns show as blank.
  */
 export function joinRows(
-  s: Snapshot, preset: ExportPreset, statuses: EnrollmentStatus[] = DEFAULT_STATUSES, pairs?: ReadonlySet<string>,
+  s: Snapshot, preset: ExportPreset, statuses: EnrollmentStatus[] = DEFAULT_STATUSES, opts: RosterOptions = {},
 ): RowCtx[] {
+  const { pairs, payers, unenrolled } = opts;
   const prov = new Map(s.providers.map((p) => [p.provider_id, p]));
   const loc = new Map(s.locations.map((l) => [l.location_id, l]));
   const pay = new Map(s.payers.map((p) => [p.payer_id, p]));
-  const asg = new Map(s.assignments.map((a) => [`${a.provider_id}|${a.location_id}`, a]));
+  const asg = new Map(s.assignments.map((a) => [pairKey(a.provider_id, a.location_id), a]));
   const want = new Set(statuses);
+  const enrolledPairs = new Set<string>();
   const out: RowCtx[] = [];
   for (const e of s.enrollments) {
     const provider = prov.get(e.provider_id);
     const location = loc.get(e.location_id);
     const payer = pay.get(e.payer_id);
-    if (!provider || !location || !payer || payer.preset !== preset || !want.has(e.status)) continue;
-    if (pairs && !pairs.has(pairKey(e.provider_id, e.location_id))) continue;
-    const assignment = asg.get(`${e.provider_id}|${e.location_id}`) ?? blankAssignment(e.provider_id, e.location_id);
+    if (!provider || !location || !payer || payer.preset !== preset) continue;
+    if (payers && !payers.has(payer.payer_id)) continue;
+    const k = pairKey(e.provider_id, e.location_id);
+    enrolledPairs.add(k);
+    if (!want.has(e.status) || (pairs && !pairs.has(k))) continue;
+    const assignment = asg.get(k) ?? blankAssignment(e.provider_id, e.location_id);
     out.push({ provider, location, assignment, enrollment: e, payer });
+  }
+  if (unenrolled) {
+    for (const a of s.assignments) {
+      const k = pairKey(a.provider_id, a.location_id);
+      const provider = prov.get(a.provider_id);
+      const location = loc.get(a.location_id);
+      if (!provider || !location || enrolledPairs.has(k) || (pairs && !pairs.has(k))) continue;
+      out.push({
+        provider, location, assignment: a, payer: noPayer(preset), noEnrollment: true,
+        enrollment: { ...blankEnrollment(a.provider_id, a.location_id, ''), status: 'Draft' },
+      });
+    }
   }
   const cmp = cmpText;
   return out.sort((a, b) =>
@@ -113,12 +148,12 @@ export function joinRows(
 }
 
 export function buildRoster(
-  s: Snapshot, preset: ExportPreset, statuses?: EnrollmentStatus[], pairs?: ReadonlySet<string>,
+  s: Snapshot, preset: ExportPreset, statuses?: EnrollmentStatus[], opts?: RosterOptions,
 ): RosterTable {
   const def = PRESETS[preset];
   const req = new Set(def.required);
   let missingCount = 0;
-  const rows = joinRows(s, preset, statuses, pairs).map((r): RosterRow => {
+  const rows = joinRows(s, preset, statuses, opts).map((r): RosterRow => {
     const cells = def.columns.map((h): RosterCell => {
       const value = (GETTERS[h]?.(r, def) ?? '').trim();
       const required = req.has(h) || !!def.requiredWhen?.[h]?.(r);
@@ -128,7 +163,7 @@ export function buildRoster(
     });
     return {
       key: `${r.provider.provider_id}|${r.location.location_id}|${r.payer.payer_id}`,
-      label: `${providerName(r.provider)} · ${locationName(r.location)} · ${r.payer.name}`,
+      label: `${providerName(r.provider)} · ${locationName(r.location)} · ${r.noEnrollment ? 'No enrollment' : r.payer.name}`,
       cells,
     };
   });
@@ -139,9 +174,20 @@ const values = (t: RosterTable) => t.rows.map((r) => r.cells.map((c) => c.value)
 export const rosterCsv = (t: RosterTable): string => toCsv(t.headers, values(t));
 export const rosterTsv = (t: RosterTable): string => toTsv(t.headers, values(t));
 
-export const rosterFileName = (preset: ExportPreset, now: Date): string => {
+/** One table → its CSV; several → a .zip with one CSV per preset. */
+export async function packageRosterCsv(tables: RosterTable[], now: Date): Promise<{ name: string; blob: Blob }> {
+  if (tables.length === 1) {
+    return { name: rosterFileName(tables[0].preset, now), blob: new Blob([rosterCsv(tables[0])], { type: 'text/csv;charset=utf-8' }) };
+  }
+  const zip = new JSZip();
+  for (const t of tables) zip.file(rosterFileName(t.preset, now), rosterCsv(t));
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
+  return { name: rosterFileName('all', now).replace(/\.csv$/, '.zip'), blob };
+}
+
+export const rosterFileName = (preset: ExportPreset | 'all', now: Date): string => {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `roster-${PRESETS[preset].fileStem}-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.csv`;
+  return `roster-${preset === 'all' ? 'all-presets' : PRESETS[preset].fileStem}-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.csv`;
 };
 
 /** Audit entry for an export: counts only, never row values. */

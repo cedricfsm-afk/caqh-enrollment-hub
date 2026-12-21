@@ -82,6 +82,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .scope-filter .hint { margin: 0; font-size: 12px; font-weight: 400; }
 .scope-all { display: inline-flex; gap: 6px; font-weight: 400; }
 .scope-all button.link { background: none; border: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font-size: 12px; }
+.roster-section { display: flex; gap: 10px; align-items: center; margin: 12px 0 4px; font-size: 14px; }
 .roster-preview { overflow: auto; max-height: 52vh; border: 1px solid var(--line); border-radius: 8px; }
 .roster-preview table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 .roster-preview th, .roster-preview td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 3px 6px; text-align: left; }
