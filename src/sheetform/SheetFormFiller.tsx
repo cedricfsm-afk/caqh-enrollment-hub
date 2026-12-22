@@ -6,10 +6,11 @@ import type { SheetTemplate } from '../model/types';
 import { SSN_FULL } from '../pdfform/sources';
 import { parseCsv } from './csv';
 import { columnsOf, detectFirstDataRow, detectHeaderRow } from './detect';
-import { generateSheet, usesFullSsnSheet } from './fill';
+import { generateSheet, planRows, usesFullSsnSheet } from './fill';
 import { SHEET_SOURCES } from './sources';
 import { deleteSheetTemplate, listSheetTemplates, saveSheetTemplate } from './store';
 import { suggestColumns } from './suggest';
+import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
 import { HEAD_ROWS, colLetter, inspectXlsx, type SheetInfo } from './xlsx';
 
@@ -82,6 +83,9 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const rowMode = draft?.row_mode;
+  const planned = useLiveQuery(async () => (rowMode ? (await planRows(rowMode, { providerIds: picked, locationIds: locIds })).rows : []), [rowMode, picked, locIds]) ?? [];
 
   const say = (m: string) => { setMsg(m); setError(''); };
   const fail = (m: string) => { setError(m); setMsg(''); };
@@ -289,6 +293,7 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
                 </label>
               ))}
             </div>
+            <DefaultsUsed keys={Object.values(draft.mapping)} rows={planned} />
             <button type="button" disabled={!picked.length || busy} onClick={() => void generate()}>
               {busy ? 'Filling…' : `Download filled ${draft.kind === 'csv' ? 'CSV' : 'Excel file'}`}
             </button>

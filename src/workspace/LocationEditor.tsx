@@ -3,11 +3,16 @@ import { useState } from 'react';
 import { db } from '../db/db';
 import { upsert } from '../db/repo';
 import { GROUP_DOC_TYPES, type CaqhPracticeLocation, type Location } from '../model/types';
+import { confirmLocationDefault, defaultText, isLocationDefault } from '../model/defaults';
+import { LOCATION_DEFAULTS } from '../model/factories';
 import { applySameAsService, locationPatch, planFill, type FillConflict } from './caqh-fill';
 import { DocumentsChecklist } from './DocumentsChecklist';
 import { GROUP_TYPES, LOCATION_FIELDS } from './fields';
 import { OwnershipEditor } from './OwnershipEditor';
+import { changedGroupFields, copyTargets, type CopyTarget } from './copy-group';
+import { CopyToLocations } from './CopyToLocations';
 import { DateInput } from '../ui/DateInput';
+import { DefaultTag } from '../ui/DefaultTag';
 import { digitsOnly } from '../model/ssn';
 import { ScheduleEditor } from './ScheduleEditor';
 import { FillConflicts } from './FillConflicts';
@@ -21,13 +26,20 @@ const COPIED: Record<'billing_address_same' | 'correspondence_address_same', Arr
 };
 const SAME_LABEL = { billing_address_same: 'Billing', correspondence_address_same: 'Correspondence' };
 
+/** Marks defaulted fields as the user's own once they are edited or filled from CAQH. */
+const confirming = (l: Location, fields: string[]): Location => {
+  const add = fields.filter((f) => f in LOCATION_DEFAULTS);
+  return add.length ? { ...l, confirmed_defaults: [...new Set([...(l.confirmed_defaults ?? []), ...add])] } : l;
+};
+
 interface Choice { key: string; label: string; loc: CaqhPracticeLocation }
 
 export function LocationEditor({ location, onClose }: { location: Location; onClose: () => void }) {
   const [draft, setDraft] = useState<Location>(location);
   const [conflicts, setConflicts] = useState<{ list: FillConflict[]; patch: Record<string, string> } | null>(null);
   const [filled, setFilled] = useState('');
-  useUnsaved(JSON.stringify(draft) !== JSON.stringify(location));
+  const [offer, setOffer] = useState<{ saved: Location; targets: CopyTarget[] } | null>(null);
+  useUnsaved(!offer && JSON.stringify(draft) !== JSON.stringify(location));
   const cancel = () => { if (confirmDiscard()) onClose(); };
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
   const choices: Choice[] = providers.flatMap((p) => p.caqh_practice_locations.map((loc, i) => ({
@@ -35,7 +47,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
     label: `${loc.name} — ${[loc.address_1, loc.city].filter(Boolean).join(', ')} (${[p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'provider'})`,
   })));
 
-  const set = (k: keyof Location, v: string) => setDraft((d) => ({ ...d, [k]: k === 'ein_tin' ? digitsOnly(v) : v }));
+  const set = (k: keyof Location, v: string) => setDraft((d) => confirming({ ...d, [k]: k === 'ein_tin' ? digitsOnly(v) : v }, [k]));
   const shown = applySameAsService(draft);
   const locked = new Set<keyof Location>(Object.entries(COPIED).flatMap(([flag, fs]) => (draft[flag as keyof Location] === 'Yes' ? fs : [])));
 
@@ -44,15 +56,26 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
     if (!c) return;
     const patch = locationPatch(c);
     const plan = planFill(draft, patch);
-    setDraft((d) => ({ ...d, ...plan.updates }) as Location);
+    // CAQH states these itself, also where it agrees with the default.
+    const asked = new Set(plan.conflicts.map((x) => x.field));
+    setDraft((d) => confirming({ ...d, ...plan.updates } as Location, (Object.keys(patch) as Array<keyof Location>).filter((k) => !asked.has(k))));
     setConflicts(plan.conflicts.length ? { list: plan.conflicts, patch } : null);
     const n = Object.keys(plan.updates).length;
     setFilled(`Filled ${n} field${n === 1 ? '' : 's'} from CAQH${plan.conflicts.length ? `; ${plan.conflicts.length} already had a value` : ''}.`);
   }
 
+  async function save() {
+    const saved = applySameAsService({ ...draft, ein_tin: digitsOnly(draft.ein_tin) });
+    const before = await db.locations.get(saved.location_id);
+    await upsert('locations', saved, 'ui');
+    const targets = before ? copyTargets(saved, changedGroupFields(before, saved), await db.locations.toArray()) : [];
+    if (targets.length) setOffer({ saved, targets }); else onClose();
+  }
+
+  if (offer) return <CopyToLocations saved={offer.saved} targets={offer.targets} onClose={onClose} />;
   return (
     <Modal label="Edit location" onClose={cancel} className="wide"
-      onSubmit={async (e) => { e.preventDefault(); await upsert('locations', applySameAsService({ ...draft, ein_tin: digitsOnly(draft.ein_tin) }), 'ui'); onClose(); }}>
+      onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <h2>{location.service_location_name || 'New location'}</h2>
       {choices.length > 0 && (
         <div className="caqh-fill">
@@ -65,7 +88,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
           {filled && <p role="status" className="hint">{filled}</p>}
           {conflicts && (
             <FillConflicts conflicts={conflicts.list} onKeep={() => setConflicts(null)}
-              onApply={(fields) => { setDraft((d) => ({ ...d, ...Object.fromEntries(fields.map((f) => [f, conflicts.patch[f]])) })); setConflicts(null); }} />
+              onApply={(fields) => { setDraft((d) => confirming({ ...d, ...Object.fromEntries(fields.map((f) => [f, conflicts.patch[f]])) }, fields)); setConflicts(null); }} />
           )}
         </div>
       )}
@@ -89,17 +112,23 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
             );
           }
           return (
-            <label key={f.field}>{f.label}
+            <div key={f.field} className="loc-field">
+            <label>{f.label}
               {f.kind === 'yesno'
                 ? <select value={String(draft[f.field] ?? '')} onChange={(e) => set(f.field, e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select>
                 : f.kind === 'list'
                   ? <input value={(draft[f.field] as string[] | undefined ?? []).join(', ')}
-                      onChange={(e) => setDraft((d) => ({ ...d, [f.field]: e.target.value.split(',').map((x) => x.trimStart()) }))}
+                      onChange={(e) => setDraft((d) => confirming({ ...d, [f.field]: e.target.value.split(',').map((x) => x.trimStart()) }, [f.field]))}
                       onBlur={() => setDraft((d) => ({ ...d, [f.field]: ((d[f.field] as string[] | undefined) ?? []).map((x) => x.trim()).filter(Boolean) }))} />
                 : f.kind === 'date'
                   ? <DateInput value={String(draft[f.field] ?? '')} onChange={(v) => set(f.field, v)} />
                   : <input value={String(shown[f.field] ?? '')} readOnly={locked.has(f.field)} onChange={(e) => set(f.field, e.target.value)} />}
             </label>
+            {isLocationDefault(draft, f.field) && (
+              <DefaultTag label={f.label} value={defaultText(`location.${f.field}`)} blank={!String(draft[f.field] ?? '')}
+                onConfirm={() => setDraft((d) => (isLocationDefault(d, f.field) ? confirmLocationDefault(d, f.field) : d))} />
+            )}
+            </div>
           );
         })}
       </div>

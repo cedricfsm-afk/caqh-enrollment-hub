@@ -1,5 +1,6 @@
 import { upsert } from '../db/repo';
 import { DOC_TYPES, GROUP_DOC_TYPES, type Location, type Provider } from '../model/types';
+import { defaultText, isProviderDefault, providerDefaultValue } from '../model/defaults';
 import { AssignmentsCard } from './AssignmentsCard';
 import { CaqhCredentialsCard } from './CaqhCredentialsCard';
 import { CaqhLocationsCard } from './CaqhLocationsCard';
@@ -24,7 +25,9 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
     ...provider, [field]: value, field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
   }, 'ui');
   const confirm = (field: string) => void upsert('providers', {
-    ...provider, field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
+    ...provider,
+    // A blank default takes the value forms already print for it.
+    ...(isProviderDefault(provider, field) && !String(provider[field] ?? '') ? { [field]: providerDefaultValue(field) } : {}), field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
   }, 'ui');
 
   return (
@@ -40,7 +43,8 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
             {card.fields.map((def) => (
               <div key={def.field} className="field-wrap">
                 <FieldCard def={def} value={provider[def.field]} flagged={flagged.has(def.field)}
-                  onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)} />
+                  onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)}
+                  defaultValue={isProviderDefault(provider, def.field) ? defaultText(`provider.${def.field}`) : undefined} />
                 {def.field === 'individual_npi' && (
                   <a className="npi-lookup" href={NPI_REGISTRY_URL} target="_blank" rel="noopener noreferrer"
                     title="Opens the CMS NPI Registry in a new tab. Nothing is sent from this app: copy the NPI and paste it there.">

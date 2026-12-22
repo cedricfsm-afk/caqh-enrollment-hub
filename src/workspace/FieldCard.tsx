@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FieldDef } from './fields';
 import { CopyButton } from '../ui/CopyButton';
 import { DateInput } from '../ui/DateInput';
+import { DefaultTag } from '../ui/DefaultTag';
 import { fmtDate } from '../model/dates';
 
 interface Props<T> {
@@ -10,12 +11,14 @@ interface Props<T> {
   flagged: boolean;
   onSave: (value: unknown) => void;
   onConfirm: () => void;
+  /** Set when the value is an unconfirmed app default: the text forms use for it. */
+  defaultValue?: string;
 }
 
 const toText = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
 
 /** One quick-copy field: edit in place, Copy, and a Needs Review state. */
-export function FieldCard<T>({ def, value, flagged, onSave, onConfirm }: Props<T>) {
+export function FieldCard<T>({ def, value, flagged, onSave, onConfirm, defaultValue }: Props<T>) {
   const [draft, setDraft] = useState(toText(value));
   useEffect(() => setDraft(toText(value)), [value]);
   const commit = () => {
@@ -41,6 +44,7 @@ export function FieldCard<T>({ def, value, flagged, onSave, onConfirm }: Props<T
         )}
         <CopyButton label={def.label} value={def.kind === 'date' ? fmtDate(toText(value)) : toText(value)} selectTarget={def.kind === 'yesno' ? undefined : () => inputRef.current} />
       </div>
+      {!flagged && defaultValue !== undefined && <DefaultTag label={def.label} value={defaultValue} blank={!toText(value)} onConfirm={onConfirm} />}
       {flagged && (
         <span className="review">
           <span className="badge warn">Needs Review</span>

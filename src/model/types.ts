@@ -359,6 +359,8 @@ export interface Location {
   group_type?: string;
   /** Languages spoken at the Facility/Group. Default ['English']. */
   languages?: string[];
+  /** Defaulted fields (see LOCATION_DEFAULTS) someone has confirmed or edited. Missing = none yet. */
+  confirmed_defaults?: string[];
   /** Facility limitations. Default 'None'. */
   practice_limitations?: string;
   authorized_signer_name?: string;

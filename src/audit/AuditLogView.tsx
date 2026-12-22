@@ -5,7 +5,7 @@ import { fmtDateTime } from '../model/dates';
 import type { AuditEntry } from '../model/types';
 import { locationName, providerName } from '../export/roster';
 import {
-  AUDIT_WARN_AT, PRUNE_DAYS, auditCsv, auditCsvFileName, changedSinceBatch, isBatchImport, isBatchPart, laterChanges, pruneOlderThan, revertBatch,
+  AUDIT_WARN_AT, PRUNE_DAYS, auditCsv, auditCsvFileName, changedSinceBatch, countOlderThan, isBatchImport, isBatchPart, laterChanges, pruneOlderThan, revertBatch,
   revertBlocker, revertEntry, showValue,
 } from './audit';
 
@@ -131,7 +131,17 @@ export function AuditLogView() {
       r.kept ? `${r.kept} record${r.kept === 1 ? ' was' : 's were'} left as is, because newer enrollments use ${r.kept === 1 ? 'it' : 'them'} or the provider or location is gone.` : '',
     ].filter(Boolean).join(' '));
   };
-  const prune = async () => setMsg(`Pruned ${await pruneOlderThan()} entries older than ${PRUNE_DAYS} days.`);
+  const [pruning, setPruning] = useState(0);
+  const askPrune = async () => {
+    const n = await countOlderThan();
+    if (!n) return setMsg(`No entries are older than ${PRUNE_DAYS} days.`);
+    setMsg('');
+    setPruning(n);
+  };
+  const prune = async () => {
+    setPruning(0);
+    setMsg(`Pruned ${await pruneOlderThan()} entries older than ${PRUNE_DAYS} days.`);
+  };
 
   return (
     <section className="audit-view" aria-label="Audit log">
@@ -139,9 +149,16 @@ export function AuditLogView() {
         <h2>Audit Log</h2>
         <span className="hint">{entries.length} entries</span>
         <input type="search" placeholder="Filter by action or name" aria-label="Filter audit log" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        <button type="button" onClick={() => void prune()}>Prune Older Than {PRUNE_DAYS} Days</button>
+        <button type="button" onClick={() => void askPrune()}>Prune Older Than {PRUNE_DAYS} Days</button>
         <button type="button" onClick={() => download(auditCsv(entries), auditCsvFileName(new Date()))}>Export Audit Log CSV</button>
       </div>
+      {pruning > 0 && (
+        <div role="alertdialog" aria-label="Confirm prune" className="confirm">
+          <p>Delete {pruning} entr{pruning === 1 ? 'y' : 'ies'} older than {PRUNE_DAYS} days? {pruning === 1 ? 'That change' : 'Those changes'} can no longer be reverted. Export the CSV first if you need a record.</p>
+          <button type="button" autoFocus onClick={() => setPruning(0)}>Keep</button>
+          <button type="button" className="danger" onClick={() => void prune()}>Prune {pruning}</button>
+        </div>
+      )}
       {entries.length > AUDIT_WARN_AT && (
         <p className="backup-banner" role="alert">The log has {entries.length} entries (over {AUDIT_WARN_AT}). Export it to CSV, then prune old entries.</p>
       )}
