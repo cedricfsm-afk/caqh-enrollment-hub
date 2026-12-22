@@ -6,10 +6,11 @@ import { logPdfGeneration } from '../audit/audit';
 import { generateFiles, packageFiles, usesFullSsn } from './batch';
 import { inspectPdf, type Mapping, type PdfFieldInfo } from './pdf';
 import { SAMPLE_FORM_FILE, makeSampleForm } from './sample-form';
-import { describeKey, SOURCES, SSN_FULL, sourceByKey } from './sources';
+import { describeKey, SOURCES, SSN_FULL, sourceByKey, splitKey } from './sources';
 import { isTsca, TSCA_NAME } from './presets/tsca';
 import { deleteTemplate, listTemplates, saveTemplate } from './store';
 import { suggestMapping } from './suggest';
+import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
 
 interface Draft {
@@ -222,6 +223,8 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
               <label className="inline"><input type="radio" name="pdf-out" checked={editable} onChange={() => setEditable(true)} />Keep Fields Editable</label>
               <label className="inline"><input type="radio" name="pdf-out" checked={!editable} onChange={() => setEditable(false)} />Flatten PDF</label>
             </div>
+            <DefaultsUsed keys={Object.values(draft.mapping).map((k) => splitKey(k).base)}
+              rows={providers.filter((p) => picked.includes(p.provider_id)).map((provider) => ({ provider, location: locations.find((l) => l.location_id === locationId) ?? null }))} />
             <button type="button" disabled={!picked.length || busy} onClick={() => void generate()}>
               {busy ? 'Generating…' : picked.length > 1 ? `Generate ${picked.length} PDFs (.zip)` : 'Generate PDF'}
             </button>

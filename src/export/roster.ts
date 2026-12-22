@@ -17,6 +17,8 @@ export interface Snapshot {
   assignments: Assignment[];
   enrollments: Enrollment[];
   payers: Payer[];
+  /** Terminated providers present only for their Termination requests: they get no "No enrollment" rows. */
+  terminationsOnly?: ReadonlySet<string>;
 }
 
 export interface RosterCell {
@@ -51,10 +53,29 @@ export async function loadSnapshot(): Promise<Snapshot> {
   return { providers, locations, assignments, enrollments, payers };
 }
 
-/** The snapshot without terminated providers (and their rows): what active rosters use. */
-export const withoutTerminated = (s: Snapshot): Snapshot => {
+/** Termination requests of terminated providers, which active rosters leave out. */
+export const leftOutTerminations = (s: Snapshot): Enrollment[] => {
+  const gone = new Set(s.providers.filter(isTerminated).map((p) => p.provider_id));
+  return s.enrollments.filter((e) => e.enrollment_action === 'Termination' && gone.has(e.provider_id));
+};
+
+/**
+ * The snapshot without terminated providers (and their rows): what active rosters use.
+ * `keepTerminations` keeps just their Termination requests, which still have to reach the payer.
+ */
+export const withoutTerminated = (s: Snapshot, keepTerminations = false): Snapshot => {
   const gone = new Set(s.providers.filter(isTerminated).map((p) => p.provider_id));
   if (!gone.size) return s;
+  const kept = keepTerminations ? leftOutTerminations(s) : [];
+  if (kept.length) {
+    const ids = new Set(kept.map((e) => e.provider_id));
+    const pairs = new Set(kept.map((e) => pairKey(e.provider_id, e.location_id)));
+    return {
+      ...s, terminationsOnly: ids, providers: s.providers.filter((p) => !gone.has(p.provider_id) || ids.has(p.provider_id)),
+      assignments: s.assignments.filter((a) => !gone.has(a.provider_id) || pairs.has(pairKey(a.provider_id, a.location_id))),
+      enrollments: s.enrollments.filter((e) => !gone.has(e.provider_id) || kept.includes(e)),
+    };
+  }
   return {
     ...s, providers: s.providers.filter((p) => !gone.has(p.provider_id)),
     assignments: s.assignments.filter((a) => !gone.has(a.provider_id)), enrollments: s.enrollments.filter((e) => !gone.has(e.provider_id)),
@@ -146,7 +167,7 @@ export function joinRows(
       const k = pairKey(a.provider_id, a.location_id);
       const provider = prov.get(a.provider_id);
       const location = loc.get(a.location_id);
-      if (!provider || !location || enrolledPairs.has(k) || (pairs && !pairs.has(k))) continue;
+      if (!provider || !location || s.terminationsOnly?.has(a.provider_id) || enrolledPairs.has(k) || (pairs && !pairs.has(k))) continue;
       out.push({
         provider, location, assignment: a, payer: noPayer(preset), noEnrollment: true,
         enrollment: { ...blankEnrollment(a.provider_id, a.location_id, ''), status: 'Draft' },
