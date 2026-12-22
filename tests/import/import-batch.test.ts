@@ -55,7 +55,7 @@ describe('CAQH batch import', () => {
       'SAMPLE Example Pediatrics PA 2019-07-Present', "SAMPLE Children's Hospital, PLLC 2010-06-2018-08"]);
     expect(new Set(p.work_history.map((w) => w.id)).size).toBe(2);
     // The RN license shows up in expirations, and an inline edit writes back to it.
-    const rn = collectExpirations([p], [], '2026-12-21').find((i) => i.detail.includes('900111'))!;
+    const rn = collectExpirations([p], [], [], '2026-12-21').find((i) => i.detail.includes('900111'))!;
     await updateStoredDate(rn, '2032-01-31');
     const after = (await db.providers.get(p.provider_id))!;
     expect(after.licenses?.find((l) => l.number === '900111')?.exp_date).toBe('2032-01-31');

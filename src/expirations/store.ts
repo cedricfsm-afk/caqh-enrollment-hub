@@ -35,6 +35,10 @@ export async function updateStoredDate(item: ExpirationItem, date: string): Prom
     const l = await db.locations.get(item.location_id!);
     if (!l) return;
     await upsert('locations', { ...l, documents: setDoc(l.documents, src.doc_type, date || null) }, 'ui');
+  } else if (src.kind === 'location_field') {
+    const l = await db.locations.get(item.location_id!);
+    if (!l) return;
+    await upsert('locations', { ...l, [src.field]: date }, 'ui');
   } else {
     const p = await db.providers.get(item.provider_id!);
     if (!p) return;
@@ -46,4 +50,22 @@ export async function updateStoredDate(item: ExpirationItem, date: string): Prom
     await upsert('providers', next, 'ui');
   }
   if (date && date !== item.stored_date) await setRenewal(item.id, 'Updated');
+}
+
+/** Ticks a missing document as on file, verified today. Audited, so it can be reverted. */
+export async function markDocOnFile(item: ExpirationItem): Promise<void> {
+  const tick = (docs: DocItem[]): DocItem[] => {
+    const d = docs.find((x) => x.doc_type === item.detail) ?? { doc_type: item.detail, expires_on: null };
+    return [...docs.filter((x) => x.doc_type !== item.detail), { ...d, file_present: true, verified_at: todayIso() }];
+  };
+  if (item.location_id) {
+    const l = await db.locations.get(item.location_id);
+    if (!l) return;
+    await upsert('locations', { ...l, documents: tick(l.documents) }, 'ui');
+  } else {
+    const p = await db.providers.get(item.provider_id!);
+    if (!p) return;
+    await upsert('providers', { ...p, documents: tick(p.documents) }, 'ui');
+  }
+  await setRenewal(item.id, 'Not Started'); // done: clear the chase status
 }

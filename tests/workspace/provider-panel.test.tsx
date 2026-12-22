@@ -74,6 +74,7 @@ describe('SSN field', () => {
     await u.click(within(ssn).getByRole('button', { name: 'Reveal' }));
     expect(await within(ssn).findByText('900-11-2222')).toBeInTheDocument();
     expect(REVEAL_MS).toBe(30_000);
+    await act(async () => {}); // let the re-mask timer start before moving the clock
     act(() => vi.advanceTimersByTime(REVEAL_MS - 1000));
     expect(within(ssn).getByText('900-11-2222')).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(1001));

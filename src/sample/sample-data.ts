@@ -35,7 +35,7 @@ function locations(): Location[] {
       group_license_number: 'SAMPLE-FAC-0001', group_license_state: 'TX', group_license_type: 'Clinic',
       group_license_effective_date: '2024-01-01', group_license_exp_date: '2027-12-31',
       group_malpractice_carrier: 'SAMPLE Mutual Group Liability', group_malpractice_policy_no: 'SAMPLE-GL-1234',
-      group_malpractice_effective_date: '2026-01-01', group_malpractice_exp_date: '2027-01-01',
+      group_malpractice_effective_date: '2026-01-01', group_malpractice_exp_date: addDays(todayIso(), 75),
       group_malpractice_per_claim: '1000000', group_malpractice_aggregate: '3000000',
     },
     {

@@ -1,6 +1,6 @@
 # Credentialing Hub: Master Specification (v4.1)
 
-Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it on 12-22-2026, and it replaces v4. Step 1 of the build order is built. The appendix lists every change from v4.
+Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it on 12-22-2026, and it replaces v4. Steps 1 and 2 of the build order are built. The appendix lists every change from v4.
 
 **Tags:** `[Built]` is live, so keep it as is. `[Change]` is live but needs an edit. `[New]` is not built yet.
 
@@ -138,15 +138,16 @@ DEA rules skip `Exempt` and `N/A`. Payer rules for TMHP and the Texas Medicaid p
 
 **Pre-export gate:** lists `BLOCKED` rows, then Fix First or Export Anyway (Flagged). The flag goes in the audit log, never in the file sent to the payer.
 
-## 5. Expirations and missing documents `[Change]`
+## 5. Expirations and missing documents `[Built]`
 
 - Cards for Expired, 0–30d, 31–60d, 61–90d and 90+d, calendar, sortable queue with inline date and status edits, CSV, and `.ics` with no PHI. `[Built]`
 - Terminated providers are left out. `[Built]`
-- Add **group license** and **group liability insurance** expirations. The fields exist but are not tracked. `[New]`
-- Add an **Affected payers** column. `[New]`
-- Add a **Missing Docs** card, set apart from the date cards. `[New]`
+- Add **group license** and **group liability insurance** expirations. `[Built]`
+- **Affected payers** column: the payers a provider (or anyone at a location) is enrolled with. Termination requests do not count. `[Built]`
+- Add a **Missing Docs** card, set apart from the date cards. `[Built]`
   - Count a document only when a payer the provider is enrolled with requires it, using the readiness rules.
   - One row per missing document, not per payer. A group document counts once per location.
+  - A document on file but past its date counts as Expired, not missing. **Mark on file** clears a row.
   - These rows have no date, so they show in the queue but not in the calendar or `.ics`.
 
 ## 6. Onboarding, imports and backup
@@ -194,7 +195,7 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 | Step | Work | Done when |
 |---|---|---|
 | 1 (built) | Tabs, Import and Data menus, Forms & Exports screen, PDF notice and file name | Every old screen is one click away, or two for Audit Log and imports; there is one tab row, and saved templates still open |
-| 2 | Missing Docs, group license and liability dates, Affected payers | A provider with no enrollments shows 0 missing documents, and a group license expiring in 20 days shows in 0–30d |
+| 2 (built) | Missing Docs, group license and liability dates, Affected payers | A provider with no enrollments shows 0 missing documents, and a group license expiring in 20 days shows in 0–30d |
 | 3 | Import Existing Enrollments with preview and batch undo | A mixed test file sorts into all five row types, and one Revert restores the exact prior data |
 | 4 | Bulk Add Payers with aliases | Importing "Wellpoint" adds no duplicate of Amerigroup (Wellpoint) |
 | 5 | Default tags, copy to other locations, termination prompts, first-run card, prune warning | Defaults used on a form are listed before saving, and terminating a provider lists their live enrollments |
