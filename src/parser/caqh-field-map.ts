@@ -166,3 +166,38 @@ export const PROVIEW_LABELS = {
   activeLocations: 'Active Locations',
   archivedLocations: 'Archived Locations',
 };
+
+/*
+ * CAQH "Provider Application" PDF (a filled paper form, footer "Std. App. v6.0").
+ * Values are printed above these small labels. Matched ignoring case, spaces and
+ * punctuation (so "CITY*" is "city"); a RegExp is tested on that squashed text.
+ */
+export const STD_APP_HEADER = {
+  caqhId: /CAQH Provider ID\s*:\s*(\d{5,10})/i,
+  attestDate: /Last Attestation\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i,
+};
+export const STD_APP_LABELS = {
+  lastName: 'lastname', firstName: 'firstname', middleName: 'middlename', middleInitial: 'mi', suffix: 'suffixjriii',
+  providerType: 'providertype', otherNames: 'haveyoueverusedanothername', male: 'male', female: 'female', dob: 'dateofbirth', ssn: 'ssn',
+  birthCity: 'cityofbirth', birthState: 'stateof', birthCountry: 'countryof', homeStreet: 'street', homeEmail: 'email',
+  number: /^number(street)?$/, suite: /^(apt)?suitebuilding$/, address: 'address', city: 'city', state: 'state', zip: /^(zip|zippostal|postal)code$/,
+  phone: 'telephone', fax: 'fax', email: 'emailaddress',
+  deaNumber: 'federaldeanumber', deaIssue: 'deaissuedate', deaState: 'deastateofregistration', deaExp: 'deaexpirationdate',
+  cdsNumber: 'cdscertificatenumber', cdsIssue: 'cdsissuedate', cdsState: 'cdsstateofregistration', cdsExp: 'cdsexpirationdate',
+  licenseNumber: 'statelicensenumber', licenseState: 'licenseissuingstate', licenseIssue: 'licenseissuedate', licenseExp: 'licenseexpirationdate',
+  licensePractice: 'currentlypracticinginthisstate', licenseStatus: 'licensestatuscode', licenseType: 'licensetype',
+  medicare: 'icipatingmedicare', medicareNumber: 'medicarenumber', upin: 'upin', medicaid: 'icipatingmedicaid', medicaidNumber: 'medicaidnumber',
+  npi: /^nationalprovideridentification/, ecfmgNumber: /^ecfmgnumber/, ecfmgIssue: /^ecfmgcertificateissuedate/,
+  usGraduate: 'usorcanadiangraduate', nonUsGraduate: 'nonuscanadiangraduate', fifthPathway: 'fifthpathwaygraduate',
+  school: 'canadianschool', foreignSchool: 'officialnameofnonusprofessionalschool', schoolStart: 'startdate', schoolEnd: 'enddategraduationdate',
+  schoolDegree: 'degreeawarded', schoolCompleted: 'graduateeducationatthis', residency: 'residency',
+  specialty: 'specialty', boardCertified: 'certified', certifyingBoard: 'certifying', boardExp: 'expirationdate',
+  practicingHere: 'practicingat', practiceName: /^physiciangrouppracticename/, w9Name: /^groupcorporatename/, correspondence: 'correspon',
+  officeEmail: 'officeemailaddress', useIndividual: 'useindividual', useGroup: 'usegroup', groupTaxId: 'grouptaxid',
+  payableTo: 'checkpayableto', phoneCoverage: '247phonecoverage', newPatients: 'acceptnewpatientsintothispractice', ada: /^doesthisofficemeetada/,
+  hospital: 'hospital', hospitalName: 'hospitalname', hospitalStart: 'affiliationstartdate', hospitalEnd: 'affiliationenddate', privileges: /^admittingprivilegestatus/,
+  carrier: 'carrierorselfinsuredname', selfInsured: 'selfinsured', policyOriginal: 'originaleffectivedate', policyEffective: 'effectivedate', policyExp: 'expirationdate',
+  perClaim: 'amountofcoverageperoccurrence', aggregate: 'amountofcoverageaggregate', policyNumber: 'policynumber', individual: 'individual', shared: 'shared',
+  military: /^dutyormilitaryreserve/, jobName: 'practiceemployername', jobStart: 'startdate', jobEnd: 'enddate', jobLeftWhy: /^reasonfordeparture/,
+  gapStart: 'gapstartdate', gapEnd: 'gapenddate', referenceType: /^providertypecode/,
+} satisfies Record<string, string | RegExp>;

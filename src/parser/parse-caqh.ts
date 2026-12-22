@@ -2,6 +2,7 @@ import type { CaqhPracticeLocation, CaqhProfile, Confidence, MalpracticePolicy, 
 import { CAQH_FIELD_MAP, CAQH_SECTIONS, LOCATION_LABELS, type SectionKey } from './caqh-field-map';
 import type { TextLine } from './extract';
 import { isProview, parseProview } from './parse-proview';
+import { isStdApp, parseStdApp } from './parse-std-app';
 
 export type ParseResult =
   | {
@@ -9,7 +10,7 @@ export type ParseResult =
       provider: Partial<Provider>;
       confidence: Record<string, Confidence>;
       practiceLocations: CaqhPracticeLocation[];
-      /** Extra details for long forms (ProView prints only). */
+      /** Extra details for long forms (ProView prints and Provider Application forms). */
       profile?: CaqhProfile;
       /** All active licenses, main one first. */
       licenses: ProviderLicense[];
@@ -72,6 +73,7 @@ function parseLocations(lines: string[]): CaqhPracticeLocation[] {
 }
 
 export function parseCaqh(lines: TextLine[]): ParseResult {
+  if (isStdApp(lines)) return parseStdApp(lines);
   if (isProview(lines)) return parseProview(lines);
   const sections = splitSections(lines);
   if (sections.size < 3) return { ok: false, error: NOT_CAQH };
