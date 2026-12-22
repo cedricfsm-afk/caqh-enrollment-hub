@@ -456,7 +456,9 @@ export type AuditAction =
   /** Phase 6: filled-PDF batch from the Phase 5 form filler (counts and names only). */
   | 'PDF_FORM_GENERATE'
   /** Filled Excel/CSV roster template (counts and names only). */
-  | 'SHEET_FORM_GENERATE';
+  | 'SHEET_FORM_GENERATE'
+  /** One entry for a whole Existing Enrollments import; its rows share the batch_id. */
+  | 'BULK_ENROLLMENT_IMPORT';
 
 export interface AuditChange {
   field: string;
@@ -475,6 +477,8 @@ export interface AuditEntry {
   changes: AuditChange[];
   snapshot_before: unknown;
   reverted: boolean;
+  /** Set on every entry of one bulk import (or of its undo). */
+  batch_id?: string;
 }
 
 export interface MetaRow {

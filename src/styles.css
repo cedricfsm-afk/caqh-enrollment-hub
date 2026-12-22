@@ -403,3 +403,24 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .roster-panel > .row-actions { position: sticky; bottom: 0; z-index: 3; margin: auto calc(-1 * var(--gutter)) 0; padding: var(--s3) var(--gutter); background: var(--panel); border-top: 1px solid var(--line); }
 .layout-editor { display: grid; gap: var(--s3); } .layout-editor > * { margin: 0; } .layout-editor .row-actions { align-items: end; }
 .queue td input { width: 7.5rem; } .queue td button { white-space: nowrap; }
+
+/* Import Existing Enrollments */
+.modal.imp-modal { width: min(1180px, 96vw); }
+.imp-body { display: grid; gap: var(--s3); }
+.imp-body > *, .imp-scroll { min-width: 0; margin: 0; }
+.imp-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--s3) var(--s4); flex-wrap: wrap; }
+.imp-bar .seg { flex-wrap: wrap; }
+.imp-scroll { overflow-x: auto; }
+.imp td, .imp th { padding: 4px var(--s2); vertical-align: middle; }
+.imp-start { justify-content: flex-start; }
+.imp tbody th { font-weight: 500; }
+.imp select { max-width: 280px; width: 100%; }
+.imp .pill { white-space: nowrap; }
+.pill-info { background: var(--info-bg); color: var(--brand); } .pill-plain { background: var(--chip-bg); color: var(--muted); }
+.imp-pick { margin: 2px 0; }
+.imp-words { border: 1px solid var(--warn-line); border-radius: var(--radius); display: grid; gap: var(--s2); padding: var(--s3); }
+.imp-words legend { font-weight: 600; }
+.modal .imp-words label.inline { flex-wrap: wrap; }
+/* The dialog's bottom padding moves into the bar, so the buttons stay in view on long lists. */
+.modal.imp-modal { padding-bottom: 0; }
+.imp-actions { align-items: center; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--panel); padding: var(--s3) 0 var(--s4); } .imp-actions .hint { margin-right: auto; }

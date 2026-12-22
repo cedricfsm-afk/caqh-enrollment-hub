@@ -2,15 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Fragment, useState } from 'react';
 import { db } from '../db/db';
 import { remove, upsert } from '../db/repo';
-import { blankEnrollment } from '../model/factories';
+import { ENROLLMENT_ACTIONS, ENROLLMENT_STATUSES, blankEnrollment } from '../model/factories';
 import type { Enrollment, EnrollmentAction, EnrollmentStatus, Payer } from '../model/types';
 import { FindingsList, ReadinessPill } from '../readiness/ReadinessPill';
 import type { Readiness } from '../readiness/types';
 import { AddPayerDialog } from './AddPayerDialog';
 import { DateInput } from '../ui/DateInput';
-
-const STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
-const ACTIONS: EnrollmentAction[] = ['Initial', 'Add Location', 'Update', 'Reassignment', 'Recredential', 'Termination'];
 
 interface Props {
   providerId: string;
@@ -35,9 +32,9 @@ function Details({ payer, e }: { payer: Payer; e: Enrollment }) {
     <fieldset className="details" aria-label={`${payer.name} enrollment details`}>
       <legend className="sr-only">{payer.name} enrollment details</legend>
       <label>Status<select value={e.status} onChange={(x) => save({ status: x.target.value as EnrollmentStatus })}>
-        {STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+        {ENROLLMENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
       <label>Action<select value={e.enrollment_action} onChange={(x) => save({ enrollment_action: x.target.value as EnrollmentAction })}>
-        {ACTIONS.map((s) => <option key={s}>{s}</option>)}</select></label>
+        {ENROLLMENT_ACTIONS.map((s) => <option key={s}>{s}</option>)}</select></label>
       <TextInput label="Requested effective date" type="date" value={e.effective_date_requested} onSave={(v) => save({ effective_date_requested: v })} />
       <TextInput label="Submission channel" value={e.submission_channel} onSave={(v) => save({ submission_channel: v })} />
       <TextInput label="Date submitted" type="date" value={e.date_submitted} onSave={(v) => save({ date_submitted: v })} />
