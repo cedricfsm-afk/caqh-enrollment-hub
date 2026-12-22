@@ -5,12 +5,15 @@ import { usePicks } from './picks';
 // PDF and Excel form tools pull in pdf-lib and JSZip: load them only when opened.
 const PdfFormFiller = lazy(() => import('../pdfform/PdfFormFiller').then((m) => ({ default: m.PdfFormFiller })));
 const SheetFormFiller = lazy(() => import('../sheetform/SheetFormFiller').then((m) => ({ default: m.SheetFormFiller })));
+// The form list is long too.
+const FormFinder = lazy(() => import('../formlib/FormFinder').then((m) => ({ default: m.FormFinder })));
 
-type Choice = 'pdf' | 'sheet' | 'roster';
+type Choice = 'pdf' | 'sheet' | 'roster' | 'find';
 const CHOICES: { id: Choice; label: string; hint: string }[] = [
   { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.' },
   { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.' },
   { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.' },
+  { id: 'find', label: 'Find a Form', hint: 'Get the form a payer uses to join its network, then fill it here.' },
 ];
 
 /** Everything that makes a file for a payer. A choice stays mounted once opened, so its work survives switching. */
@@ -38,6 +41,7 @@ export function FormsHub({ onFix, closeSignal }: { onFix: () => void; closeSigna
           <Suspense fallback={<p className="empty" role="status">Loading…</p>}>
             {c === 'pdf' ? <PdfFormFiller picks={picks} />
               : c === 'sheet' ? <SheetFormFiller picks={picks} />
+              : c === 'find' ? <FormFinder onFill={show} />
               : <RosterExport onFix={onFix} closeSignal={closeSignal} />}
           </Suspense>
         </div>

@@ -93,13 +93,14 @@ Keep as they are:
 
 ## 3. Forms & Exports `[Change]`
 
-One screen with a three-way switcher. The choices do different jobs, so keep all three.
+One screen with a four-way switcher. The choices do different jobs, so keep all four.
 
 | Choice | Use it when |
 |---|---|
 | **PDF Forms** | The payer sent a fillable PDF |
 | **Payer Spreadsheets** | The payer sent their own Excel or CSV file to fill in |
 | **Roster Export** | You need a roster built from your data |
+| **Find a Form** | You need the payer's own join form. Search by payer, state, individual or group/facility, specialty and file type. Rows link to the payer's site; nothing is copied or fetched. The list is `src/formlib/catalog.ts` |
 
 Keep the picked location and providers when switching.
 
