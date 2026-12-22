@@ -51,25 +51,25 @@ The Data button is highlighted while Audit Log is open. "Import Backup" is renam
 
 Clear All Data stays in Settings, behind typing DELETE. `[Built]`
 
-### Facility Info `[Change]`
+### Facility Info `[Built]`
 
 - View with a Copy button per field, and Edit. `[Built]`
 - Holds type, signer, credentialing contact, weekly schedule, license, liability insurance and owners. `[Built]`
 - The location bar (picker, Group NPI, Tax ID, Billing) stays on Facility Info and Provider Info. `[Built]`
-- When a group-level field changes (license, liability, signer, owners) and other locations share the Tax ID, offer **Copy to the other N locations**, with a preview of what will change. `[New]`
+- When a group-level field changes (license, liability, signer, owners) and other locations share the Tax ID, offer **Copy to the other N locations**, with a preview of what will change. `[Built]`
 
 ### Provider Info `[Built]`
 
 - Sidebar grouped by location with counts, quick-copy cards, and the enrollment matrix with 14 payers plus custom ones.
 - A provider at two locations is listed under both. Providers with no location sit under "No location assigned".
 - **Terminate** hides the provider from rosters and Expirations until shown. **Delete** asks first, and one Revert restores everything.
-- When a provider is terminated, list their live enrollments and offer to set each one's action to `Termination`. `[New]`
+- When a provider is terminated, list their live enrollments and offer to set each one's action to `Termination`. `[Built]`
 
-### Defaults `[Change]`
+### Defaults `[Built]`
 
 - Language `English`, ADA accessible `Yes`, limitations `None`, ethnicity `N/A`. `[Built]`
 - Contracting Contact fields fill from the Credentialing Contact. `[Built]`
-- Show a small "Default" tag on a defaulted value until someone confirms or edits it. The form review lists the defaults it used, because ADA access and limitations are statements made to a payer. `[New]`
+- Show a small "Default" tag on a defaulted value until someone confirms or edits it. The form review lists the defaults it used, because ADA access and limitations are statements made to a payer. `[Built]`
 
 ## 2. Data model
 
@@ -91,7 +91,7 @@ Keep as they are:
 
 **Pre-loaded payers:** Aetna, Amerigroup (Wellpoint), BCBS, BSW (First Care), Cigna, Medicare, Molina, Multiplan, Superior, TMHP, Tricare, Triwest Healthcare Alliance, UHC, Wellmed.
 
-## 3. Forms & Exports `[Change]`
+## 3. Forms & Exports `[Built]`
 
 One screen with a four-way switcher. The choices do different jobs, so keep all four.
 
@@ -120,7 +120,7 @@ Keep the picked location and providers when switching.
 
 - **One editable layout per payer:** add, remove and reorder columns, and mark columns required. The Commercial, Texas Medicaid and Medicare lists are only starting templates.
 - Location, provider and payer pickers, "No enrollment" rows, one CSV per payer (zipped), Copy for Sheets, and yellow for blank required cells.
-- When `Termination` enrollments are left out because the provider is terminated, say how many and offer to include them. `[New]`
+- When `Termination` enrollments are left out because the provider is terminated, say how many and offer to include them. `[Built]`
 
 ## 4. Validator and readiness `[Built]`
 
@@ -153,7 +153,7 @@ DEA rules skip `Exempt` and `N/A`. Payer rules for TMHP and the Texas Medicaid p
 
 ## 6. Onboarding, imports and backup
 
-### First-run card `[New]`
+### First-run card `[Built]`
 
 - Shows in the empty workspace after the passcode is set. Steps: 1. Add a Facility/Group, or load sample data. 2. Import CAQH PDFs. 3. Import existing enrollments (optional). 4. Add more payers (optional).
 - Steps tick themselves off from real data. It can be dismissed, and reopened from Settings.
@@ -181,7 +181,7 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 ### Audit log `[Built]`
 
 - Filter, before/after view, one-click Revert, prune over 90 days, CSV with masked SSNs.
-- Warn before pruning that pruned changes can no longer be reverted. `[New]`
+- Warn before pruning that pruned changes can no longer be reverted. `[Built]`
 - Show dates as `MM-DD-YYYY` and left-align the page title. `[Built]`
 
 ### Backup `[Built]`
@@ -199,7 +199,7 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 | 2 (built) | Missing Docs, group license and liability dates, Affected payers | A provider with no enrollments shows 0 missing documents, and a group license expiring in 20 days shows in 0–30d |
 | 3 (built) | Import Existing Enrollments with preview and batch undo | A mixed test file sorts into all five row types, and one Revert restores the exact prior data |
 | 4 (built) | Bulk Add Payers with aliases | Importing "Wellpoint" adds no duplicate of Amerigroup (Wellpoint) |
-| 5 | Default tags, copy to other locations, termination prompts, first-run card, prune warning | Defaults used on a form are listed before saving, and terminating a provider lists their live enrollments |
+| 5 (built) | Default tags, copy to other locations, termination prompts, first-run card, prune warning | Defaults used on a form are listed before saving, and terminating a provider lists their live enrollments |
 
 Every step: unit and end-to-end tests pass, no network calls, and an old backup still restores.
 

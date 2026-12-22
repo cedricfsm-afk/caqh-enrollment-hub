@@ -430,3 +430,23 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .form-finder .exp-filters label:first-child { flex: 1 1 220px; } .form-finder .exp-filters select { max-width: 220px; }
 .form-finder td { vertical-align: top; } .form-finder td .muted { font-size: 0.75rem; }
 .form-finder .badge { white-space: nowrap; } .form-finder .actions { margin-left: 0; flex-wrap: nowrap; } .form-finder .actions > * { white-space: nowrap; }
+
+/* Default tags, defaults list, termination list, setup card */
+.default-tag .badge { color: var(--muted); }
+.default-tag button { min-height: var(--control-sm); padding: 0 var(--s2); font-size: 0.75rem; }
+.loc-field { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.defaults-used ul { margin: var(--s1) 0; padding-left: var(--s5); }
+.end-enrollments { flex-basis: 100%; border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s1); padding: var(--s2) var(--s3); }
+.end-enrollments p { margin: 0; }
+.setup-card { margin-bottom: var(--s5); }
+.setup-card header { display: flex; justify-content: space-between; align-items: center; } .setup-card h2 { margin: 0; }
+.setup-card ol { list-style: none; margin: var(--s3) 0; padding: 0; }
+.setup-card li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.setup-mark { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--chip-bg); font-weight: 600; }
+.setup-card .done .setup-mark { background: var(--ok-bg); color: var(--ok); }
+.setup-text { display: grid; flex: 1 1 16rem; } .setup-card > p { margin: 0; }
+.setup-actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.end-enrollments label { display: flex; align-items: center; gap: var(--s2); }
+.defaults-used ul, .defaults-used > span { font-weight: 400; }
+form.confirm > label { display: inline-flex; align-items: center; gap: var(--s2); }
+.modal form label { align-content: start; }

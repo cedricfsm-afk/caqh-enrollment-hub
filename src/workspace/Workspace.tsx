@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Settings } from '../app/Settings';
+import { SetupCard } from '../app/SetupCard';
 import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
 import { db } from '../db/db';
@@ -106,6 +107,8 @@ export function Workspace() {
         <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={setProviderId} onAdd={() => void addProvider()}
           readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
+          <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onSample={() => void loadSampleData()} onImportPdfs={importFiles}
+            onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
           {provider ? <ProviderPanel provider={provider} locations={locations} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">

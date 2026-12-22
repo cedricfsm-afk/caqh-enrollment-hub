@@ -144,10 +144,13 @@ export async function revertBatch(logId: string): Promise<RevertBatchResult> {
   });
 }
 
+const pruneCutoff = (days: number, now: Date) => new Date(now.getTime() - days * DAY_MS).toISOString();
+/** How many entries a prune would delete. */
+export const countOlderThan = (days = PRUNE_DAYS, now = new Date()): Promise<number> => db.audit_log.where('timestamp').below(pruneCutoff(days, now)).count();
+
 /** Deletes entries older than `days`. Returns how many went. */
 export async function pruneOlderThan(days = PRUNE_DAYS, now = new Date()): Promise<number> {
-  const cutoff = new Date(now.getTime() - days * DAY_MS).toISOString();
-  return db.audit_log.where('timestamp').below(cutoff).delete();
+  return db.audit_log.where('timestamp').below(pruneCutoff(days, now)).delete();
 }
 
 const SSN_DIGITS = /\b(\d{3})-?(\d{2})-?(\d{4})\b/g;
