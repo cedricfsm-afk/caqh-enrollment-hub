@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Settings } from '../app/Settings';
 import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
@@ -26,7 +26,9 @@ import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
 import { TopBar, type View } from './TopBar';
 
-type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'duplicates';
+const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default: m.EnrollImport })));
+
+type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'duplicates' | 'enrollments';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -79,7 +81,7 @@ export function Workspace() {
     >
       <TopBar
         locations={locations} locationId={locationId} onLocation={setLocationId}
-        onImport={importFiles} onSample={() => void loadSampleData()}
+        onImport={importFiles} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onSample={() => void loadSampleData()}
         view={view}
         onView={(v) => leave(() => { setView(v); setTabClicks((n) => n + 1); })}
         onBackup={() => leave(() => setDialog('backup'))} onRestore={() => leave(() => setDialog('restore'))}
@@ -114,6 +116,11 @@ export function Workspace() {
       {dialog === 'location' && editing && <LocationEditor key={editing.location_id} location={editing} onClose={() => { setDialog(null); setEditing(null); }} />}
       {dialog === 'duplicates' && readiness && (
         <DuplicatesDialog pairs={readiness.duplicates} ignored={readiness.ignored} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'enrollments' && (
+        <Suspense fallback={null}>
+          <EnrollImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); setView('audit'); }} />
+        </Suspense>
       )}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (

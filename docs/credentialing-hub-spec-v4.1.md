@@ -37,7 +37,7 @@ Tabs: **Facility Info | Provider Info | Expirations | Forms & Exports**
 
 ### Import menu
 
-One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enrollments** `[New]`, **Payers** `[New]` (add many at once). Dropping CAQH PDFs on the page still works.
+One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enrollments** `[Built]`, **Payers** `[New]` (add many at once). Dropping CAQH PDFs on the page still works.
 
 ### Data menu `[Built]`
 
@@ -157,7 +157,7 @@ DEA rules skip `Exempt` and `N/A`. Payer rules for TMHP and the Texas Medicaid p
 - Shows in the empty workspace after the passcode is set. Steps: 1. Add a Facility/Group, or load sample data. 2. Import CAQH PDFs. 3. Import existing enrollments (optional). 4. Add more payers (optional).
 - Steps tick themselves off from real data. It can be dismissed, and reopened from Settings.
 
-### Import Existing Enrollments `[New]`
+### Import Existing Enrollments `[Built]`
 
 1. **Source:** `.csv`, `.xlsx` or pasted rows. A template can be downloaded.
 2. **Map columns.** Auto-matched, then editable. Status and action words that are not recognized get mapped here.
@@ -196,7 +196,7 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 |---|---|---|
 | 1 (built) | Tabs, Import and Data menus, Forms & Exports screen, PDF notice and file name | Every old screen is one click away, or two for Audit Log and imports; there is one tab row, and saved templates still open |
 | 2 (built) | Missing Docs, group license and liability dates, Affected payers | A provider with no enrollments shows 0 missing documents, and a group license expiring in 20 days shows in 0–30d |
-| 3 | Import Existing Enrollments with preview and batch undo | A mixed test file sorts into all five row types, and one Revert restores the exact prior data |
+| 3 (built) | Import Existing Enrollments with preview and batch undo | A mixed test file sorts into all five row types, and one Revert restores the exact prior data |
 | 4 | Bulk Add Payers with aliases | Importing "Wellpoint" adds no duplicate of Amerigroup (Wellpoint) |
 | 5 | Default tags, copy to other locations, termination prompts, first-run card, prune warning | Defaults used on a form are listed before saving, and terminating a provider lists their live enrollments |
 

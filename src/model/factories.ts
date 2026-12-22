@@ -1,4 +1,4 @@
-import { WEEK_DAYS, type Assignment, type Enrollment, type Location, type Provider, type WeekSchedule } from './types';
+import { WEEK_DAYS, type Assignment, type Enrollment, type EnrollmentAction, type EnrollmentStatus, type Location, type Provider, type WeekSchedule } from './types';
 
 /** Every day closed, no times: a new location has no hours until someone enters them. */
 export const blankSchedule = (): WeekSchedule => Object.fromEntries(WEEK_DAYS.map((d) => [d, { open: false, start: '', end: '' }])) as WeekSchedule;
@@ -59,3 +59,6 @@ export const blankEnrollment = (provider_id: string, location_id: string, payer_
   packet_ready: false, missing_items_note: '', submission_channel: '', date_submitted: '',
   tracking_ref_no: '', status: 'Draft', effective_date_actual: '', owner_analyst: '', termination_reason: '',
 });
+
+export const ENROLLMENT_STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
+export const ENROLLMENT_ACTIONS: EnrollmentAction[] = ['Initial', 'Add Location', 'Update', 'Reassignment', 'Recredential', 'Termination'];

@@ -27,6 +27,7 @@ interface Props {
   /** Opens a screen and closes any open dialog. */
   onView: (v: View) => void;
   onImport: (files: File[]) => void;
+  onImportEnrollments: () => void;
   onSample: () => void;
   onBackup: () => void;
   onRestore: () => void;
@@ -65,6 +66,9 @@ export function TopBar(p: Props) {
           <Disclosure label="Import" icon={<UploadIcon />} className="primary-menu">
             <button type="button" onClick={() => pdfInput.current?.click()}>
               <span className="menu-item"><b>CAQH PDFs</b><span>One PDF per provider</span></span>
+            </button>
+            <button type="button" onClick={p.onImportEnrollments}>
+              <span className="menu-item"><b>Existing Enrollments</b><span>Excel, CSV or a pasted table</span></span>
             </button>
           </Disclosure>
           {/* Outside the menu, so it is still there when the file picker returns. */}
