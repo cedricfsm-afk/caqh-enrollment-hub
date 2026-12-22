@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef, useState } from 'react';
 import { DATE_FORMAT, fmtDate, parseDate } from '../model/dates';
 
 interface Props {
@@ -16,7 +16,9 @@ interface Props {
 export const DateInput = forwardRef<HTMLInputElement, Props>(function DateInput({ value, onChange, ...rest }, ref) {
   const [text, setText] = useState(fmtDate(value ?? ''));
   const [bad, setBad] = useState(false);
-  useEffect(() => { setText(fmtDate(value ?? '')); setBad(false); }, [value]);
+  // Follow a changed stored value during render, not in an effect: an effect's first run can land late and wipe typed text.
+  const [shown, setShown] = useState(value);
+  if (value !== shown) { setShown(value); setText(fmtDate(value ?? '')); setBad(false); }
   const commit = () => {
     const iso = parseDate(text);
     if (iso === null) return setBad(true);
