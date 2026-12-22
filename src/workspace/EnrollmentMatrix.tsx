@@ -30,7 +30,11 @@ function TextInput({ label, value, type = 'text', onSave }: { label: string; val
 }
 
 function Details({ payer, e }: { payer: Payer; e: Enrollment }) {
-  const save = (patch: Partial<Enrollment>) => void upsert('enrollments', { ...e, ...patch }, 'ui');
+  // Patch the stored row, not the one on screen: a second quick edit must not undo the first.
+  const save = (patch: Partial<Enrollment>) => void db.transaction('rw', db.enrollments, db.audit_log, async () => {
+    const current = await db.enrollments.get([e.provider_id, e.location_id, e.payer_id]);
+    if (current) await upsert('enrollments', { ...current, ...patch }, 'ui');
+  });
   return (
     <fieldset className="details" aria-label={`${payer.name} enrollment details`}>
       <legend className="sr-only">{payer.name} enrollment details</legend>
