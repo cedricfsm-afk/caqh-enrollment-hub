@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const ORIGIN = 'http://localhost:4173';
 
-test('import existing enrollments from a CSV file, then undo it', async ({ browser }) => {
+test('import existing enrollments from a CSV file, then undo it; add payers from a list', async ({ browser }) => {
   const offenders: string[] = [];
   const page = await (await browser.newContext()).newPage();
   page.on('request', (r) => {
@@ -35,5 +35,15 @@ test('import existing enrollments from a CSV file, then undo it', async ({ brows
   await expect(page.getByRole('status').filter({ hasText: 'Undid the import' })).toBeVisible();
   await page.getByRole('button', { name: 'Provider Info' }).click();
   await expect(cigna).not.toBeChecked();
+
+  // Many payers at once: Wellpoint is already there under another name.
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.getByRole('button', { name: /^Payers/ }).click();
+  const payers = page.getByRole('dialog', { name: 'Add payers' });
+  await payers.getByLabel(/Or paste a list/).fill('Wellpoint\nAmbetter');
+  await payers.getByRole('button', { name: 'Use pasted rows' }).click();
+  await payers.getByRole('button', { name: 'Add 1 payer' }).click();
+  await payers.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Enroll in Ambetter' })).toBeVisible();
   expect(offenders).toEqual([]);
 });

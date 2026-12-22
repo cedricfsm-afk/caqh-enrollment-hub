@@ -37,7 +37,7 @@ Tabs: **Facility Info | Provider Info | Expirations | Forms & Exports**
 
 ### Import menu
 
-One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enrollments** `[Built]`, **Payers** `[New]` (add many at once). Dropping CAQH PDFs on the page still works.
+One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enrollments** `[Built]`, **Payers** `[Built]` (add many at once). Dropping CAQH PDFs on the page still works.
 
 ### Data menu `[Built]`
 
@@ -171,7 +171,7 @@ One Revert undoes the whole import. If a row was edited later, warn before undoi
 
 Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Facility_Group_Name, Group_NPI, Payer_Name, Enrollment_Action, Status, Date_Submitted, Effective_Date_Requested, Effective_Date_Actual, Tracking_Ref_No, Submission_Channel, Owner_Analyst, Missing_Items_Note`
 
-### Bulk Add Payers `[New]`
+### Bulk Add Payers `[Built]`
 
 - Paste a list or use a CSV: `Payer_Name, Category, Payer_Type, State, Aliases, Portal_URL, Submission_Channel, Notes`.
 - Preview each row as Add, Skip (already there) or Check (looks similar). The user decides on Check rows.
@@ -198,7 +198,7 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 | 1 (built) | Tabs, Import and Data menus, Forms & Exports screen, PDF notice and file name | Every old screen is one click away, or two for Audit Log and imports; there is one tab row, and saved templates still open |
 | 2 (built) | Missing Docs, group license and liability dates, Affected payers | A provider with no enrollments shows 0 missing documents, and a group license expiring in 20 days shows in 0–30d |
 | 3 (built) | Import Existing Enrollments with preview and batch undo | A mixed test file sorts into all five row types, and one Revert restores the exact prior data |
-| 4 | Bulk Add Payers with aliases | Importing "Wellpoint" adds no duplicate of Amerigroup (Wellpoint) |
+| 4 (built) | Bulk Add Payers with aliases | Importing "Wellpoint" adds no duplicate of Amerigroup (Wellpoint) |
 | 5 | Default tags, copy to other locations, termination prompts, first-run card, prune warning | Defaults used on a form are listed before saving, and terminating a provider lists their live enrollments |
 
 Every step: unit and end-to-end tests pass, no network calls, and an old backup still restores.
