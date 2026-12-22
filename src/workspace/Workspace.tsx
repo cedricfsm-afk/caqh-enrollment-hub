@@ -27,8 +27,9 @@ import { RosterSidebar } from './RosterSidebar';
 import { TopBar, type View } from './TopBar';
 
 const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default: m.EnrollImport })));
+const PayerImport = lazy(() => import('./PayerImport').then((m) => ({ default: m.PayerImport })));
 
-type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'duplicates' | 'enrollments';
+type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -81,7 +82,7 @@ export function Workspace() {
     >
       <TopBar
         locations={locations} locationId={locationId} onLocation={setLocationId}
-        onImport={importFiles} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onSample={() => void loadSampleData()}
+        onImport={importFiles} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
         view={view}
         onView={(v) => leave(() => { setView(v); setTabClicks((n) => n + 1); })}
         onBackup={() => leave(() => setDialog('backup'))} onRestore={() => leave(() => setDialog('restore'))}
@@ -120,6 +121,11 @@ export function Workspace() {
       {dialog === 'enrollments' && (
         <Suspense fallback={null}>
           <EnrollImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); setView('audit'); }} />
+        </Suspense>
+      )}
+      {dialog === 'payers' && (
+        <Suspense fallback={null}>
+          <PayerImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); setView('audit'); }} />
         </Suspense>
       )}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}

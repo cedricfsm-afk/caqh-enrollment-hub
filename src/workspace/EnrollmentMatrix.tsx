@@ -26,6 +26,18 @@ function TextInput({ label, value, type = 'text', onSave }: { label: string; val
   );
 }
 
+/** What is saved about the payer itself. The portal opens only on a click. */
+function PayerInfo({ payer: p }: { payer: Payer }) {
+  const facts = [p.payer_type, p.submission_channel && `Submit by: ${p.submission_channel}`, p.aliases?.length && `Also called: ${p.aliases.join(', ')}`, p.notes].filter(Boolean);
+  if (!facts.length && !p.portal_url) return null;
+  return (
+    <p className="hint payer-info">
+      {facts.join(' · ')}
+      {p.portal_url && /^https?:/i.test(p.portal_url) && <>{facts.length ? ' · ' : ''}<a href={p.portal_url} target="_blank" rel="noopener noreferrer">Open payer portal</a></>}
+    </p>
+  );
+}
+
 function Details({ payer, e }: { payer: Payer; e: Enrollment }) {
   const save = (patch: Partial<Enrollment>) => void upsert('enrollments', { ...e, ...patch }, 'ui');
   return (
@@ -81,7 +93,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor }: Props
             return (
               <Fragment key={p.payer_id}>
                 <tr>
-                  <th scope="row"><span className="payer-name">{p.name}</span>{" "}<span className="sub">{p.category}</span></th>
+                  <th scope="row"><span className="payer-name">{p.name}</span>{" "}<span className="sub">{[p.category, p.is_custom && p.state].filter(Boolean).join(' · ')}</span></th>
                   <td className="cell-center"><input type="checkbox" aria-label={`Enroll in ${p.name}`} checked={!!e} onChange={() => void toggle(p, e)} /></td>
                   <td>{e && <span className={`status status-${e.status.replace(' ', '-').toLowerCase()}`}>{e.status}</span>}{' '}
                     {r && <ReadinessPill status={r.status} count={r.findings.length} expanded={why === p.payer_id}
@@ -89,7 +101,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor }: Props
                   <td className="cell-end">{e && <button type="button" className="quiet" aria-expanded={open === p.payer_id} onClick={() => setOpen(open === p.payer_id ? null : p.payer_id)}>Details</button>}</td>
                 </tr>
                 {r && why === p.payer_id && <tr><td colSpan={4}><FindingsList readiness={r} title={`${p.name} readiness issues`} /></td></tr>}
-                {e && open === p.payer_id && <tr><td colSpan={4}><Details payer={p} e={e} /></td></tr>}
+                {e && open === p.payer_id && <tr><td colSpan={4}><PayerInfo payer={p} /><Details payer={p} e={e} /></td></tr>}
               </Fragment>
             );
           })}

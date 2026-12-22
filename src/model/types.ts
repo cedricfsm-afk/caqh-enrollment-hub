@@ -447,6 +447,13 @@ export interface Payer {
   sort_order: number;
   /** Two-letter state this payer serves; '' or missing = any / national. */
   state?: string;
+  /** Other names this payer goes by, used to match imported rows. */
+  aliases?: string[];
+  payer_type?: string;
+  /** Full http(s) address. Opened only when the user clicks it. */
+  portal_url?: string;
+  submission_channel?: string;
+  notes?: string;
   /** This payer's edited roster layout. Missing = the template's columns. */
   layout?: PayerLayout;
 }
@@ -458,7 +465,9 @@ export type AuditAction =
   /** Filled Excel/CSV roster template (counts and names only). */
   | 'SHEET_FORM_GENERATE'
   /** One entry for a whole Existing Enrollments import; its rows share the batch_id. */
-  | 'BULK_ENROLLMENT_IMPORT';
+  | 'BULK_ENROLLMENT_IMPORT'
+  /** One entry for a whole Add Payers import. */
+  | 'BULK_PAYER_IMPORT';
 
 export interface AuditChange {
   field: string;

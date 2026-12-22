@@ -16,7 +16,7 @@ const REVERTIBLE: ReadonlySet<AuditAction> = new Set(['CREATE', 'UPDATE', 'DELET
 const isEntityTable = (t: string): t is EntityTable => (ENTITY_TABLES as string[]).includes(t);
 
 /** The one entry that stands for a whole bulk import. */
-export const isBatchImport = (e: AuditEntry): boolean => e.entity_type === BATCH_ENTITY && e.action_type === 'BULK_ENROLLMENT_IMPORT';
+export const isBatchImport = (e: AuditEntry): boolean => e.entity_type === BATCH_ENTITY && (e.action_type === 'BULK_ENROLLMENT_IMPORT' || e.action_type === 'BULK_PAYER_IMPORT');
 /** An entry that belongs to a batch, listed under the batch's own entry. */
 export const isBatchPart = (e: AuditEntry): boolean => !!e.batch_id && e.entity_type !== BATCH_ENTITY;
 
@@ -108,7 +108,7 @@ export type RevertBatchResult = { ok: true; undone: number; kept: number } | { o
 
 /**
  * Undoes a whole bulk import in one transaction: added rows go, updated rows get their old values back.
- * Left alone (`kept`): a location assignment that other enrollments now depend on, and rows whose
+ * Left alone (`kept`): a location assignment or payer that other enrollments now depend on, and rows whose
  * provider or location was deleted since.
  */
 export async function revertBatch(logId: string): Promise<RevertBatchResult> {
@@ -128,6 +128,7 @@ export async function revertBatch(logId: string): Promise<RevertBatchResult> {
       const [provider_id, location_id] = e.entity_id.split('|');
       if (e.action_type === 'CREATE') {
         if (t === 'assignments' && await db.enrollments.where({ provider_id, location_id }).count()) { kept++; continue; }
+        if (t === 'payers' && await db.enrollments.where('payer_id').equals(e.entity_id).count()) { kept++; continue; }
         await remove(t, parseKey(t, e.entity_id), 'revert', 'REVERT', false, undoId);
       } else {
         if (!(await db.providers.get(provider_id)) || !(await db.locations.get(location_id))) { kept++; continue; }

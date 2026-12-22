@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useMemo, useState, type DragEvent } from 'react';
 import {
   IMPORT_FIELDS, TEMPLATE_HEADERS, columnsProblem, findHeaderRow, suggestColumns, type ColumnMap, type FieldKey, type WordMap,
 } from '../enroll-import/columns';
@@ -7,14 +7,14 @@ import {
   ROW_KINDS, isProblem, planRows, problemCsv, unknownWords, willSave,
   type Choice, type ExistingMode, type Picks, type PlanInput, type PlanRow, type RowKind,
 } from '../enroll-import/plan';
-import { PASTED, readFile, readPasted, type ImportSource, type ReadResult } from '../enroll-import/read';
+import { PASTED, type ImportSource as Source } from '../enroll-import/read';
 import { loadHubData, planStamp, saveImport, type SaveResult } from '../enroll-import/save';
-import { toCsv } from '../export/format';
 import { ENROLLMENT_ACTIONS, ENROLLMENT_STATUSES } from '../model/factories';
 import { colLetter } from '../sheetform/xlsx';
 import { downloadText } from '../ui/download';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
+import { ImportSource } from './ImportSource';
 
 const PILL: Record<RowKind, string> = {
   New: 'pill-ready', Update: 'pill-info', Unchanged: 'pill-plain', 'Needs a match': 'pill-warn', Error: 'pill-blocked',
@@ -57,9 +57,8 @@ function RowDetails({ r, mode, onPick }: { r: PlanRow; mode: ExistingMode; onPic
 /** Import Existing Enrollments: source, columns, preview, then one save that the Audit Log can undo. */
 export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudit: () => void }) {
   const data = useLiveQuery(loadHubData, []);
-  const fileInput = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<'source' | 'columns' | 'preview' | 'done'>('source');
-  const [source, setSource] = useState<ImportSource | null>(null);
+  const [source, setSource] = useState<Source | null>(null);
   const [pasted, setPasted] = useState('');
   const [sheet, setSheet] = useState(0);
   const [headerRow, setHeaderRow] = useState(0);
@@ -89,29 +88,19 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
     setWords({});
     setPicks({});
   };
-  const openSheet = (src: ImportSource, i: number) => {
+  const openSheet = (src: Source, i: number) => {
     setSheet(i);
     readHeader(src.sheets[i].rows, findHeaderRow(src.sheets[i].rows));
   };
-  const load = (r: ReadResult) => {
-    if (!r.ok) return setError(r.error);
-    setError('');
-    setSource(r.source);
+  const load = (src: Source) => {
+    setSource(src);
     // Start on the sheet that looks most like an enrollment list.
-    const score = r.source.sheets.map((s) => Object.keys(suggestColumns(s.rows[findHeaderRow(s.rows) - 1] ?? [])).length);
-    openSheet(r.source, score.indexOf(Math.max(...score)));
+    const score = src.sheets.map((x) => Object.keys(suggestColumns(x.rows[findHeaderRow(x.rows) - 1] ?? [])).length);
+    openSheet(src, score.indexOf(Math.max(...score)));
     setStep('columns');
   };
-  const loadFile = async (f: File | undefined) => {
-    if (!f) return;
-    setBusy(true);
-    try { load(await readFile(f)); } catch { setError('This file could not be read.'); } finally { setBusy(false); }
-  };
-  const drop = {
-    onDragOver: (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); },
-    // The workspace behind takes dropped files as CAQH PDFs.
-    onDrop: (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); if (step === 'source') void loadFile(e.dataTransfer.files[0]); },
-  };
+  // The workspace behind takes dropped files as CAQH PDFs.
+  const keep = (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); };
 
   const saving = plan.filter((r) => willSave(r, mode));
   const save = async () => {
@@ -147,27 +136,14 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
 
   return (
     <Modal label="Import existing enrollments" onClose={close} className="wide imp-modal">
-      <div className="imp-body" {...drop}>
+      <div className="imp-body" onDragOver={keep} onDrop={keep}>
         <h2>Import Existing Enrollments</h2>
 
         {step === 'source' && (
-          <>
-            <p className="hint">Bring in the enrollments you already track. Add the providers and locations first: this import does not create them.</p>
-            <div className="row-actions imp-start">
-              <button type="button" className="primary" disabled={busy} onClick={() => fileInput.current?.click()}>Choose Excel or CSV file</button>
-              <input ref={fileInput} type="file" hidden aria-label="Enrollment file" accept=".xlsx,.xlsm,.csv,.tsv,.txt"
-                onChange={(e) => { void loadFile(e.target.files?.[0]); e.target.value = ''; }} />
-              <button type="button" onClick={() => downloadText(toCsv([...TEMPLATE_HEADERS], []), 'enrollment-import-template.csv')}>Download template</button>
-            </div>
-            <label className="imp-paste">Or paste rows from a spreadsheet, with the header row
-              <textarea rows={8} value={pasted} onChange={(e) => setPasted(e.target.value)} />
-            </label>
-            {error && <p role="alert" className="error">{error}</p>}
-            <div className="row-actions imp-actions">
-              <button type="button" onClick={close}>Cancel</button>
-              <button type="button" disabled={!pasted.trim()} onClick={() => load(readPasted(pasted))}>Use pasted rows</button>
-            </div>
-          </>
+          <ImportSource intro="Bring in the enrollments you already track. Add the providers and locations first: this import does not create them."
+            pasteLabel="Or paste rows from a spreadsheet, with the header row" fileLabel="Enrollment file"
+            template={{ headers: [...TEMPLATE_HEADERS], fileName: 'enrollment-import-template.csv' }}
+            pasted={pasted} onPasted={setPasted} onLoad={load} onCancel={close} />
         )}
 
         {step === 'columns' && source && (

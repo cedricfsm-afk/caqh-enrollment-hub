@@ -14,3 +14,6 @@ export const SEED_PAYER_ALIASES: Record<string, string[]> = {
   uhc: ['United Healthcare', 'UnitedHealthcare', 'United Health Care', 'United'],
   wellmed: ['WellMed Medical Management', 'WellMed Medical'],
 };
+
+/** Every other name a payer goes by: the built-in ones plus those saved on the payer. */
+export const otherNames = (p: { payer_id: string; aliases?: string[] }): string[] => [...(SEED_PAYER_ALIASES[p.payer_id] ?? []), ...(p.aliases ?? [])];

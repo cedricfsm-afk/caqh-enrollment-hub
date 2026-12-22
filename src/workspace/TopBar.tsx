@@ -28,6 +28,7 @@ interface Props {
   onView: (v: View) => void;
   onImport: (files: File[]) => void;
   onImportEnrollments: () => void;
+  onImportPayers: () => void;
   onSample: () => void;
   onBackup: () => void;
   onRestore: () => void;
@@ -69,6 +70,9 @@ export function TopBar(p: Props) {
             </button>
             <button type="button" onClick={p.onImportEnrollments}>
               <span className="menu-item"><b>Existing Enrollments</b><span>Excel, CSV or a pasted table</span></span>
+            </button>
+            <button type="button" onClick={p.onImportPayers}>
+              <span className="menu-item"><b>Payers</b><span>Add many at once</span></span>
             </button>
           </Disclosure>
           {/* Outside the menu, so it is still there when the file picker returns. */}

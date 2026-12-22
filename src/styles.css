@@ -417,6 +417,7 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .imp select { max-width: 280px; width: 100%; }
 .imp .pill { white-space: nowrap; }
 .pill-info { background: var(--info-bg); color: var(--brand); } .pill-plain { background: var(--chip-bg); color: var(--muted); }
+.payer-info { margin: 0 0 var(--s2); }
 .imp-pick { margin: 2px 0; }
 .imp-words { border: 1px solid var(--warn-line); border-radius: var(--radius); display: grid; gap: var(--s2); padding: var(--s3); }
 .imp-words legend { font-weight: 600; }
