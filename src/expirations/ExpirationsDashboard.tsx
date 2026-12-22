@@ -6,14 +6,14 @@ import { DateInput } from '../ui/DateInput';
 import { loadReadinessIndex } from '../readiness/batch';
 import { ReadinessPill } from '../readiness/ReadinessPill';
 import {
-  CREDENTIAL_TYPES, NO_FILTERS, RENEWAL_STATUSES, WINDOWS, applyFilters, collectExpirations, countByWindow,
+  CREDENTIAL_TYPES, MISSING_DOCS, NO_FILTERS, RENEWAL_STATUSES, WINDOWS, applyFilters, collectExpirations, collectMissingDocs, countByWindow,
   icsFileName, renewalCsv, renewalFileName, sortItems, toIcs,
-  type CredentialType, type ExpirationItem, type Filters, type RenewalStatus, type SortKey, type Window,
+  type CredentialType, type ExpirationItem, type Filters, type QueueGroup, type RenewalStatus, type SortKey,
 } from './items';
-import { loadRenewals, setRenewal, updateStoredDate } from './store';
+import { loadRenewals, markDocOnFile, setRenewal, updateStoredDate } from './store';
 
-const WINDOW_CLASS: Record<Window, string> = {
-  Expired: 'w-expired', '0–30d': 'w-30', '31–60d': 'w-60', '61–90d': 'w-90', '90+d': 'w-later',
+const WINDOW_CLASS: Record<QueueGroup, string> = {
+  Expired: 'w-expired', '0–30d': 'w-30', '31–60d': 'w-60', '61–90d': 'w-90', '90+d': 'w-later', [MISSING_DOCS]: 'w-docs',
 };
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -28,27 +28,32 @@ function download(text: string, type: string, name: string) {
 export function ExpirationsDashboard() {
   const today = todayIso();
   const data = useLiveQuery(async () => {
-    const [providers, locations, enrollments, payers, renewals] = await Promise.all([
-      db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.orderBy('sort_order').toArray(), loadRenewals(),
+    const [providers, locations, enrollments, payers, renewals, readiness] = await Promise.all([
+      db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.orderBy('sort_order').toArray(), loadRenewals(), loadReadinessIndex(),
     ]);
-    return { providers, locations, enrollments, payers, renewals };
+    return { providers, locations, enrollments, payers, renewals, readiness };
   }, []);
-  const readiness = useLiveQuery(loadReadinessIndex, []);
   const [f, setF] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'due', dir: 1 });
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [msg, setMsg] = useState('');
 
-  const all = useMemo(() => (data ? collectExpirations(data.providers, data.locations, today) : []), [data, today]);
+  const all = useMemo(() => (data ? [
+    ...collectExpirations(data.providers, data.locations, data.enrollments, today),
+    ...collectMissingDocs(data.providers, data.locations, data.enrollments, data.readiness),
+  ] : []), [data, today]);
   // KPIs count everything except the window filter itself, so a tile shows what clicking it will list.
-  const base = useMemo(() => (data ? applyFilters(all, { ...f, window: null, day: '' }, data.enrollments) : []), [all, f, data]);
+  const base = useMemo(() => applyFilters(all, { ...f, window: null, day: '' }), [all, f]);
   const counts = countByWindow(base);
   const shown = useMemo(
-    () => (data ? sortItems(applyFilters(all, f, data.enrollments), sort.key, sort.dir, data.renewals) : []),
+    () => (data ? sortItems(applyFilters(all, f), sort.key, sort.dir, data.renewals) : []),
     [all, f, data, sort],
   );
   if (!data) return null;
-  const renewals = data.renewals;
+  const { renewals, readiness } = data;
+  const dated = shown.filter((i) => i.due);
+  const payerNames = new Map(data.payers.map((p) => [p.payer_id, p.name]));
+  const payerName = (id: string) => payerNames.get(id) ?? id;
 
   const toggleType = (t: CredentialType) =>
     setF((c) => ({ ...c, types: c.types.includes(t) ? c.types.filter((x) => x !== t) : [...c.types, t] }));
@@ -75,11 +80,11 @@ export function ExpirationsDashboard() {
         <h2>Expirations</h2>
         <div className="actions">
           <button type="button" disabled={!shown.length}
-            onClick={() => { download(renewalCsv(shown, renewals), 'text/csv;charset=utf-8', renewalFileName(today)); setMsg(`Exported ${shown.length} rows.`); }}>
+            onClick={() => { download(renewalCsv(shown, renewals, payerName), 'text/csv;charset=utf-8', renewalFileName(today)); setMsg(`Exported ${shown.length} rows.`); }}>
             Export Renewal CSV
           </button>
-          <button type="button" disabled={!shown.length} title="Holds only credential type, initials and date"
-            onClick={() => { download(toIcs(shown), 'text/calendar;charset=utf-8', icsFileName(today)); setMsg(`Exported ${shown.length} calendar events (no PHI).`); }}>
+          <button type="button" disabled={!dated.length} title="Holds only credential type, initials and date"
+            onClick={() => { download(toIcs(dated), 'text/calendar;charset=utf-8', icsFileName(today)); setMsg(`Exported ${dated.length} calendar events (no PHI).`); }}>
             Export .ics (no PHI)
           </button>
         </div>
@@ -87,7 +92,7 @@ export function ExpirationsDashboard() {
       {msg && <p role="status" className="exp-msg">{msg}</p>}
 
       <div className="kpis" role="group" aria-label="Expiration windows">
-        {WINDOWS.map((w) => (
+        {([...WINDOWS, MISSING_DOCS] as const).map((w) => (
           <button key={w} type="button" className={`kpi ${WINDOW_CLASS[w]}`} aria-pressed={f.window === w}
             onClick={() => setF((c) => ({ ...c, window: c.window === w ? null : w, day: '' }))}>
             <span className="n">{counts[w]}</span><span className="l">{w}</span>
@@ -102,9 +107,9 @@ export function ExpirationsDashboard() {
           ))}
         </fieldset>
         <label>Window
-          <select value={f.window ?? ''} onChange={(e) => setF((c) => ({ ...c, window: (e.target.value || null) as Window | null }))}>
+          <select value={f.window ?? ''} onChange={(e) => setF((c) => ({ ...c, window: (e.target.value || null) as QueueGroup | null }))}>
             <option value="">All windows</option>
-            {WINDOWS.map((w) => <option key={w} value={w}>{w}</option>)}
+            {[...WINDOWS, MISSING_DOCS].map((w) => <option key={w} value={w}>{w}</option>)}
           </select>
         </label>
         <label>Payer
@@ -154,24 +159,29 @@ export function ExpirationsDashboard() {
               <thead>
                 <tr>
                   <Th k="owner">Provider / group</Th><Th k="type">Credential</Th><th>Detail</th>
-                  <Th k="due">Due</Th><th>Days</th><th>Date on file</th><Th k="renewal">Renewal status</Th><th>Readiness</th>
+                  <Th k="due">Due</Th><th>Days</th><th>Date on file</th><Th k="renewal">Renewal status</Th><th>Affected payers</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((i) => {
-                  const r = i.provider_id ? readiness?.byProvider.get(i.provider_id) : undefined;
+                  const r = i.provider_id ? readiness.byProvider.get(i.provider_id) : undefined;
                   const label = `${i.owner} ${i.type}${i.type === 'Document' ? ` ${i.detail}` : ''}`;
                   return (
-                    <tr key={i.id} className={WINDOW_CLASS[i.window]}>
-                      <td>{i.owner}</td>
+                    <tr key={`${i.window}|${i.id}`} className={WINDOW_CLASS[i.window]}>
+                      <td>{i.owner}{r && <> <ReadinessPill status={r} /></>}</td>
                       <td>{i.type}</td>
                       <td>{i.detail}</td>
-                      <td><span className={`win ${WINDOW_CLASS[i.window]}`}>{fmtDate(i.due)}</span></td>
-                      <td>{i.days < 0 ? `${-i.days} ago` : i.days}</td>
+                      <td><span className={`win ${WINDOW_CLASS[i.window]}`}>{i.due ? fmtDate(i.due) : 'Not on file'}</span></td>
+                      <td>{i.days === null ? '' : i.days < 0 ? `${-i.days} ago` : i.days}</td>
                       <td>
-                        <DateInput value={i.stored_date}
-                          aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : 'expires'}`}
-                          onChange={(v) => { if (v) void updateStoredDate(i, v); }} />
+                        {i.window === MISSING_DOCS ? (
+                          <button type="button" aria-label={`Mark ${i.detail} on file for ${i.owner}`}
+                            onClick={() => void markDocOnFile(i).then(() => setMsg(`Marked ${i.detail} on file for ${i.owner}.`))}>Mark on file</button>
+                        ) : (
+                          <DateInput value={i.stored_date}
+                            aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : 'expires'}`}
+                            onChange={(v) => { if (v) void updateStoredDate(i, v); }} />
+                        )}
                       </td>
                       <td>
                         <select aria-label={`${label} renewal status`} value={renewals[i.id] ?? 'Not Started'}
@@ -179,7 +189,7 @@ export function ExpirationsDashboard() {
                           {RENEWAL_STATUSES.map((s) => <option key={s}>{s}</option>)}
                         </select>
                       </td>
-                      <td>{r ? <ReadinessPill status={r} /> : <span className="muted">—</span>}</td>
+                      <td>{i.payer_ids.length ? i.payer_ids.map(payerName).sort().join(', ') : <span className="muted">None</span>}</td>
                     </tr>
                   );
                 })}

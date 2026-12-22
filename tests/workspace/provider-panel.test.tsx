@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../src/db/db';
@@ -74,6 +74,7 @@ describe('SSN field', () => {
     await u.click(within(ssn).getByRole('button', { name: 'Reveal' }));
     expect(await within(ssn).findByText('900-11-2222')).toBeInTheDocument();
     expect(REVEAL_MS).toBe(30_000);
+    await act(async () => {}); // let the re-mask timer start before moving the clock
     act(() => vi.advanceTimersByTime(REVEAL_MS - 1000));
     expect(within(ssn).getByText('900-11-2222')).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(1001));
@@ -148,6 +149,14 @@ describe('location assignments', () => {
     });
     await u.click(screen.getByRole('checkbox', { name: /North Austin/ }));
     await waitFor(async () => expect(await db.assignments.get(['sample-prov-2', 'sample-loc-1'])).toBeUndefined());
+  });
+
+  it('a location ticked before the assignments load does not become a second primary', async () => {
+    await renderPanel('sample-prov-2');
+    fireEvent.click(screen.getByRole('checkbox', { name: /North Austin/ })); // right after the first render
+    await waitFor(async () => expect(await db.assignments.get(['sample-prov-2', 'sample-loc-1'])).toBeTruthy());
+    const rows = await db.assignments.where('provider_id').equals('sample-prov-2').toArray();
+    expect(rows.filter((r) => r.is_primary_location).map((r) => r.location_id)).toEqual(['sample-loc-2']);
   });
 
   it('will not unassign a location that still has enrollments', async () => {

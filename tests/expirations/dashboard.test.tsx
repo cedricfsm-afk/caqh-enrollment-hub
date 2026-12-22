@@ -59,11 +59,39 @@ describe('expirations dashboard', () => {
     await waitFor(async () => expect((await loadRenewals())['sample-prov-2|primary_license_exp']).toBe('Requested'));
   });
 
-  it('payer filter narrows to enrolled providers', async () => {
+  it('payer filter narrows to enrolled providers and their location', async () => {
     const u = userEvent.setup();
     render(<ExpirationsDashboard />);
     await screen.findByRole('table', { name: 'Action queue' });
     await u.selectOptions(screen.getByLabelText('Payer'), 'aetna');
-    await waitFor(() => expect(rows().every((r) => /Rivera/.test(r.textContent ?? ''))).toBe(true));
+    await waitFor(() => expect(rows().every((r) => /Rivera|North Austin/.test(r.textContent ?? ''))).toBe(true));
+  });
+
+  it('Missing Docs lists what payers need, and Mark on file clears the row and is logged', async () => {
+    const u = userEvent.setup();
+    render(<ExpirationsDashboard />);
+    await screen.findByRole('table', { name: 'Action queue' });
+    const card = () => within(screen.getByRole('group', { name: 'Expiration windows' })).getByRole('button', { name: /Missing Docs/ });
+    const count = Number(card().querySelector('.n')!.textContent);
+    expect(count).toBeGreaterThan(0);
+    await u.click(card());
+    await waitFor(() => expect(rows()).toHaveLength(count));
+    expect(screen.queryByLabelText(/expires$/)).toBeNull();
+    const row = rows().find((r) => /Houston.*EFT \/ Voided Check/.test(r.textContent ?? ''))!;
+    expect(row).toHaveTextContent('Medicare, Superior');
+    await u.click(within(row).getByRole('button', { name: /^Mark EFT/ }));
+    await waitFor(() => expect(rows()).toHaveLength(count - 1));
+    expect(await screen.findByRole('status')).toHaveTextContent('Marked EFT / Voided Check on file');
+    expect((await db.locations.get('sample-loc-2'))!.documents.find((d) => d.doc_type === 'EFT / Voided Check')).toMatchObject({ file_present: true, verified_at: todayIso() });
+    expect((await db.audit_log.where('entity_id').equals('sample-loc-2').toArray()).some((e) => e.action_type === 'UPDATE')).toBe(true);
+  });
+
+  it('a group license date can be edited in the queue', async () => {
+    render(<ExpirationsDashboard />);
+    const input = await screen.findByLabelText('SAMPLE Lone Star – North Austin License expires');
+    const soon = addDays(todayIso(), 20);
+    fireEvent.change(input, { target: { value: fmtDate(soon) } });
+    fireEvent.blur(input);
+    await waitFor(async () => expect((await db.locations.get('sample-loc-1'))!.group_license_exp_date).toBe(soon));
   });
 });

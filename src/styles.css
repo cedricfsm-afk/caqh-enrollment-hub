@@ -132,12 +132,14 @@ button.pill { cursor: pointer; }
 .exp-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .exp-head h2 { margin: 0; }
 .exp-head .actions { margin-left: auto; display: flex; gap: 8px; }
 .exp-msg { margin: 0; color: var(--ok); font-size: 0.8125rem; }
-.kpis { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)); gap: 10px; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)) minmax(130px, 1fr); gap: 10px; }
+.kpi.w-docs { margin-left: var(--s4); } /* set apart: a count of documents, not a date window */
 .kpi { display: grid; justify-items: start; gap: 2px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); text-align: left; }
 .kpi .n { font-size: 1.625rem; font-weight: 700; line-height: 1; } .kpi .l { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 .kpi[aria-pressed="true"] { outline: 2px solid var(--brand); outline-offset: 1px; background: var(--select-bg); }
 .w-expired { --w: var(--bad); --wbg: var(--bad-bg); } .w-30 { --w: var(--soon); --wbg: var(--soon-bg); } .w-60 { --w: var(--warn); --wbg: var(--warn-bg); }
 .w-90 { --w: var(--brand); --wbg: var(--info-bg); } .w-later { --w: var(--ok); --wbg: var(--ok-bg); }
+.w-docs { --w: var(--ink); --wbg: var(--panel); }
 .kpi { background: var(--wbg); border-color: color-mix(in srgb, var(--w) 30%, transparent); } .kpi .n { color: var(--w); } .kpi .l { color: var(--w); }
 .exp-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; } .exp-filters label:not(.inline) { display: grid; gap: 2px; font-size: 0.75rem; }
 .exp-filters .status-filter label.inline { display: inline-flex; gap: 4px; align-items: center; font-size: 0.8125rem; }
@@ -241,7 +243,7 @@ button.link { min-height: 24px; }
 }
 @media (max-width: 760px) {
   .panes { grid-template-columns: 200px minmax(0, 1fr); }
-  .kpis { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .kpis { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } .kpi.w-docs { margin-left: 0; }
 }
 
 
@@ -400,3 +402,4 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .roster-panel > .scope-filter { max-height: none; margin: 0; }
 .roster-panel > .row-actions { position: sticky; bottom: 0; z-index: 3; margin: auto calc(-1 * var(--gutter)) 0; padding: var(--s3) var(--gutter); background: var(--panel); border-top: 1px solid var(--line); }
 .layout-editor { display: grid; gap: var(--s3); } .layout-editor > * { margin: 0; } .layout-editor .row-actions { align-items: end; }
+.queue td input { width: 7.5rem; } .queue td button { white-space: nowrap; }

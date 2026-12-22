@@ -7,6 +7,7 @@ import { seedPayers } from '../../src/db/payers';
 import { makeSampleForm } from '../../src/pdfform/sample-form';
 import { loadSampleData } from '../../src/sample/sample-data';
 import { FormsHub } from '../../src/workspace/FormsHub';
+import '../../src/sheetform/SheetFormFiller'; // loaded up front, so the lazy import is not timed under load
 import { makeRosterXlsx } from '../sheetform/fixture';
 
 beforeEach(async () => {
