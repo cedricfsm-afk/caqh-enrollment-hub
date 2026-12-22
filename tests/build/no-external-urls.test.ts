@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FORM_CATALOG } from '../../src/formlib/catalog';
 
 // Namespace / license / doc strings that are never fetched at runtime.
 // Every addition must be a string the app cannot request.
@@ -27,6 +28,9 @@ const ALLOW = [
   /^https:\/\/npiregistry\.cms\.hhs\.gov\/search$/,
 ];
 
+// Find a Form: plain links to payers' own forms. The user clicks them (new tab); the app never requests them.
+const FORM_LINKS = new Set(FORM_CATALOG.map((f) => f.url));
+
 function newestMtime(dir: string): number {
   return Math.max(...walk(dir).map((f) => statSync(f).mtimeMs));
 }
@@ -47,7 +51,7 @@ describe('production build', () => {
     for (const f of walk('dist').filter((f) => /\.(js|mjs|css|html|webmanifest)$/.test(f))) {
       const text = readFileSync(f, 'utf8');
       for (const m of text.matchAll(/https?:\/\/[^\s"'`)<>\\]+/g)) {
-        if (!ALLOW.some((re) => re.test(m[0]))) offenders.push(`${f}: ${m[0]}`);
+        if (!FORM_LINKS.has(m[0]) && !ALLOW.some((re) => re.test(m[0]))) offenders.push(`${f}: ${m[0]}`);
       }
     }
     expect(offenders).toEqual([]);
