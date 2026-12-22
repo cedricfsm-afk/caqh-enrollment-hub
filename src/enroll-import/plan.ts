@@ -1,4 +1,4 @@
-import { SEED_PAYER_ALIASES } from '../db/payer-aliases';
+import { otherNames } from '../db/payer-aliases';
 import { locationName, providerName } from '../export/roster';
 import { toCsv } from '../export/format';
 import { fmtDate } from '../model/dates';
@@ -149,7 +149,7 @@ function matchPayer(text: string, data: HubData): Match<Payer> {
   const t = norm(text);
   if (!t) return { problem: 'No payer in this row.' };
   const exact = data.payers.filter((p) => norm(p.name) === t);
-  const hits = exact.length ? exact : data.payers.filter((p) => (SEED_PAYER_ALIASES[p.payer_id] ?? []).some((a) => norm(a) === t));
+  const hits = exact.length ? exact : data.payers.filter((p) => otherNames(p).some((a) => norm(a) === t));
   if (hits.length === 1) return { hit: hits[0] };
   const likely = hits.length ? hits : data.payers.filter((p) => norm(p.name).includes(t) || t.includes(norm(p.name)));
   return { choose: likely, others: data.payers.filter((p) => !likely.includes(p)) };
@@ -205,7 +205,7 @@ export function planRows(input: PlanInput, data: HubData): PlanRow[] {
     // A row with no location at all is only answered for its own provider, never for the whole file.
     const location = settle('location', where, where ? `${norm(cells.location_name ?? '')}|${cells.group_npi ?? ''}` : `none|${cells.individual_npi ?? ''}|${norm(who)}`,
       matchLocation(cells, provider, data), (l) => l.location_id, (l) => `${locationName(l)}${npiAt(l)}`);
-    const payer = settle('payer', cells.payer_name ?? '', norm(cells.payer_name ?? ''), matchPayer(cells.payer_name ?? '', data), (p) => p.payer_id, (p) => p.name);
+    const payer = settle('payer', cells.payer_name ?? '', norm(cells.payer_name ?? ''), matchPayer(cells.payer_name ?? '', data), (p) => p.payer_id, (p) => (p.is_custom && p.state ? `${p.name} (${p.state})` : p.name));
 
     const patch: EnrollmentPatch = {};
     const set = (f: EnrollmentField, v: string) => { (patch as Record<string, string>)[f] = v; };
