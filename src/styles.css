@@ -740,3 +740,7 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .email-preview p { margin: 0; } .email-preview ul { display: block; list-style: disc; margin: 0; padding-left: 22px; font-size: inherit; } .email-preview table { width: auto; font-size: 0.8125rem; } .email-preview :is(th, td) { border: 1px solid var(--line); padding: 5px 8px; } .email-preview th { background: var(--band); }
 .email-report .row-actions { align-items: center; } .email-report .row-actions .hint { margin-right: auto; font-size: 0.8125rem; } .email-report .seg { justify-self: start; }
 @media (max-width: 760px) { .email-fields { grid-template-columns: 1fr; } }
+/* Count tiles are the one place with filled color: they mark what matters most. */
+.kpi, .kpi.w-docs { min-height: 3rem; background: var(--wbg); border-color: color-mix(in srgb, var(--w) 30%, transparent); }
+.kpi::before, .kpi.w-docs::before { content: none; } .kpi :is(.n, .l), .kpi.w-expired .n { color: var(--w); }
+.kpi:hover { background: var(--wbg); border-color: var(--w); } .kpi[aria-pressed="true"] { background: var(--wbg); outline-color: var(--w); }
