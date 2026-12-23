@@ -25,6 +25,7 @@ const ART = {
   briefcase: <><rect x="3.5" y="7.5" width="17" height="12" rx="2" /><path d="M9 7.5V5.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3.5 13h17" /></>,
   hospital: <path d="M5 20V6a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6v14M3 20h18M12 8v6M9 11h6" />,
   people: <><circle cx="9" cy="9" r="3" /><path d="M3.5 19c.4-3.2 2.5-5 5.5-5s5.1 1.8 5.5 5M15.5 6.2a3 3 0 0 1 0 5.6M17.5 14.5c1.7.8 2.7 2.3 3 4.5" /></>,
+  key: <><circle cx="8" cy="15.5" r="4" /><path d="m11 12.5 8-8M16 7.5l2.5 2.5M13.5 10l1.5 1.5" /></>,
 } as const;
 type Art = keyof typeof ART;
 

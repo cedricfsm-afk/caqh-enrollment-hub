@@ -15,7 +15,7 @@ const RESTORE_ERRORS = {
 
 const TABLE_LABELS: Record<string, string> = {
   providers: 'Providers', locations: 'Locations', assignments: 'Assignments', enrollments: 'Enrollments',
-  payers: 'Payers', audit_log: 'Audit log entries', pdf_templates: 'PDF templates', sheet_templates: 'Excel/CSV templates',
+  payers: 'Payers', audit_log: 'Audit log entries', pdf_templates: 'PDF templates', sheet_templates: 'Excel/CSV templates', logins: 'Logins',
 };
 
 export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; onClose: () => void }) {

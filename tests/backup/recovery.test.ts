@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
-import { exportBackup, readBackup } from '../../src/backup/backup';
-import { lock, setRecoveryCode, setupPasscode } from '../../src/crypto/keyring';
+import { exportBackup, readBackup, restoreBackup } from '../../src/backup/backup';
+import { changePasscode, lock, resetWithCode, setRecoveryCode, setupPasscode } from '../../src/crypto/keyring';
 import { newRecoveryCode } from '../../src/crypto/recovery-code';
+import { blankDraft, openSecret, saveLogin } from '../../src/logins/store';
 import { loadSampleData } from '../../src/sample/sample-data';
 
 beforeEach(async () => {
@@ -34,5 +35,24 @@ describe('backups and the recovery code', () => {
     expect(JSON.parse(await file.text())).not.toHaveProperty('recovery');
     expect((await readBackup(file, 'first passcode')).ok).toBe(true);
     expect((await readBackup(file, newRecoveryCode())).ok).toBe(false);
+  });
+
+  it('saved website logins stay readable after a reset, a passcode change and a restore with the code', async () => {
+    const code = newRecoveryCode();
+    await setRecoveryCode(code);
+    await saveLogin({ ...blankDraft(), site: 'Test', password: 'fake-site-pw' }, undefined, 'ui', 'login-x');
+    const password = async () => (await openSecret((await db.logins.get('login-x'))!))?.password;
+    lock();
+    await resetWithCode(code, 'second passcode');
+    expect(await password()).toBe('fake-site-pw');
+    await changePasscode('second passcode', 'third passcode');
+    expect(await password()).toBe('fake-site-pw');
+    const file = await exportBackup('third passcode');
+    lock();
+    await db.delete();
+    await db.open();
+    await setupPasscode('another browser');
+    expect((await restoreBackup(file, code)).ok).toBe(true);
+    expect(await password()).toBe('fake-site-pw');
   });
 });

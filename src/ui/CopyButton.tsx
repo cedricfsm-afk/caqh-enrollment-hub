@@ -8,9 +8,13 @@ interface Props {
   label: string;
   /** Visible element to select when the clipboard is unavailable. Defaults to the button's own (visible) value text. */
   selectTarget?: () => HTMLInputElement | HTMLElement | null;
+  /** Gets the text only when Copy is pressed, for values that stay hidden. `value` then only says that there is one. */
+  load?: () => Promise<string>;
+  /** Called instead of selecting text when a hidden value could not be copied. */
+  onBlocked?: () => void;
 }
 
-export function CopyButton({ value, label, selectTarget }: Props) {
+export function CopyButton({ value, label, selectTarget, load, onBlocked }: Props) {
   const [state, setState] = useState<State>('idle');
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -22,9 +26,10 @@ export function CopyButton({ value, label, selectTarget }: Props) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await navigator.clipboard.writeText(load ? await load() : value);
       setState('copied');
     } catch {
+      if (load) return onBlocked?.();
       const target = selectTarget?.();
       if (target instanceof HTMLInputElement) {
         target.focus();
@@ -46,7 +51,7 @@ export function CopyButton({ value, label, selectTarget }: Props) {
 
   return (
     <span className="copy">
-      {!selectTarget && <span ref={ref} className="copy-value" title={value || undefined} data-testid={`copy-${label}`}>{value}</span>}
+      {!selectTarget && !load && <span ref={ref} className="copy-value" title={value || undefined} data-testid={`copy-${label}`}>{value}</span>}
       <button type="button" className={`copy-btn ${state}`} aria-label={`Copy ${label}`} title={value ? `Copy ${label}` : undefined}
         onClick={() => void copy()} disabled={!value}>
         {state === 'copied' ? <><CheckIcon /><span>Copied!</span></> : state === 'manual' ? <span>Press ⌘C</span> : <CopyIcon />}

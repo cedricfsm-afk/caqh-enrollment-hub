@@ -36,7 +36,7 @@ export function FinishSetup({ name, needsCode, onDone }: { name: string; needsCo
 
   return (
     <form className="gate" onSubmit={submit}>
-      <h1>{needsCode ? 'Save your recovery code' : 'Pick a username'}</h1>
+      <h1>{!needsCode ? 'Pick a username' : name ? 'Save your recovery code' : 'Pick a username and save your recovery code'}</h1>
       {!name && <label>Username<input autoFocus autoComplete="username" maxLength={MAX_USERNAME} value={draft} onChange={(e) => setDraft(e.target.value)} /></label>}
       {needsCode && (
         <>

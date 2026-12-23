@@ -16,6 +16,7 @@ export const TABS: { view: View; label: string }[] = [
   { view: 'today', label: 'Today' },
   { view: 'facility', label: 'Facility Info' },
   { view: 'workspace', label: 'Provider Info' },
+  { view: 'logins', label: 'Logins' },
   { view: 'expirations', label: 'Expirations' },
   { view: 'forms', label: 'Forms & Exports' },
 ];

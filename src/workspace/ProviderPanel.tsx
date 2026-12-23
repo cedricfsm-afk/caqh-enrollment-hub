@@ -30,10 +30,12 @@ const READY_TEXT: Record<ReadinessStatus, string> = { READY: 'Ready', WARN: 'Has
 /** NPPES search page. Opened only when the user clicks; nothing is sent (no NPI in the link). */
 export const NPI_REGISTRY_URL = 'https://npiregistry.cms.hhs.gov/search';
 
-export function ProviderPanel({ provider, locations, readiness }: {
+export function ProviderPanel({ provider, locations, readiness, onLogins }: {
   provider: Provider; locations: Location[];
   /** Worst readiness across this provider's enrollments. */
   readiness?: ReadinessStatus;
+  /** Opens this provider's saved logins. */
+  onLogins?: () => void;
 }) {
   const flagged = flaggedFields(provider);
   const save = (field: string, value: unknown) => void upsert('providers', {
@@ -56,7 +58,7 @@ export function ProviderPanel({ provider, locations, readiness }: {
     <section className="provider has-jump" aria-label="Provider details">
       <header className="provider-head jump-head">
         <div className="provider-id"><Avatar first={provider.legal_first_name} last={provider.legal_last_name} /><div><h2>{[provider.legal_last_name, provider.legal_first_name].filter(Boolean).join(', ') || 'New provider'}{provider.degree ? `, ${provider.degree}` : ''}</h2>{state && <p className="provider-state" data-testid="provider-state">{state}</p>}</div></div>
-        <ProviderActions provider={provider} />
+        <ProviderActions provider={provider} onLogins={onLogins} />
         <SectionNav key={provider.provider_id} label="Jump to a section" />
       </header>
       <div className="cards packed">

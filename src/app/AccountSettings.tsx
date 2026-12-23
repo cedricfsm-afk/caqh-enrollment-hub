@@ -65,7 +65,7 @@ export function AccountSettings() {
         <button type="submit" disabled={busy || !draft.trim() || draft.trim() === name}>Save username</button>
       </form>
       {open !== 'passcode' ? (
-        <div className="account-row"><span>Passcode</span><span className="hint">Opens the app and your backups</span><button type="button" onClick={() => show('passcode')}>Change passcode</button></div>
+        <div className="account-row"><span>Passcode</span><span className="hint">Opens the app and backups</span><button type="button" onClick={() => show('passcode')}>Change passcode</button></div>
       ) : (
         <form className="account-form" onSubmit={change}>
           {currentField}

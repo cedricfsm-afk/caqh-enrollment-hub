@@ -11,7 +11,7 @@ import {
 } from './audit';
 
 const ENTITY_LABELS: Record<string, string> = {
-  providers: 'Provider', locations: 'Location', assignments: 'Assignment', enrollments: 'Enrollment', payers: 'Payer',
+  providers: 'Provider', locations: 'Location', assignments: 'Assignment', enrollments: 'Enrollment', payers: 'Payer', logins: 'Login',
   roster: 'Roster', pdf_form: 'PDF form', import_batch: 'Import',
 };
 
@@ -41,7 +41,7 @@ function Diff({ e }: { e: AuditEntry }) {
     );
   }
   if (e.snapshot_before && typeof e.snapshot_before === 'object') {
-    const rows = Object.entries(e.snapshot_before as Record<string, unknown>).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length));
+    const rows = Object.entries(e.snapshot_before as Record<string, unknown>).filter(([k, v]) => !k.endsWith('_encrypted') && v !== '' && v !== null && !(Array.isArray(v) && !v.length));
     return (
       <table className="audit-diff">
         <thead><tr><th>Field</th><th>Before (deleted)</th></tr></thead>
@@ -121,6 +121,7 @@ export function AuditLogView() {
     setMsg([
       r.changed ? `Reverted ${e.entity_label || e.entity_id}.` : 'Nothing to change: the record already matches.',
       r.ssnKept ? 'SSN is never stored in the log, so the current SSN was kept.' : '',
+      r.loginKept ? 'Usernames and passwords are never stored in the log, so the current ones were kept.' : '',
       r.readiness ? `Readiness now: ${r.readiness}.` : '',
     ].filter(Boolean).join(' '));
   };
@@ -129,7 +130,7 @@ export function AuditLogView() {
     if (!r.ok) return setMsg(r.error);
     setMsg([
       `Undid the import of ${e.entity_label}.`,
-      r.kept ? `${r.kept} record${r.kept === 1 ? ' was' : 's were'} left as is, because newer enrollments use ${r.kept === 1 ? 'it' : 'them'} or the provider or location is gone.` : '',
+      r.kept ? `${r.kept} record${r.kept === 1 ? ' was' : 's were'} left as is, because newer enrollments or logins use ${r.kept === 1 ? 'it' : 'them'} or the provider or location is gone.` : '',
     ].filter(Boolean).join(' '));
   };
   const [pruning, setPruning] = useState(0);
