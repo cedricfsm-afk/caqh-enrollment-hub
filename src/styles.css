@@ -484,3 +484,4 @@ form.confirm > label { display: inline-flex; align-items: center; gap: var(--s2)
 .modal .follow-note { font: inherit; padding: var(--s2); }
 .payer-info button.link { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; }
 .card td label + .badge { margin-left: var(--s2); }
+.auto-backup { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s3); margin: 0; } .auto-backup dt { color: var(--muted); } .auto-backup dd { margin: 0; overflow-wrap: anywhere; }

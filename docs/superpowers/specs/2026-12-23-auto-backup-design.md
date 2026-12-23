@@ -1,6 +1,6 @@
 # Automatic encrypted backups: short design
 
-Status: waiting for Cedric's approval. Nothing is built.
+Status: approved by Cedric on 2026-12-23, for automatic backups only (rosters, PDFs and reports still go to Downloads).
 
 ## Why
 
@@ -57,7 +57,7 @@ If a backup fails, the existing amber banner says why and offers the fix: **Allo
 3. **Passcode.** Uses the app passcode held in memory. Changing the passcode saves a fresh backup at once; older files still need the old passcode.
 4. **Safe write.** Read the file back and unlock it before calling it saved. Clear old copies only after that.
 5. **Old copies.** Keep the newest 14, plus the newest from each of the last 8 weeks. Delete only files this browser wrote and has on its list, never anything else in the folder.
-6. **Names.** `providerkeep-auto-backup-YYYY-MM-DD-HHMM.enc.json`, to match the new app name Cedric chose. Follow whatever prefix the rename work gives the manual backup.
+6. **Names.** `providerkeep-auto-backup-YYYY-MM-DD-HHMM.enc.json`, to match the new app name Cedric chose.
 7. **Reminder.** A good automatic backup resets the 7-day / 15-edit reminder. With automatic backups off, the reminder works as it does today.
 8. **Permission.** If Chrome wants to ask again, ask on the Unlock click. If refused, show the banner.
 9. **One at a time.** Two open tabs must not both save.

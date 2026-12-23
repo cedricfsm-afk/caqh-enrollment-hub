@@ -44,8 +44,8 @@ export interface Payload {
 
 interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
 
-/** Full snapshot (everything but the local keyring), encrypted under a backup passphrase. */
-export async function exportBackup(passphrase: string): Promise<Blob> {
+/** Full snapshot: everything but the local keyring. Holds plain SSNs, so it must only leave memory encrypted. */
+export async function buildPayload(): Promise<Payload> {
   const providers: BackupProvider[] = [];
   for (const { ssn_encrypted, ...p } of await db.providers.toArray()) {
     providers.push({ ...p, ssn_plain: ssn_encrypted ? await decryptSsn(ssn_encrypted) : '' });
@@ -58,7 +58,7 @@ export async function exportBackup(passphrase: string): Promise<Blob> {
     for (const { ssn_encrypted, ...o } of ownership_interests) owners.push({ ...o, ssn_plain: ssn_encrypted ? await decryptSsn(ssn_encrypted) : '' });
     locations.push({ ...rest, ownership_interests: owners });
   }
-  const payload: Payload = {
+  return {
     exported_at: new Date().toISOString(), app_version: APP_VERSION, providers,
     locations, assignments: await db.assignments.toArray(),
     enrollments: await db.enrollments.toArray(), payers: await db.payers.toArray(),
@@ -67,6 +67,14 @@ export async function exportBackup(passphrase: string): Promise<Blob> {
     pdf_templates: (await db.pdf_templates.toArray()).map(({ pdf_bytes, ...t }) => ({ ...t, pdf_b64: toB64(pdf_bytes) })),
     sheet_templates: (await db.sheet_templates.toArray()).map(({ file_bytes, ...t }) => ({ ...t, file_b64: toB64(file_bytes) })),
   };
+}
+
+/** Same data → same fingerprint, whenever and by whichever app version it is taken. */
+export async function fingerprint({ exported_at: _at, app_version: _v, ...data }: Payload): Promise<string> {
+  return toB64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data))));
+}
+
+export async function encryptPayload(payload: Payload, passphrase: string): Promise<Blob> {
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
   const key = await deriveKey(passphrase, salt);
@@ -74,6 +82,9 @@ export async function exportBackup(passphrase: string): Promise<Blob> {
   const env: Envelope = { version: 1, encrypted: true, salt: toB64(salt), iv: toB64(iv), ciphertext: toB64(ct) };
   return new Blob([JSON.stringify(env)], { type: 'application/json' });
 }
+
+/** Full snapshot, encrypted under a backup passphrase. */
+export const exportBackup = async (passphrase: string): Promise<Blob> => encryptPayload(await buildPayload(), passphrase);
 
 const isPayload = (p: unknown): p is Payload =>
   !!p && typeof p === 'object'

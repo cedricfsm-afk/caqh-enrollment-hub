@@ -44,7 +44,7 @@ One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enroll
 | Group | Items |
 |---|---|
 | History | Audit Log |
-| Backup | Export Encrypted Backup, Restore Backup |
+| Backup | Automatic Backups, Export Encrypted Backup, Restore Backup |
 | Testing | Load Synthetic Sample Data |
 
 The Data button is highlighted while Audit Log is open. "Import Backup" is renamed Restore Backup, so "Import" always means adding data.
@@ -189,6 +189,7 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 - Reminder after more than 7 days or 15 edits, with a 24-hour snooze.
 - Encrypted file (PBKDF2 and AES-GCM). Uses the app passcode by default, or a separate one. The passcode is never saved.
 - Import detects encrypted or plain files, previews the contents, then Replace All or Merge. Merge adds new IDs and leaves existing records alone.
+- Automatic Backups: every 12 hours while open and unlocked, into a local or cloud-synced folder the user picks. Design: `docs/superpowers/specs/2026-12-23-auto-backup-design.md`.
 - No plain JSON export. It would put provider data in a readable file.
 
 ## 7. Build order (only what is left)
