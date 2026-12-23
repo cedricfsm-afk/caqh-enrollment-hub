@@ -8,7 +8,7 @@ import {
 
 const TODAY = '2026-06-15';
 const prov = (id: string, patch: Partial<Provider> = {}): Provider => ({
-  ...blankProvider(id), legal_last_name: 'SAMPLE-Zed', legal_first_name: 'Ann', individual_npi: '1234567893', ...patch,
+  ...blankProvider(id), legal_last_name: 'SAMPLE-Zed', legal_first_name: 'Ann', individual_npi: '1234567893', primary_license_state: 'TX', ...patch,
 });
 
 describe('windowOf', () => {

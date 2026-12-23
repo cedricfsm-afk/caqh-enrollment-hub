@@ -2,6 +2,7 @@ import { digitsOnly, maskSsn } from '../model/ssn';
 import type {
   Assignment, Enrollment, EnrollmentAction, Location, Payer, PayerPreset, Provider,
 } from '../model/types';
+import { forState, licenseFor } from '../model/credentials';
 import { coverageLimits, exportDate as d, yn } from './format';
 import { formatSchedule } from '../model/schedule';
 import { officeHours } from '../pdfform/caqh-sources';
@@ -35,6 +36,10 @@ export interface PresetDef {
   actionCodes: Record<EnrollmentAction, string>;
 }
 
+/** The provider with the license and DEA of the row's own state. */
+const here = (r: RowCtx) => forState(r.provider, r.location.service_state);
+/** TX_ columns only ever hold a Texas license. */
+const tx = (r: RowCtx) => licenseFor(r.provider, 'TX');
 const dea = (p: Provider) => p.dea_number;
 const deaExempt = (p: Provider) => /^(exempt|n\/a)$/i.test(p.dea_number.trim());
 const degreeSuffix = (p: Provider) => [p.suffix, p.degree].map((s) => s.trim()).filter(Boolean).join(', ');
@@ -90,17 +95,17 @@ export const GETTERS: Record<string, Getter> = {
   Graduation_Year: (r) => r.provider.graduation_year,
   Residency_Completion_Year: (r) => r.provider.residency_completion_year,
   // License, DEA, malpractice
-  State_License_State: (r) => r.provider.primary_license_state,
-  State_License_Number: (r) => r.provider.primary_license_number,
-  TX_License_Number: (r) => r.provider.primary_license_number,
-  State_License_Effective_Date: (r) => d(r.provider.primary_license_effective),
-  TX_License_Effective_Date: (r) => d(r.provider.primary_license_effective),
-  State_License_Exp: (r) => d(r.provider.primary_license_exp),
-  State_License_Expiration_Date: (r) => d(r.provider.primary_license_exp),
-  TX_License_Expiration_Date: (r) => d(r.provider.primary_license_exp),
-  DEA_Number: (r) => dea(r.provider),
-  DEA_Expiration: (r) => (deaExempt(r.provider) ? '' : d(r.provider.dea_exp)),
-  DEA_Expiration_Date: (r) => (deaExempt(r.provider) ? '' : d(r.provider.dea_exp)),
+  State_License_State: (r) => here(r).primary_license_state,
+  State_License_Number: (r) => here(r).primary_license_number,
+  TX_License_Number: (r) => tx(r)?.number ?? '',
+  State_License_Effective_Date: (r) => d(here(r).primary_license_effective),
+  TX_License_Effective_Date: (r) => d(tx(r)?.issue_date ?? ''),
+  State_License_Exp: (r) => d(here(r).primary_license_exp),
+  State_License_Expiration_Date: (r) => d(here(r).primary_license_exp),
+  TX_License_Expiration_Date: (r) => d(tx(r)?.exp_date ?? ''),
+  DEA_Number: (r) => dea(here(r)),
+  DEA_Expiration: (r) => (deaExempt(r.provider) ? '' : d(here(r).dea_exp)),
+  DEA_Expiration_Date: (r) => (deaExempt(r.provider) ? '' : d(here(r).dea_exp)),
   DEA_TX_Address_Match_YN: (r) => (deaExempt(r.provider) ? '' : yn(r.provider.dea_tx_address_match)),
   Malpractice_Carrier: (r) => r.provider.malpractice_carrier,
   Malpractice_Policy_No: (r) => r.provider.malpractice_policy_no,

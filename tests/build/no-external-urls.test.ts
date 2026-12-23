@@ -26,6 +26,13 @@ const ALLOW = [
   /^https:\/\/rolldown\.rs\/in-depth\/bundling-cjs#require-external-modules$/,
   // NPI Registry helper: a plain link the user clicks (opens in a new tab). The app never requests it and adds no data to it.
   /^https:\/\/npiregistry\.cms\.hhs\.gov\/search$/,
+  // Monthly checks: plain links to the pages where the user downloads the government lists. The app never requests them.
+  /^https:\/\/oig\.hhs\.gov\/exclusions\/exclusions_list\.asp$/,
+  /^https:\/\/exclusions\.oig\.hhs\.gov\/$/,
+  /^https:\/\/sam\.gov\/data-services\/Exclusions$/,
+  /^https:\/\/data\.cms\.gov\/provider-characteristics\/medicare-provider-supplier-enrollment\/revalidation-due-date-list$/,
+  // Status report: XML namespace names inside the .xlsx it writes.
+  /^http:\/\/schemas\.openxmlformats\.org\//,
 ];
 
 // Find a Form: plain links to payers' own forms. The user clicks them (new tab); the app never requests them.

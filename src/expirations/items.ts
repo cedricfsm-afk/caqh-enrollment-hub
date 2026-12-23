@@ -1,5 +1,7 @@
 import { addDays, fmtDate, todayIso } from '../model/dates';
-import { GROUP_DOC_TYPES, isTerminated, type Enrollment, type Location, type Provider } from '../model/types';
+import { MAIN_DEA, cdsList, deaApplies, deaList, licensesOf } from '../model/credentials';
+import { recredDue } from '../enrollments/lifecycle';
+import { GROUP_DOC_TYPES, isTerminated, type Enrollment, type Location, type Payer, type Provider } from '../model/types';
 import type { ReadinessIndex } from '../readiness/batch';
 import { daysUntil } from '../readiness/engine';
 import { toCsv } from '../export/format';
@@ -7,7 +9,7 @@ import { toCsv } from '../export/format';
 /** CAQH ProView asks for re-attestation every 120 days. */
 export const CAQH_ATTEST_DAYS = 120;
 
-export const CREDENTIAL_TYPES = ['License', 'DEA', 'Malpractice', 'Board Cert', 'CAQH Attestation', 'Document'] as const;
+export const CREDENTIAL_TYPES = ['License', 'DEA', 'State CDS/CSR', 'Malpractice', 'Board Cert', 'CAQH Attestation', 'Payer Renewal', 'Document'] as const;
 export type CredentialType = (typeof CREDENTIAL_TYPES)[number];
 
 export const WINDOWS = ['Expired', '0–30d', '31–60d', '61–90d', '90+d'] as const;
@@ -24,8 +26,11 @@ export type Source =
   | { kind: 'provider_field'; field: 'primary_license_exp' | 'dea_exp' | 'malpractice_exp' | 'board_cert_exp' | 'caqh_last_attest_date' }
   | { kind: 'provider_doc'; doc_type: string }
   | { kind: 'provider_license'; number: string }
+  | { kind: 'provider_dea'; id: string }
+  | { kind: 'provider_cds'; id: string }
+  | { kind: 'enrollment'; location_id: string; payer_id: string }
   | { kind: 'location_doc'; doc_type: string }
-  | { kind: 'location_field'; field: 'group_license_exp_date' | 'group_malpractice_exp_date' };
+  | { kind: 'location_field'; field: 'group_license_exp_date' | 'group_malpractice_exp_date' | 'medicare_revalidation_due' };
 
 export interface ExpirationItem {
   /** Stable id: renewal status is keyed by it. */
@@ -49,7 +54,6 @@ export interface ExpirationItem {
 }
 
 const isDate = (s: string | null | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const deaApplies = (p: Provider) => !!p.dea_number.trim() && !/^(exempt|n\/?a)$/i.test(p.dea_number.trim());
 
 export function windowOf(days: number): Window {
   if (days < 0) return 'Expired';
@@ -74,7 +78,7 @@ const liveEnrollments = (enrollments: Enrollment[], providers: Provider[]): Enro
  * Terminated providers are left out (deleted ones are gone from the store), so the queue, calendar,
  * CSV and .ics never list them.
  */
-export function collectExpirations(providers: Provider[], locations: Location[], enrollments: Enrollment[], today = todayIso()): ExpirationItem[] {
+export function collectExpirations(providers: Provider[], locations: Location[], enrollments: Enrollment[], today = todayIso(), payers: Payer[] = []): ExpirationItem[] {
   const out: ExpirationItem[] = [];
   const live = liveEnrollments(enrollments, providers);
   const payersOf = (match: (e: Enrollment) => boolean) => [...new Set(live.filter(match).map((e) => e.payer_id))];
@@ -91,7 +95,7 @@ export function collectExpirations(providers: Provider[], locations: Location[],
       const v = p[f];
       if (isDate(v)) push({ ...who, id: `${p.provider_id}|${f}`, type, detail, stored_date: v, due: v });
     };
-    field('License', 'primary_license_exp', `${p.primary_license_state || 'TX'} ${p.primary_license_number}`.trim());
+    field('License', 'primary_license_exp', `${licensesOf(p).find((l) => l.main)?.state || p.primary_license_state} ${p.primary_license_number}`.trim());
     // Other active licenses from CAQH (the main one is primary_license_*).
     const mainNo = p.primary_license_number.trim().toUpperCase();
     for (const lic of p.licenses ?? []) {
@@ -101,7 +105,23 @@ export function collectExpirations(providers: Provider[], locations: Location[],
         detail: [`${lic.state} ${lic.number}`.trim(), lic.type].filter(Boolean).join(' · '), stored_date: lic.exp_date, due: lic.exp_date,
       });
     }
-    if (deaApplies(p)) field('DEA', 'dea_exp', p.dea_number);
+    if (deaApplies(p)) field('DEA', 'dea_exp', [p.dea_state, p.dea_number].filter(Boolean).join(' '));
+    for (const r of deaList(p)) {
+      if (r.id !== MAIN_DEA && isDate(r.exp_date)) push({ ...who, id: `${p.provider_id}|dea|${r.id}`, type: 'DEA', detail: `${r.state} ${r.number}`.trim(), stored_date: r.exp_date, due: r.exp_date });
+    }
+    for (const r of cdsList(p)) {
+      if (isDate(r.exp_date)) push({ ...who, id: `${p.provider_id}|cds|${r.id}`, type: 'State CDS/CSR', detail: `${r.state} ${r.number}`.trim(), stored_date: r.exp_date, due: r.exp_date });
+    }
+    for (const e of live.filter((x) => x.provider_id === p.provider_id)) {
+      const payer = payers.find((y) => y.payer_id === e.payer_id);
+      const l = locations.find((x) => x.location_id === e.location_id);
+      const r = payer && l ? recredDue(e, payer) : null;
+      if (!r) continue;
+      push({
+        ...who, id: `${p.provider_id}|recred|${e.location_id}|${e.payer_id}`, type: 'Payer Renewal', payer_ids: [e.payer_id],
+        detail: `${payer!.name} · ${locationName(l!)}${r.estimated ? ' (estimate)' : ''}`, stored_date: r.estimated ? '' : r.date, due: r.date,
+      });
+    }
     field('Malpractice', 'malpractice_exp', [p.malpractice_carrier, p.malpractice_policy_no].filter(Boolean).join(' · '));
     if (p.board_certified !== 'No') field('Board Cert', 'board_cert_exp', p.board_name);
     if (isDate(p.caqh_last_attest_date)) {
@@ -125,6 +145,7 @@ export function collectExpirations(providers: Provider[], locations: Location[],
     };
     field('License', 'group_license_exp_date', ['Group license', `${l.group_license_state ?? ''} ${l.group_license_number ?? ''}`.trim(), l.group_license_type ?? '']);
     field('Malpractice', 'group_malpractice_exp_date', ['Group liability', l.group_malpractice_carrier ?? '', l.group_malpractice_policy_no ?? '']);
+    field('Payer Renewal', 'medicare_revalidation_due', ['Group Medicare revalidation']);
     for (const d of l.documents) {
       if (isDate(d.expires_on)) push({ ...who, id: `loc:${l.location_id}|doc|${d.doc_type}`, type: 'Document', detail: d.doc_type, stored_date: d.expires_on, due: d.expires_on });
     }
@@ -173,6 +194,9 @@ export function sourceOf(item: ExpirationItem): Source {
   if (item.location_id && second === 'field') return { kind: 'location_field', field: third as Extract<Source, { kind: 'location_field' }>['field'] };
   if (item.location_id) return { kind: 'location_doc', doc_type: third };
   if (second === 'doc') return { kind: 'provider_doc', doc_type: third };
+  if (second === 'dea') return { kind: 'provider_dea', id: third };
+  if (second === 'cds') return { kind: 'provider_cds', id: third };
+  if (second === 'recred') return { kind: 'enrollment', location_id: third, payer_id: item.id.split('|')[3] };
   if (second === 'license') return { kind: 'provider_license', number: item.id.split('|').slice(2).join('|') };
   return { kind: 'provider_field', field: second as Extract<Source, { kind: 'provider_field' }>['field'] };
 }
@@ -247,7 +271,7 @@ export function toIcs(items: ExpirationItem[], now = new Date()): string {
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${icsDate(i.due)}`,
       `DTEND;VALUE=DATE:${icsDate(addDays(i.due, 1))}`,
-      `SUMMARY:${icsText(`${label} expires – ${i.initials}`)}`,
+      `SUMMARY:${icsText(`${label} ${i.type === 'Payer Renewal' ? 'due' : 'expires'} – ${i.initials}`)}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`${label} – ${i.initials}`)}`, 'TRIGGER:-P30D', 'END:VALARM',
       'END:VEVENT',

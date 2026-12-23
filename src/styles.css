@@ -20,7 +20,7 @@ body { margin: 0; }
 button, .button { font: inherit; min-height: var(--control-h); padding: 0 var(--s3); display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); cursor: pointer; line-height: 1.2; }
 button:hover, .button:hover { border-color: var(--brand); }
-button:disabled { opacity: .5; cursor: default; }
+button:disabled, button[aria-disabled=true] { opacity: .5; cursor: default; }
 input, select { font: inherit; min-height: var(--control-h); padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); min-width: 0; }
 textarea { font: inherit; }
 h2 { font-size: 1.125rem; margin: 0 0 12px; } h3 { font-size: 0.8125rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
@@ -450,3 +450,37 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .defaults-used ul, .defaults-used > span { font-weight: 400; }
 form.confirm > label { display: inline-flex; align-items: center; gap: var(--s2); }
 .modal form label { align-content: start; }
+
+/* Today, licenses by state, enrollment details */
+.tab-count { margin-left: var(--s2); min-width: 1.25rem; padding: 0 6px; border-radius: 10px; background: #fff; color: var(--brand); font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; font-variant-numeric: tabular-nums; }
+.badge.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+.today { padding: var(--gutter); display: grid; grid-auto-rows: max-content; gap: var(--s4); align-content: start; overflow: auto; }
+.today > * { min-width: 0; } .today .card { margin: 0; overflow-x: auto; }
+.today .card h3 { color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 1rem; }
+.seg.wrap { flex-wrap: wrap; }
+.task-table td { vertical-align: middle; } .task-table .cell-end, .cell-end { text-align: right; white-space: nowrap; }
+.task-table td:first-child, .task-table td:nth-child(6) { white-space: nowrap; }
+.task-table .sub { display: block; }
+.late { color: var(--bad); font-weight: 600; }
+.monthly-row { display: flex; align-items: center; gap: var(--s4); padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.monthly-row > span:first-child { flex: 1; display: grid; }
+.row-actions.start { justify-content: flex-start; align-items: center; }
+.match-list { padding-left: 0; list-style: none; display: grid; gap: var(--s3); } .match-list > li { border-top: 1px solid var(--line); padding-top: var(--s2); }
+.state-list + .state-list { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.state-list { overflow-x: auto; } .state-list h4 { margin: 0; font-size: 0.875rem; } .state-list p { margin: 2px 0 var(--s2); }
+.state-list table { margin-bottom: var(--s2); } .state-list td { vertical-align: middle; } .state-list td input:not([type=checkbox]) { width: 100%; min-width: 7rem; } .state-list td input.short { width: 5rem; min-width: 0; }
+.enrollment-detail { display: grid; gap: var(--s4); padding: var(--s2) 0; }
+.enrollment-detail .detail-head { margin: 0; padding: 0; font-size: 0.8125rem; font-weight: 600; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.enrollment-detail .details { min-width: 0; margin: 0; padding: 0; } .enrollment-detail .detail-head .hint { font-weight: 400; }
+.enrollment-detail section { border-top: 1px solid var(--line); padding-top: var(--s3); display: grid; gap: var(--s2); } .enrollment-detail section > p { margin: 0; }
+.detail-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2) var(--s3); margin-bottom: var(--s2); } .detail-row label { display: grid; gap: 2px; font-size: 0.75rem; color: var(--muted); } .detail-row .hint { align-self: center; }
+.trail { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); font-size: 0.8125rem; } .trail li { border-left: 2px solid var(--line); padding-left: var(--s2); } .trail li > span { display: block; overflow-wrap: anywhere; }
+.tick-list { border: 1px solid var(--line); border-radius: var(--radius); display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s1); padding: var(--s2) var(--s3); } .tick-list > p { grid-column: 1 / -1; margin: 0; }
+.export-controls .stack { display: grid; gap: 2px; font-size: 0.75rem; color: var(--muted); } .export-controls .inline { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--control-h); }
+.status-report .card h3 { color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 1rem; } .status-report h4 { margin: var(--s3) 0 var(--s1); } .status-report ul { margin: 0; padding-left: var(--s5); }
+.report-counts { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; } .report-counts .badge { font-size: 0.8125rem; } .status-report > .row-actions { align-items: center; }
+.modal p { margin: 0; } .modal p a:has(.icon), .modal td a:has(.icon) { display: inline-flex; align-items: center; gap: var(--s1); } .modal p a .icon, .modal td a .icon { width: 12px; height: 12px; }
+.modal td .hint { font-size: 0.8125rem; } .modal td a + .hint { display: block; }
+.modal .follow-note { font: inherit; padding: var(--s2); }
+.payer-info button.link { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; }
+.card td label + .badge { margin-left: var(--s2); }

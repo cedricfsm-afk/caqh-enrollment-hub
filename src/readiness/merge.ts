@@ -1,7 +1,8 @@
 import { db } from '../db/db';
 import { remove, upsert } from '../db/repo';
 import { newId } from '../model/id';
-import type { DocItem, Provider } from '../model/types';
+import { cdsList } from '../model/credentials';
+import type { DocItem, Enrollment, Provider, StateRegistration } from '../model/types';
 import { PROVIDER_CARDS } from '../workspace/fields';
 import { normalizeAddress } from './hygiene';
 import { DUP_IGNORED_KEY } from './batch';
@@ -62,11 +63,26 @@ export function mergedProvider(keep: Provider, drop: Provider, choices: Record<s
   const licKey = (l: NonNullable<Provider['licenses']>[number]) => `${l.state}|${l.number.trim().toUpperCase()}`;
   const lics = new Set((out.licenses ?? []).map(licKey));
   out.licenses = [...(keep.licenses ?? []), ...(drop.licenses ?? []).filter((l) => !lics.has(licKey(l)))];
+  const regs = (a: StateRegistration[], b: StateRegistration[]) => {
+    const has = new Set(a.map((r) => `${r.state}|${r.number.trim().toUpperCase()}`));
+    return [...a, ...b.filter((r) => !has.has(`${r.state}|${r.number.trim().toUpperCase()}`)).map((r) => ({ ...r, id: newId() }))];
+  };
+  if (keep.dea_registrations || drop.dea_registrations) out.dea_registrations = regs(keep.dea_registrations ?? [], drop.dea_registrations ?? []);
+  if (cdsList(drop).length) out.cds_registrations = regs(cdsList(keep), cdsList(drop));
+  if (!out.provider_type && drop.provider_type) out.provider_type = drop.provider_type;
+  if (drop.exclusion_checks?.length) out.exclusion_checks = [...(keep.exclusion_checks ?? []), ...drop.exclusion_checks].sort((a, b) => b.checked_on.localeCompare(a.checked_on));
   if (!(out.malpractice_policies ?? []).length) out.malpractice_policies = drop.malpractice_policies ?? [];
   if (!out.caqh_profile && drop.caqh_profile) out.caqh_profile = drop.caqh_profile;
   if (choices.languages !== 'drop') out.languages = [...new Set([...keep.languages, ...drop.languages])];
   return out;
 }
+
+/** The kept enrollment plus the other record's call notes and past rounds. */
+const withTrail = (keep: Enrollment, drop: Enrollment): Enrollment => ({
+  ...keep,
+  follow_ups: [...(keep.follow_ups ?? []), ...(drop.follow_ups ?? [])].sort((a, b) => b.date.localeCompare(a.date)),
+  history: [...(keep.history ?? []), ...(drop.history ?? [])].sort((a, b) => b.closed_on.localeCompare(a.closed_on)),
+});
 
 /**
  * Merges `drop` into `keep`: writes the merged provider (audit action MERGE), moves the dropped
@@ -93,6 +109,8 @@ export async function mergeProviders(keep: Provider, drop: Provider, choices: Re
     }
     const hasEnr = new Set(ke.map((e) => `${e.location_id}|${e.payer_id}`));
     for (const e of de) {
+      const twin = ke.find((k) => k.location_id === e.location_id && k.payer_id === e.payer_id);
+      if (twin && (e.follow_ups?.length || e.history?.length)) await upsert('enrollments', withTrail(twin, e), 'ui', 'MERGE');
       if (!hasEnr.has(`${e.location_id}|${e.payer_id}`)) await upsert('enrollments', { ...e, provider_id: keep.provider_id }, 'ui', 'MERGE');
       await remove('enrollments', [drop.provider_id, e.location_id, e.payer_id], 'ui');
     }

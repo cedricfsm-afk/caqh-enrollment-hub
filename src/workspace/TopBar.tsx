@@ -10,9 +10,10 @@ export const billingAddress = (l: Location): string =>
     ? [l.service_address_1, l.service_address_2, `${l.service_city}, ${l.service_state} ${l.service_zip}`].filter(Boolean).join(', ')
     : [l.billing_address_1, `${l.billing_city}, ${l.billing_state} ${l.billing_zip}`].filter(Boolean).join(', ');
 
-export type View = 'facility' | 'workspace' | 'expirations' | 'forms' | 'audit';
+export type View = 'today' | 'facility' | 'workspace' | 'expirations' | 'forms' | 'audit';
 
 const TABS: { view: View; label: string }[] = [
+  { view: 'today', label: 'Today' },
   { view: 'facility', label: 'Facility Info' },
   { view: 'workspace', label: 'Provider Info' },
   { view: 'expirations', label: 'Expirations' },
@@ -24,6 +25,8 @@ interface Props {
   locationId: string;
   onLocation: (id: string) => void;
   view: View;
+  /** Things to do now, shown on the Today tab. */
+  todayCount?: number;
   /** Opens a screen and closes any open dialog. */
   onView: (v: View) => void;
   onImport: (files: File[]) => void;
@@ -60,13 +63,13 @@ export function TopBar(p: Props) {
         <nav className="tabs" aria-label="Screens">
           {TABS.map((t) => (
             <button key={t.view} type="button" className="tab" aria-current={p.view === t.view ? 'page' : undefined}
-              onClick={() => p.onView(t.view)}>{t.label}</button>
+              onClick={() => p.onView(t.view)}>{t.label}{t.view === 'today' && !!p.todayCount && <span className="tab-count" aria-label={`${p.todayCount} to do`}>{p.todayCount}</span>}</button>
           ))}
         </nav>
         <div className="appbar-actions">
           <Disclosure label="Import" icon={<UploadIcon />} className="primary-menu">
             <button type="button" onClick={() => pdfInput.current?.click()}>
-              <span className="menu-item"><b>CAQH PDFs</b><span>One PDF per provider</span></span>
+              <span className="menu-item"><b>CAQH PDFs</b><span>One PDF per provider. CAQH is now DataSpring</span></span>
             </button>
             <button type="button" onClick={p.onImportEnrollments}>
               <span className="menu-item"><b>Existing Enrollments</b><span>Excel, CSV or a pasted table</span></span>

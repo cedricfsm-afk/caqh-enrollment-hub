@@ -39,7 +39,7 @@ export function ExpirationsDashboard() {
   const [msg, setMsg] = useState('');
 
   const all = useMemo(() => (data ? [
-    ...collectExpirations(data.providers, data.locations, data.enrollments, today),
+    ...collectExpirations(data.providers, data.locations, data.enrollments, today, data.payers),
     ...collectMissingDocs(data.providers, data.locations, data.enrollments, data.readiness),
   ] : []), [data, today]);
   // KPIs count everything except the window filter itself, so a tile shows what clicking it will list.
@@ -179,7 +179,7 @@ export function ExpirationsDashboard() {
                             onClick={() => void markDocOnFile(i).then(() => setMsg(`Marked ${i.detail} on file for ${i.owner}.`))}>Mark on file</button>
                         ) : (
                           <DateInput value={i.stored_date}
-                            aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : 'expires'}`}
+                            aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : i.type === 'Payer Renewal' ? 'due' : 'expires'}`}
                             onChange={(v) => { if (v) void updateStoredDate(i, v); }} />
                         )}
                       </td>

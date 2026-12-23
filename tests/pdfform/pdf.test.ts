@@ -8,7 +8,7 @@ import { resolveText, type FillContext } from '../../src/pdfform/sources';
 const ctx = (): FillContext => ({
   provider: { ...blankProvider('p'), legal_last_name: 'SAMPLE-Test', legal_first_name: 'Ana', degree: 'MD', dob: '1980-01-31',
     individual_npi: '1234567893', gender: 'Female', languages: ['English', 'Spanish'], ssn_last4: '1111' },
-  location: { ...blankLocation('l'), group_npi: '1999999992', service_address_1: '1 Test Way', service_city: 'Austin', service_zip: '78701' },
+  location: { ...blankLocation('l'), group_npi: '1999999992', service_address_1: '1 Test Way', service_city: 'Austin', service_state: 'TX', service_zip: '78701' },
   assignment: { ...blankAssignment('p', 'l'), accepting_new_patients: 'Yes', office_hours: 'M-F 8-5' },
   ssnFull: '900111111',
   today: '2026-12-19',

@@ -1,10 +1,12 @@
 import { upsert } from '../db/repo';
-import { DOC_TYPES, GROUP_DOC_TYPES, type Location, type Provider } from '../model/types';
+import type { Location, Provider } from '../model/types';
 import { defaultText, isProviderDefault, providerDefaultValue } from '../model/defaults';
 import { AssignmentsCard } from './AssignmentsCard';
 import { CaqhCredentialsCard } from './CaqhCredentialsCard';
 import { CaqhLocationsCard } from './CaqhLocationsCard';
-import { DocumentsChecklist } from './DocumentsChecklist';
+import { ProviderDocuments } from '../checklists/ProviderDocuments';
+import { ExclusionHistory } from '../checks/ExclusionHistory';
+import { StateLicenses } from './StateLicenses';
 import { FieldCard } from './FieldCard';
 import { PROVIDER_CARDS } from './fields';
 import { flaggedFields } from './missing';
@@ -16,8 +18,6 @@ import { ExternalIcon } from '../ui/icons';
 
 /** NPPES search page. Opened only when the user clicks; nothing is sent (no NPI in the link). */
 export const NPI_REGISTRY_URL = 'https://npiregistry.cms.hhs.gov/search';
-
-const PROVIDER_DOC_TYPES = DOC_TYPES.filter((t) => !(GROUP_DOC_TYPES as readonly string[]).includes(t));
 
 export function ProviderPanel({ provider, locations }: { provider: Provider; locations: Location[] }) {
   const flagged = flaggedFields(provider);
@@ -57,14 +57,15 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
           </section>
         ))}
       </div>
+      <AssignmentsCard provider={provider} locations={locations} />
+      <StateLicenses key={`lic-${provider.provider_id}`} provider={provider} />
+      <ProviderDocuments key={`doc-${provider.provider_id}`} provider={provider} />
+      <CaqhCredentialsCard provider={provider} />
+      <WorkHistoryEditor provider={provider} />
       <TaxonomiesEditor provider={provider} />
       <HospitalPrivilegesEditor provider={provider} />
-      <CaqhCredentialsCard provider={provider} />
-      <AssignmentsCard provider={provider} locations={locations} />
       <CaqhLocationsCard provider={provider} locations={locations} />
-      <WorkHistoryEditor provider={provider} />
-      <DocumentsChecklist title="Provider documents" types={PROVIDER_DOC_TYPES} docs={provider.documents}
-        onChange={(documents) => void upsert('providers', { ...provider, documents }, 'ui')} />
+      <ExclusionHistory checks={provider.exclusion_checks} />
     </section>
   );
 }

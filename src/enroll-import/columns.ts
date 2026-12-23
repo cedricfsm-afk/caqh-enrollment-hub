@@ -18,6 +18,8 @@ export const IMPORT_FIELDS = [
   { key: 'submission_channel', header: 'Submission_Channel', label: 'Submission channel', also: ['Channel', 'Submitted Via', 'Submission Method'] },
   { key: 'owner_analyst', header: 'Owner_Analyst', label: 'Owner / analyst', also: ['Owner', 'Analyst', 'Assigned To', 'Specialist', 'Owner / Analyst'] },
   { key: 'missing_items_note', header: 'Missing_Items_Note', label: 'Missing items', also: ['Missing Items', 'Missing Item'] },
+  { key: 'next_follow_up', header: 'Next_Follow_Up', label: 'Next follow-up', also: ['Follow Up', 'Follow Up Date', 'Next Follow Up Date', 'Next Follow-Up'] },
+  { key: 'recred_due', header: 'Recredential_Due', label: 'Recredentialing due', also: ['Recred Due', 'Recred Date', 'Recredentialing Date', 'Recredentialing Due Date', 'Revalidation Due', 'Revalidation Date', 'Revalidation Due Date'] },
 ] as const;
 
 export type FieldKey = (typeof IMPORT_FIELDS)[number]['key'];
@@ -87,7 +89,7 @@ export function readWord(f: WordField, text: string, words: WordMap): string | u
   return known ?? words[wordKey(f, text)];
 }
 
-export const DATE_FIELDS = ['date_submitted', 'effective_date_requested', 'effective_date_actual'] as const;
+export const DATE_FIELDS = ['date_submitted', 'effective_date_requested', 'effective_date_actual', 'next_follow_up', 'recred_due'] as const;
 export const TEXT_FIELDS = ['tracking_ref_no', 'submission_channel', 'owner_analyst', 'missing_items_note'] as const;
 export type EnrollmentField = WordField | (typeof DATE_FIELDS)[number] | (typeof TEXT_FIELDS)[number];
 export const labelFor = (k: FieldKey): string => IMPORT_FIELDS.find((f) => f.key === k)!.label;

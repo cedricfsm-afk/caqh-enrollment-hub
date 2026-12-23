@@ -1,3 +1,4 @@
+import { ExclusionHistory } from '../checks/ExclusionHistory';
 import { upsert } from '../db/repo';
 import { confirmLocationDefault, defaultText, isLocationDefault } from '../model/defaults';
 import { fmtDate } from '../model/dates';
@@ -71,6 +72,7 @@ export function FacilityDetails({ location }: { location: Location | undefined }
           ))}
         </section>
       </div>
+      <ExclusionHistory key={l.location_id} checks={l.exclusion_checks} />
     </section>
   );
 }

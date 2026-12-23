@@ -15,18 +15,18 @@ export const PROVIDER_CARDS: CardDef<Provider>[] = [
     { field: 'languages', label: 'Languages', kind: 'list' }, { field: 'ethnicity', label: 'Ethnicity' },
   ] },
   { title: 'IDs & CAQH', fields: [
-    { field: 'individual_npi', label: 'Individual NPI' }, { field: 'caqh_id', label: 'CAQH ID' },
+    { field: 'individual_npi', label: 'Individual NPI' }, { field: 'caqh_id', label: 'CAQH ID (now DataSpring)' },
     { field: 'caqh_status', label: 'CAQH status' }, dt('caqh_last_attest_date', 'CAQH last attestation'),
     { field: 'taxonomy_primary', label: 'Primary taxonomy' }, { field: 'taxonomy_secondary', label: 'Secondary taxonomy' },
     { field: 'primary_specialty', label: 'Primary specialty' }, { field: 'secondary_specialty', label: 'Secondary specialty' },
     { field: 'texas_specialty_type', label: 'Texas specialty type' }, { field: 'primary_specialty_cms', label: 'CMS specialty code' },
     { field: 'pcp_or_specialist', label: 'PCP or specialist' },
   ] },
-  { title: 'TX license & DEA', fields: [
+  { title: 'Main license & DEA', fields: [
     { field: 'primary_license_state', label: 'License state' }, { field: 'primary_license_number', label: 'License number' },
     dt('primary_license_effective', 'License effective'), dt('primary_license_exp', 'License expiration'),
-    { field: 'dea_number', label: 'DEA number' }, dt('dea_exp', 'DEA expiration'),
-    yn('dea_tx_address_match', 'DEA address matches TX practice'),
+    { field: 'dea_number', label: 'DEA number' }, { field: 'dea_state', label: 'DEA state' }, dt('dea_exp', 'DEA expiration'),
+    yn('dea_tx_address_match', 'DEA address matches practice'),
   ] },
   { title: 'Board & education', fields: [
     yn('board_certified', 'Board certified'), { field: 'board_name', label: 'Certifying board' },
@@ -86,6 +86,7 @@ export const LOCATION_FIELDS: FieldDef<Location>[] = [
   { field: 'group_license_type', label: 'Facility/Group license type' },
   dt('group_license_effective_date', 'Facility/Group license effective'), dt('group_license_exp_date', 'Facility/Group license expiration'),
   { field: 'group_malpractice_carrier', label: 'Group liability carrier' }, { field: 'group_malpractice_policy_no', label: 'Group liability policy number' },
+  dt('medicare_revalidation_due', 'Group Medicare revalidation due'),
   dt('group_malpractice_effective_date', 'Group liability effective'), dt('group_malpractice_exp_date', 'Group liability expiration'),
   { field: 'group_malpractice_per_claim', label: 'Group liability per claim' }, { field: 'group_malpractice_aggregate', label: 'Group liability aggregate' },
 ];
@@ -101,7 +102,7 @@ export const providerFieldLabel = (f: string): string => LABELS.get(f) ?? f;
 
 /** Facility/Group Details sections (field names from LOCATION_FIELDS; any field not listed shows under "Other"). */
 export const LOCATION_SECTIONS: Array<{ title: string; fields: Array<keyof Location & string> }> = [
-  { title: 'Facility/Group', fields: ['group_name', 'dba_name', 'group_type', 'group_npi', 'ein_tin', 'group_medicaid_number', 'group_medicare_number', 'clia_number', 'panel_id_or_ipa_site_code'] },
+  { title: 'Facility/Group', fields: ['group_name', 'dba_name', 'group_type', 'group_npi', 'ein_tin', 'group_medicaid_number', 'group_medicare_number', 'medicare_revalidation_due', 'clia_number', 'panel_id_or_ipa_site_code'] },
   { title: 'Authorized signer & credentialing contact', fields: ['authorized_signer_name', 'authorized_signer_title', 'cred_contact_name', 'cred_contact_title', 'cred_contact_phone', 'cred_contact_fax', 'cred_contact_email'] },
   { title: 'Facility/Group license', fields: ['group_license_number', 'group_license_state', 'group_license_type', 'group_license_effective_date', 'group_license_exp_date'] },
   { title: 'Group liability insurance', fields: ['group_malpractice_carrier', 'group_malpractice_policy_no', 'group_malpractice_effective_date', 'group_malpractice_exp_date', 'group_malpractice_per_claim', 'group_malpractice_aggregate'] },

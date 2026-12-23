@@ -1,6 +1,7 @@
 import { GROUP_DOC_TYPES, type DocItem, type Enrollment, type Location, type Payer, type Provider } from '../model/types';
 import { fmtDate, todayIso } from '../model/dates';
-import { hygieneFindings, monthIndex } from './hygiene';
+import { CDS_STATES, cdsFor, cleanState, compactLicense, deaApplies, deaFor, licenseFor, licensesOf } from '../model/credentials';
+import { hygieneFindings, isValidState, monthIndex } from './hygiene';
 import { finalize, type Finding, type Readiness } from './types';
 
 export interface ReadinessOptions {
@@ -9,6 +10,8 @@ export interface ReadinessOptions {
   enrollment?: Enrollment;
   /** Extra findings computed across the batch, e.g. duplicate checks. */
   extra?: Finding[];
+  /** Documents the provider's specialty checklist requires at this location. */
+  checklistDocs?: string[];
 }
 
 /** Seeded payer ids for each rule set. Custom payers get global rules only (design §11). */
@@ -22,7 +25,6 @@ export function daysUntil(iso: string, today: string): number {
 }
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const blank = (s: string | undefined) => !String(s ?? '').trim();
-const deaApplies = (p: Provider) => !blank(p.dea_number) && !/^(exempt|n\/?a)$/i.test(p.dea_number.trim());
 
 const B = (rule: string, message: string, fix: string): Finding => ({ severity: 'BLOCKER', rule, message, fix });
 const W = (rule: string, message: string, fix: string): Finding => ({ severity: 'WARN', rule, message, fix });
@@ -68,16 +70,31 @@ export function workGaps(p: Provider, today: string): Array<{ from: string; to: 
   return out;
 }
 
-export function globalFindings(p: Provider, today: string): Finding[] {
+/** The license, DEA and state drug registration that count are the ones for the location's state. */
+export function globalFindings(p: Provider, l: Location, today: string): Finding[] {
   const out: Finding[] = [];
+  const st = isValidState(l.service_state) ? cleanState(l.service_state) : '';
+  const all = licensesOf(p);
+  const own = licenseFor(p, st);
+  const compact = own ? null : compactLicense(p);
+  const lic = own ?? compact;
+  if (st && all.length && !own) {
+    const have = [...new Set(all.map((x) => x.state).filter(Boolean))].join(', ');
+    out.push(compact
+      ? W('license.compact', `No ${st} license on file. The ${compact.state} compact license may cover it.`, `Check that ${st} is in the compact and that the payer accepts it.`)
+      : B('license.state', `No ${st} license on file${have ? ` (licensed in ${have})` : ''}. This location is in ${st}.`, `Add the ${st} license under Licenses & registrations by state.`));
+  }
   // License: expired or ≤ 30 days → BLOCKER; 31–60 → WARN.
-  if (!isDate(p.primary_license_exp)) {
-    out.push(B('license.exp.blank', 'License expiration date is blank.', 'Enter it in TX license & DEA.'));
+  const exp0 = lic ? lic.exp_date : p.primary_license_exp;
+  const name = lic && !lic.main ? `${lic.state} license` : 'License';
+  if (all.length && !lic) { /* no license for this state: said above */ }
+  else if (!isDate(exp0)) {
+    out.push(B('license.exp.blank', `${name} expiration date is blank.`, 'Enter it in Main license & DEA, or in the list of other licenses.'));
   } else {
-    const d = daysUntil(p.primary_license_exp, today);
-    if (d < 0) out.push(B('license.exp.expired', `License expired ${fmtDate(p.primary_license_exp)}.`, 'Renew the license, then update the expiration date.'));
-    else if (d <= 30) out.push(B('license.exp.30', `License expires in ${d} days (${fmtDate(p.primary_license_exp)}).`, 'Renew before submitting; payers reject licenses this close to expiring.'));
-    else if (d <= 60) out.push(W('license.exp.60', `License expires in ${d} days (${fmtDate(p.primary_license_exp)}).`, 'Start the renewal now.'));
+    const d = daysUntil(exp0, today);
+    if (d < 0) out.push(B('license.exp.expired', `${name} expired ${fmtDate(exp0)}.`, 'Renew the license, then update the expiration date.'));
+    else if (d <= 30) out.push(B('license.exp.30', `${name} expires in ${d} days (${fmtDate(exp0)}).`, 'Renew before submitting; payers reject licenses this close to expiring.'));
+    else if (d <= 60) out.push(W('license.exp.60', `${name} expires in ${d} days (${fmtDate(exp0)}).`, 'Start the renewal now.'));
   }
   // DEA and malpractice: expired → BLOCKER; ≤ 30 days → WARN.
   const exp = (key: string, label: string, iso: string) => {
@@ -86,12 +103,25 @@ export function globalFindings(p: Provider, today: string): Finding[] {
     if (d < 0) out.push(B(`${key}.expired`, `${label} expired ${fmtDate(iso)}.`, `Renew the ${label}, then update the date.`));
     else if (d <= 30) out.push(W(`${key}.30`, `${label} expires in ${d} days (${fmtDate(iso)}).`, `Renew the ${label} soon.`));
   };
-  if (deaApplies(p)) exp('dea.exp', 'DEA', p.dea_exp);
+  if (deaApplies(p)) {
+    const dea = deaFor(p, st);
+    if (!dea) out.push(W('dea.state', `No ${st} DEA registration on file. DEA wants one for each state where the provider handles controlled substances.`, `Add the ${st} DEA number, or skip this if they do not prescribe controlled substances there.`));
+    else {
+      exp('dea.exp', 'DEA', dea.exp_date);
+      const home = cleanState(p.primary_license_state);
+      if (st && !dea.state && home && home !== st) out.push(W('dea.state.blank', 'The state of the main DEA registration is not recorded.', 'Enter DEA state in Main license & DEA.'));
+    }
+    if (st && CDS_STATES.has(st)) {
+      const cds = cdsFor(p, st);
+      if (!cds) out.push(W('cds.state', `${st} also asks prescribers for a state drug registration (CDS/CSR). None is on file.`, `Add the ${st} number under Licenses & registrations by state.`));
+      else exp('cds.exp', `${st} CDS/CSR`, cds.exp_date);
+    }
+  }
   exp('malpractice.exp', 'Malpractice', p.malpractice_exp);
   // CAQH attestation older than 120 days.
   if (!isDate(p.caqh_last_attest_date)) out.push(W('caqh.attest.blank', 'CAQH last attestation date is blank.', 'Enter it in IDs & CAQH.'));
   else if (-daysUntil(p.caqh_last_attest_date, today) > 120) {
-    out.push(W('caqh.attest.120', `CAQH last attested ${-daysUntil(p.caqh_last_attest_date, today)} days ago.`, 'Re-attest in CAQH ProView, then update the date.'));
+    out.push(W('caqh.attest.120', `CAQH last attested ${-daysUntil(p.caqh_last_attest_date, today)} days ago.`, 'Re-attest in CAQH (now DataSpring), then update the date.'));
   }
   for (const g of workGaps(p, today)) {
     out.push(B(`work.gap.${g.from}`, `Work history gap of ${g.months} months (${g.from} → ${g.to}) with no explanation.`, 'Add a gap explanation in Work history.'));
@@ -139,7 +169,7 @@ function wellmed(p: Provider, l: Location, today: string): Finding[] {
   if (p.pecos_enrolled !== 'Yes') out.push(B('wellmed.pecos', 'Provider is not enrolled in PECOS (WellMed requires it).', 'Finish Medicare / PECOS enrollment first, then set PECOS enrolled to Yes.'));
   if (blank(p.pcp_or_specialist)) out.push(W('wellmed.pcp', 'PCP or specialist is blank.', 'Set it in IDs & CAQH.'));
   if (isDate(p.caqh_last_attest_date) && -daysUntil(p.caqh_last_attest_date, today) > 90) {
-    out.push(W('wellmed.attest.90', `CAQH last attested ${-daysUntil(p.caqh_last_attest_date, today)} days ago (WellMed wants ≤ 90).`, 'Re-attest in CAQH ProView.'));
+    out.push(W('wellmed.attest.90', `CAQH last attested ${-daysUntil(p.caqh_last_attest_date, today)} days ago (WellMed wants ≤ 90).`, 'Re-attest in CAQH (now DataSpring).'));
   }
   for (const t of ['W-9', 'Malpractice COI', 'State License', 'OIG/SAM Check']) out.push(...needDoc(t, p, l, today));
   return out;
@@ -148,13 +178,15 @@ function wellmed(p: Provider, l: Location, today: string): Finding[] {
 /** Pre-submission readiness for one provider × location × payer. */
 export function evaluateReadiness(provider: Provider, location: Location, payer: Payer, opts: ReadinessOptions = {}): Readiness {
   const today = opts.today ?? todayIso();
-  const f: Finding[] = [...hygieneFindings(provider, location, today), ...globalFindings(provider, today)];
+  const f: Finding[] = [...hygieneFindings(provider, location, today), ...globalFindings(provider, location, today)];
   if (!payer.is_custom) {
-    if (TX_MEDICAID_PAYERS.has(payer.payer_id)) f.push(...txMedicaid(provider, location, today));
+    // These plans also work in other states, where the Texas Medicaid rules do not apply.
+    if (TX_MEDICAID_PAYERS.has(payer.payer_id) && ['', 'TX'].includes(isValidState(location.service_state) ? cleanState(location.service_state) : '')) f.push(...txMedicaid(provider, location, today));
     if (payer.payer_id === 'medicare') f.push(...medicare(provider, location, today, opts.enrollment));
     if (TRICARE_PAYERS.has(payer.payer_id)) f.push(...tricare(provider, location, today));
     if (payer.payer_id === 'wellmed') f.push(...wellmed(provider, location, today));
   }
+  for (const t of [...(payer.required_docs ?? []), ...(opts.checklistDocs ?? [])]) f.push(...needDoc(t, provider, location, today));
   f.push(...(opts.extra ?? []));
   return finalize(f);
 }
