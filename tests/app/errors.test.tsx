@@ -35,6 +35,7 @@ describe('errors are shown, never swallowed', () => {
   it('first-run failure shows a message', async () => {
     const u = userEvent.setup();
     render(<App />);
+    await u.type(await screen.findByLabelText('Username'), 'Test User');
     await u.type(await screen.findByLabelText('New passcode'), 'long enough');
     await u.type(screen.getByLabelText('Confirm passcode'), 'long enough');
     // e.g. a second tab finished setup first: a keyring appears in storage.

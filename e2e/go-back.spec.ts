@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { setUp } from './setup';
 
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name });
 const top = (page: Page, css: string) => page.locator(css).evaluate((e) => e.scrollTop);
@@ -6,9 +7,7 @@ const top = (page: Page, css: string) => page.locator(css).evaluate((e) => e.scr
 test('Back returns to the same spot, also with the browser button, after a lock and after a reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('going back pass');
-  await page.getByLabel('Confirm passcode').fill('going back pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'going back pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
@@ -57,9 +56,7 @@ test('Back returns to the same spot, also with the browser button, after a lock 
 
 test('leaving a box with the browser Back saves what was typed', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('going back pass');
-  await page.getByLabel('Confirm passcode').fill('going back pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'going back pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await tab(page, 'Expirations').click();

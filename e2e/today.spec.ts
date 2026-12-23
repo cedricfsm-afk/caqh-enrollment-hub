@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { setUp } from './setup';
 
 const HEAD = 'LASTNAME,FIRSTNAME,MIDNAME,BUSNAME,GENERAL,SPECIALTY,UPIN,NPI,DOB,ADDRESS,CITY,STATE,ZIP,EXCLTYPE,EXCLDATE,REINDATE,WAIVERDATE,WVRSTATE';
 const leie = [HEAD, ...Array.from({ length: 80_000 }, (_, i) => `FILLER${i},ZED,,,X,Y,,0000000000,19500101,1 A ST,CITY,TX,75001,1128a1,20200101,00000000,00000000,`),
@@ -10,9 +11,7 @@ test('Today: chase a payer, check exclusions, use an out-of-state license, send 
   const outside: string[] = [];
   page.on('request', (r) => { if (!/^(http:\/\/localhost:4173|blob:|data:)/.test(r.url())) outside.push(r.url()); });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('test-passcode-1');
-  await page.getByLabel('Confirm passcode').fill('test-passcode-1');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'test-passcode-1');
   await page.getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(tab(page, /Today/)).toContainText(/\d/);

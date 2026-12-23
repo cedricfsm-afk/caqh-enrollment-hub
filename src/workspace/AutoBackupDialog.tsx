@@ -67,7 +67,7 @@ export function AutoBackupDialog({ onClose }: { onClose: () => void }) {
             <li><b>On this computer:</b> any folder. If the computer is lost, so are the backups.</li>
             <li><b>In the cloud:</b> a folder in iCloud Drive, Google Drive, OneDrive or Dropbox. It survives a lost computer. That service’s own app must be on this computer.</li>
           </ul>
-          <p className="hint">Backups open with the app passcode you had when they were saved. Without it they can’t be opened. The newest 14 are kept, plus one a week for 8 weeks.</p>
+          <p className="hint">Backups open with the app passcode or recovery code you had when they were saved. Without either they can’t be opened. The newest 14 are kept, plus one a week for 8 weeks.</p>
         </>
       )}
       {state?.on && state.error && <p role="alert" className="error">{autoErrorText(state.error, state.folder)}</p>}

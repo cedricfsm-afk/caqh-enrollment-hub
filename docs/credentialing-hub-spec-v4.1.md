@@ -191,7 +191,14 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 - Encrypted file (PBKDF2 and AES-GCM). Uses the app passcode by default, or a separate one. The passcode is never saved.
 - Import detects encrypted or plain files, previews the contents, then Replace All or Merge. Merge adds new IDs and leaves existing records alone.
 - Automatic Backups: every 12 hours while open and unlocked, into a local or cloud-synced folder the user picks. Design: `docs/superpowers/specs/2026-12-23-auto-backup-design.md`.
+- With a recovery code, a backup opens with the passcode or the code it was made with. Design: `docs/superpowers/specs/2026-12-23-username-recovery-code-design.md`.
 - No plain JSON export. It would put provider data in a readable file.
+
+### Username, passcode and recovery code `[Built]`
+
+- Setup asks for a username and passcode, then shows a recovery code once. The username is for greeting only and stays on this computer.
+- Lock screen: Forgot passcode (recovery code plus a new passcode, all data stays) and Start over (erases this browser).
+- Settings: change username, change passcode, make a new recovery code.
 
 ## 7. Build order (only what is left)
 

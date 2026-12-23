@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 const ORIGIN = 'http://localhost:4173';
 
@@ -9,9 +10,7 @@ test('Find a Form: search by payer, state, who and specialty, then go fill it, w
     if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
   });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('find form pass');
-  await page.getByLabel('Confirm passcode').fill('find form pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'find form pass');
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   await page.getByRole('button', { name: 'Find a Form', exact: true }).click();
 

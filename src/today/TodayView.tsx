@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { useRemembered } from '../ui/remember';
+import { useUsername } from '../app/username';
 import { db } from '../db/db';
 import { fmtDate, todayIso } from '../model/dates';
 import { collectExpirations } from '../expirations/items';
@@ -33,6 +34,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
   const [log, setLog] = useState<Task | null>(null);
   const [check, setCheck] = useState<null | 'exclusions' | 'medicare'>(null);
   const today = todayIso();
+  const username = useUsername();
   const extra = useLiveQuery(async () => {
     const providers = await db.providers.toArray();
     const medicare = await db.enrollments.where('payer_id').equals('medicare').count();
@@ -79,7 +81,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
     <section className="today" aria-label="Today">
       <header className="exp-head">
         <h2>Today</h2>
-        <span className="hint">{fmtDate(today)} · what needs you, across every provider</span>
+        <span className="hint">{username && `Hello, ${username} · `}{fmtDate(today)} · what needs you, across every provider</span>
       </header>
       {tasks.length > 0 && (
         <div className="exp-filters">

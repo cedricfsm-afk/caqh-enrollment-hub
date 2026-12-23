@@ -1,20 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { FinishSetup, finishLater } from './app/FinishSetup';
 import { FirstRun } from './app/FirstRun';
 import { LockScreen } from './app/LockScreen';
 import { useIdleLock } from './app/useIdleLock';
+import { loadUsername } from './app/username';
 import { useAutoBackup } from './backup/useAutoBackup';
-import { isPasscodeSet, isUnlocked, onLockChange } from './crypto/keyring';
+import { isPasscodeSet, isUnlocked, onLockChange, recoveryInfo } from './crypto/keyring';
 import { seedPayers } from './db/payers';
 import { KeepMark } from './ui/icons';
 import { Workspace } from './workspace/Workspace';
 
 type Gate = 'loading' | 'setup' | 'locked' | 'unlocked';
-
-function Unlocked() {
-  useIdleLock();
-  useAutoBackup();
-  return <Workspace />;
-}
 
 const GateScreen = ({ children }: { children: ReactNode }) => (
   <main className="gate-screen">
@@ -22,6 +18,26 @@ const GateScreen = ({ children }: { children: ReactNode }) => (
     {children}
   </main>
 );
+
+function Main() {
+  useAutoBackup();
+  return <Workspace />;
+}
+
+function Unlocked() {
+  useIdleLock();
+  /** What setup still lacks. Undefined while loading, null when nothing. */
+  const [missing, setMissing] = useState<{ name: string; needsCode: boolean } | null>();
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([loadUsername(), recoveryInfo()]).then(([name, info]) => {
+      if (alive) setMissing((name && info) || finishLater() ? null : { name, needsCode: !info });
+    });
+    return () => { alive = false; };
+  }, []);
+  if (missing === undefined) return null;
+  return missing ? <GateScreen><FinishSetup {...missing} onDone={() => setMissing(null)} /></GateScreen> : <Main />;
+}
 
 export function App() {
   const [gate, setGate] = useState<Gate>('loading');

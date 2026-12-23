@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 const ORIGIN = 'http://localhost:4173';
 const SHOTS = process.env.SHOTS_DIR;
@@ -30,9 +31,7 @@ test('automatic backups: pick a folder, save, survive a reload, restore the save
   };
 
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('auto backup pass');
-  await page.getByLabel('Confirm passcode').fill('auto backup pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'auto backup pass');
   await menu('Load Synthetic Sample Data');
   await expect(page.getByRole('status', { name: 'Backup reminder' })).toBeVisible();
 

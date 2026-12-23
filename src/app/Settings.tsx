@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { clearAllData } from '../backup/backup';
+import { AccountSettings } from './AccountSettings';
 import { db } from '../db/db';
 import { APP_VERSION } from '../version';
 import { setSetupCard } from './SetupCard';
@@ -19,6 +20,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   return (
     <Modal label="Settings" onClose={onClose}>
       <h2>Settings</h2>
+      <AccountSettings />
       <p>Version {APP_VERSION}</p>
       {persisted === true && <p>Storage: persistent. Chrome will not clear this data on its own.</p>}
       {persisted === false && (

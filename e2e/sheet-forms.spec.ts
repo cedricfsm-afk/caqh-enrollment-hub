@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 import { inspectXlsx } from '../src/sheetform/xlsx';
 import { makeRosterXlsx } from '../tests/sheetform/fixture';
 
@@ -14,9 +15,7 @@ test('Excel/CSV forms: synthetic payer workbook → map → save → filled xlsx
     if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
   });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('sheet forms pass');
-  await page.getByLabel('Confirm passcode').fill('sheet forms pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'sheet forms pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
