@@ -15,7 +15,7 @@ test('TSCA: recognized, mapped from CAQH data, SSN left unmapped, fills', async 
   await page.getByRole('button', { name: 'Set passcode' }).click();
   await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   const scr = page.getByRole('region', { name: 'PDF form filler' });
   await scr.locator('input[type=file]').setInputFiles(TSCA);
   await expect(scr.getByRole('status')).toContainText('fillable fields');

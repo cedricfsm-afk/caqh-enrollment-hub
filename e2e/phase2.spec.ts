@@ -20,17 +20,19 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations
 
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
-  await page.getByRole('button', { name: 'Roster Export' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
+  await page.getByRole('button', { name: 'Roster Export', exact: true }).click();
   const dlg = page.getByRole('region', { name: 'Roster export' });
+  await dlg.getByRole('button', { name: /^Statuses:/ }).click();
   await dlg.getByRole('checkbox', { name: 'No enrollment' }).uncheck();
+  await dlg.getByRole('button', { name: /^Payers:/ }).click();
   await dlg.getByRole('button', { name: 'Clear payers' }).click();
   await dlg.getByRole('checkbox', { name: 'TMHP (TX)' }).check();
   await dlg.getByRole('checkbox', { name: 'Superior (TX)' }).check();
   // One table and one file per payer.
   await expect(dlg.getByRole('table', { name: /^Roster preview: / })).toHaveCount(2);
   const superior = dlg.getByRole('table', { name: 'Roster preview: Superior (TX)' });
-  await expect(superior.locator('td.blank-required').first()).toHaveCSS('background-color', 'rgb(255, 243, 163)');
+  await expect(superior.locator('td.blank-required').first()).toHaveCSS('background-color', 'rgb(255, 248, 207)');
 
   // Phase 3: the Superior row is BLOCKED, so the pre-export gate asks first.
   await dlg.getByRole('button', { name: 'Export 2 CSVs (zip)' }).click();
@@ -54,11 +56,13 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   expect(tsv.split('\n')[0].split('\t')).toHaveLength(55);
 
   // Location / provider picker: untick Houston, only the North Austin (TMHP) row is left.
+  await dlg.getByRole('button', { name: /^Locations and providers:/ }).click();
   await dlg.getByRole('checkbox', { name: 'SAMPLE Gulf Coast – Houston Medical Center' }).uncheck();
   const table = dlg.getByRole('table', { name: 'Roster preview' });
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).not.toContainText('SAMPLE-Okafor');
   // "No enrollment" adds Nguyen, assigned to North Austin with no enrollment at these payers.
+  await dlg.getByRole('button', { name: /^Statuses:/ }).click();
   await dlg.getByRole('checkbox', { name: 'No enrollment' }).check();
   await expect(dlg.getByRole('table', { name: 'Roster preview: TMHP (TX)' })).toContainText('SAMPLE-Nguyen, Grace · SAMPLE Lone Star – North Austin · No enrollment');
 

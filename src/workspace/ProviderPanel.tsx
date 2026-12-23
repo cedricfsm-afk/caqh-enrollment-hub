@@ -1,25 +1,35 @@
 import { upsert } from '../db/repo';
-import type { Location, Provider } from '../model/types';
+import { withoutCaqh, type Location, type Provider } from '../model/types';
 import { defaultText, isProviderDefault, providerDefaultValue } from '../model/defaults';
 import { AssignmentsCard } from './AssignmentsCard';
 import { CaqhCredentialsCard } from './CaqhCredentialsCard';
 import { CaqhLocationsCard } from './CaqhLocationsCard';
 import { ProviderDocuments } from '../checklists/ProviderDocuments';
 import { ExclusionHistory } from '../checks/ExclusionHistory';
+import { ContactCard } from './ContactCard';
 import { StateLicenses } from './StateLicenses';
 import { FieldCard } from './FieldCard';
 import { PROVIDER_CARDS } from './fields';
 import { flaggedFields } from './missing';
+import type { ReadinessStatus } from '../readiness/types';
 import { SsnField } from './SsnField';
 import { WorkHistoryEditor } from './WorkHistoryEditor';
 import { ProviderActions } from './ProviderActions';
 import { HospitalPrivilegesEditor, TaxonomiesEditor } from './ProviderLists';
 import { ExternalIcon } from '../ui/icons';
+import { Avatar, CardTitle } from '../ui/topics';
+import { SectionNav } from '../ui/SectionNav';
+
+const READY_TEXT: Record<ReadinessStatus, string> = { READY: 'Ready', WARN: 'Has warnings', BLOCKED: 'Blocked' };
 
 /** NPPES search page. Opened only when the user clicks; nothing is sent (no NPI in the link). */
 export const NPI_REGISTRY_URL = 'https://npiregistry.cms.hhs.gov/search';
 
-export function ProviderPanel({ provider, locations }: { provider: Provider; locations: Location[] }) {
+export function ProviderPanel({ provider, locations, readiness }: {
+  provider: Provider; locations: Location[];
+  /** Worst readiness across this provider's enrollments. */
+  readiness?: ReadinessStatus;
+}) {
   const flagged = flaggedFields(provider);
   const save = (field: string, value: unknown) => void upsert('providers', {
     ...provider, [field]: value, field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
@@ -30,17 +40,21 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
     ...(isProviderDefault(provider, field) && !String(provider[field] ?? '') ? { [field]: providerDefaultValue(field) } : {}), field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
   }, 'ui');
 
+  // Shown here in plain text, not in the provider list, so the list stays quiet.
+  const state = [readiness && `Enrollments: ${READY_TEXT[readiness]}`, flagged.size > 0 && `${flagged.size} missing`, withoutCaqh(provider) && 'No CAQH profile'].filter(Boolean).join(' · ');
+
   return (
-    <section className="provider" aria-label="Provider details">
-      <header className="provider-head">
-        <h2>{[provider.legal_last_name, provider.legal_first_name].filter(Boolean).join(', ') || 'New provider'}{provider.degree ? `, ${provider.degree}` : ''}</h2>
+    <section className="provider has-jump" aria-label="Provider details">
+      <header className="provider-head jump-head">
+        <div className="provider-id"><Avatar first={provider.legal_first_name} last={provider.legal_last_name} /><div><h2>{[provider.legal_last_name, provider.legal_first_name].filter(Boolean).join(', ') || 'New provider'}{provider.degree ? `, ${provider.degree}` : ''}</h2>{state && <p className="provider-state" data-testid="provider-state">{state}</p>}</div></div>
         <ProviderActions provider={provider} />
+        <SectionNav key={provider.provider_id} label="Jump to a section" />
       </header>
-      <div className="cards">
+      <div className="cards packed">
         {PROVIDER_CARDS.map((card) => (
           <section className="card" key={card.title} aria-label={card.title}>
-            <h3>{card.title}</h3>
-            {card.fields.map((def) => (
+            <CardTitle title={card.title} />
+            {card.fields.filter((def) => !withoutCaqh(provider) || !def.field.startsWith('caqh_')).map((def) => (
               <div key={def.field} className="field-wrap">
                 <FieldCard def={def} value={provider[def.field]} flagged={flagged.has(def.field)}
                   onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)}
@@ -53,9 +67,13 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
                 )}
               </div>
             ))}
+            {card.title === 'IDs & CAQH' && !provider.caqh_id.trim() && (
+              <label className="inline no-caqh"><input type="checkbox" checked={!!provider.no_caqh} onChange={(e) => save('no_caqh', e.target.checked)} />No CAQH profile</label>
+            )}
             {card.title === 'Identity' && <SsnField key={provider.provider_id} provider={provider} flagged={flagged.has('ssn')} />}
           </section>
         ))}
+        <ContactCard key={provider.provider_id} provider={provider} />
       </div>
       <AssignmentsCard provider={provider} locations={locations} />
       <StateLicenses key={`lic-${provider.provider_id}`} provider={provider} />

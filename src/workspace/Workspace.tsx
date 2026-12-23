@@ -1,14 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Settings } from '../app/Settings';
 import { SetupCard } from '../app/SetupCard';
 import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
 import { db } from '../db/db';
 import { ExpirationsDashboard } from '../expirations/ExpirationsDashboard';
-import { upsert } from '../db/repo';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
-import { blankLocation, blankProvider } from '../model/factories';
+import { blankLocation } from '../model/factories';
 import type { Location } from '../model/types';
 import { newId } from '../model/id';
 import { enrollmentKey, loadReadinessIndex } from '../readiness/batch';
@@ -21,19 +20,23 @@ import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
 import { confirmDiscard } from '../ui/unsaved';
 import { FacilityDetails } from './FacilityDetails';
-import { FormsHub } from './FormsHub';
+import { AddProvider } from './AddProvider';
+import { CaqhImport } from './CaqhImport';
+import { FORM_CHOICES, FormsHub } from './FormsHub';
 import { ImportReviewModal } from './ImportReviewModal';
 import { LocationEditor } from './LocationEditor';
 import { ProviderPanel } from './ProviderPanel';
 import { RosterSidebar } from './RosterSidebar';
-import { TopBar, type View } from './TopBar';
+import { usePlaces, type Place } from './places';
+import { TABS, TopBar } from './TopBar';
 import { TodayView, useTodayTasks, type OpenTarget } from '../today/TodayView';
 import { providerName } from '../expirations/items';
 
 const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default: m.EnrollImport })));
+const ProviderImport = lazy(() => import('./ProviderImport').then((m) => ({ default: m.ProviderImport })));
 const PayerImport = lazy(() => import('./PayerImport').then((m) => ({ default: m.PayerImport })));
 
-type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers';
+type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -41,33 +44,51 @@ export function Workspace() {
   const assignments = useLiveQuery(() => db.assignments.toArray(), []) ?? [];
   const readiness = useLiveQuery(loadReadinessIndex, []);
   const openDups = readiness ? readiness.duplicates.filter((d) => d.kind === 'exact' || !readiness.ignored.has(d.key)) : [];
-  const [locationId, setLocationId] = useState('');
-  const [providerId, setProviderId] = useState('');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [plan, setPlan] = useState<ImportPlanItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
-  const [view, setView] = useState<View>('workspace');
   const [tabClicks, setTabClicks] = useState(0);
   const tasks = useTodayTasks();
   const [focus, setFocus] = useState<{ payerId: string; n: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const { place, go, correct, backTo, forwardTo } = usePlaces(root, () => setFocus(null));
+  const { view, locationId, providerId } = place;
+  // Once opened, Forms & Exports stays in the background, so a half-filled form is still there after a visit elsewhere.
+  const [formsOpened, setFormsOpened] = useState(false);
+  if (view === 'forms' && !formsOpened) setFormsOpened(true);
 
   useEffect(() => {
-    if (!locations.some((l) => l.location_id === locationId) && locations[0]) setLocationId(locations[0].location_id);
-  }, [locations, locationId]);
+    if (!locations[0] || locations.some((l) => l.location_id === locationId)) return;
+    let alive = true;
+    // The list can be a moment behind a record that was just added.
+    void db.locations.get(locationId).then((l) => { if (alive && !l) correct({ locationId: locations[0].location_id }); });
+    return () => { alive = false; };
+  }, [locations, locationId, correct]);
   useEffect(() => {
-    if (!providers.some((p) => p.provider_id === providerId) && providers[0]) setProviderId(providers[0].provider_id);
-  }, [providers, providerId]);
+    if (!providers[0] || providers.some((p) => p.provider_id === providerId)) return;
+    let alive = true;
+    void db.providers.get(providerId).then((p) => { if (alive && !p) correct({ providerId: providers[0].provider_id }); });
+    return () => { alive = false; };
+  }, [providers, providerId, correct]);
 
   const provider = providers.find((p) => p.provider_id === providerId);
   const location = locations.find((l) => l.location_id === locationId);
+  const locationLabel = (l: Location | undefined) => (l ? l.service_location_name || l.group_name : '');
+  const describe = (to: Place): string => {
+    const p = providers.find((x) => x.provider_id === to.providerId);
+    const detail = to.view === 'workspace' ? (p ? providerName(p) : '')
+      : to.view === 'facility' ? locationLabel(locations.find((l) => l.location_id === to.locationId))
+      : to.view === 'forms' ? FORM_CHOICES.find((c) => c.id === to.form)!.label : '';
+    return [TABS.find((t) => t.view === to.view)?.label ?? 'Audit Log', detail].filter(Boolean).join(': ');
+  };
   /** Closes whatever is open, then goes on. Unsaved edits ask first. */
-  const leave = (go: () => void) => {
+  const leave = (then: () => void) => {
     if (!confirmDiscard()) return;
     setDialog(null);
     setEditing(null);
     setPlan(null);
-    go();
+    then();
   };
   const importFiles = (files: File[]) => {
     if (files.length) leave(() => void planImport(files).then(setPlan));
@@ -75,19 +96,15 @@ export function Workspace() {
   const editLocation = (l: Location | undefined) => leave(() => { setEditing(l ?? null); setDialog('location'); });
   /** From Today: goes to the record that needs work, with the payer's details open. */
   const openTarget = (t: OpenTarget) => leave(() => {
-    if (t.locationId) setLocationId(t.locationId);
-    if (t.providerId) setProviderId(t.providerId);
     setFocus((f) => (t.payerId ? { payerId: t.payerId, n: (f?.n ?? 0) + 1 } : null));
-    setView(t.providerId ? 'workspace' : 'facility');
+    go({ ...(t.locationId ? { locationId: t.locationId } : {}), ...(t.providerId ? { providerId: t.providerId } : {}), view: t.providerId ? 'workspace' : 'facility' }, { top: true });
   });
-  const addProvider = async () => {
-    const id = newId();
-    await upsert('providers', blankProvider(id), 'ui');
-    setProviderId(id);
-  };
+  const addProvider = () => leave(() => setDialog('provider'));
+  const importProviders = () => leave(() => setDialog('providers'));
 
   return (
     <div
+      ref={root}
       data-testid="workspace"
       className={dragging ? 'workspace dragging' : 'workspace'}
       onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -95,11 +112,12 @@ export function Workspace() {
       onDrop={(e) => { e.preventDefault(); setDragging(false); importFiles([...e.dataTransfer.files]); }}
     >
       <TopBar
-        locations={locations} locationId={locationId} onLocation={setLocationId}
-        onImport={importFiles} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
+        locations={locations} locationId={locationId} onLocation={(id) => go({ locationId: id })}
+        backTo={backTo && (backTo === true ? 'Back' : `Back to ${describe(backTo)}`)} forwardTo={forwardTo && `Forward to ${describe(forwardTo)}`}
+        onImportPdfs={() => leave(() => setDialog('caqh'))} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
         view={view}
         todayCount={tasks?.filter((t) => t.when === 'now').length}
-        onView={(v) => leave(() => { setFocus(null); setView(v); setTabClicks((n) => n + 1); })}
+        onView={(v) => leave(() => { setFocus(null); go({ view: v }); setTabClicks((n) => n + 1); })}
         onAutoBackup={() => leave(() => setDialog('auto-backup'))}
         onBackup={() => leave(() => setDialog('backup'))} onRestore={() => leave(() => setDialog('restore'))}
         onSettings={() => leave(() => setDialog('settings'))} onLock={() => leave(lock)}
@@ -110,22 +128,26 @@ export function Workspace() {
         <BackupBanner onExport={() => setDialog('backup')} />
         <Tips />
       </div>
-      {view !== 'workspace' ? (
+      {(formsOpened || view === 'forms') && (
+        <main className="view" hidden={view !== 'forms'}>
+          <FormsHub choice={place.form} onChoice={(form) => go({ form })} onFix={() => go({ view: 'workspace' })} closeSignal={tabClicks} />
+        </main>
+      )}
+      {view === 'forms' ? null : view !== 'workspace' ? (
         <main className="view">
           {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} />
             : view === 'expirations' ? <ExpirationsDashboard />
-            : view === 'forms' ? <FormsHub onFix={() => setView('workspace')} closeSignal={tabClicks} />
             : view === 'audit' ? <AuditLogView />
             : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} />}
         </main>
       ) : (
       <div className="panes">
-        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => { setFocus(null); setProviderId(id); }} onAdd={() => void addProvider()}
-          readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
+        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => { setFocus(null); go({ providerId: id }); }} onAdd={addProvider}
+          duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
-          <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onSample={() => void loadSampleData()} onImportPdfs={importFiles}
-            onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
-          {provider ? <ProviderPanel provider={provider} locations={locations} /> : <p className="empty">Select or add a provider.</p>}
+          <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onSample={() => void loadSampleData()} onImportPdfs={() => leave(() => setDialog('caqh'))}
+            onAddProvider={addProvider} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
+          {provider ? <ProviderPanel provider={provider} locations={locations} readiness={readiness?.byProvider.get(provider.provider_id)} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">
           {provider && locationId ? <EnrollmentMatrix key={`${provider.provider_id}|${locationId}`} state={location?.service_state} focus={focus} who={providerName(provider)} where={location ? location.service_location_name || location.group_name : ''}
@@ -138,14 +160,27 @@ export function Workspace() {
       {dialog === 'duplicates' && readiness && (
         <DuplicatesDialog pairs={readiness.duplicates} ignored={readiness.ignored} onClose={() => setDialog(null)} />
       )}
+      {dialog === 'caqh' && (
+        <CaqhImport onNoCaqh={addProvider} onClose={() => setDialog(null)} onFiles={async (files) => { const next = await planImport(files); setDialog(null); setPlan(next); }} />
+      )}
+      {dialog === 'provider' && (
+        <AddProvider locations={locations} locationId={locationId} onClose={() => setDialog(null)} onImport={() => setDialog('providers')}
+          onAdded={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
+      )}
+      {dialog === 'providers' && (
+        <Suspense fallback={null}>
+          <ProviderImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} onAddOne={() => setDialog('provider')}
+            onOpen={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
+        </Suspense>
+      )}
       {dialog === 'enrollments' && (
         <Suspense fallback={null}>
-          <EnrollImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); setView('audit'); }} />
+          <EnrollImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} />
         </Suspense>
       )}
       {dialog === 'payers' && (
         <Suspense fallback={null}>
-          <PayerImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); setView('audit'); }} />
+          <PayerImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} />
         </Suspense>
       )}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
@@ -158,7 +193,12 @@ export function Workspace() {
           key={plan[0]?.id}
           plan={plan}
           onCancel={() => setPlan(null)}
-          onApply={async (accepted) => { await applyImport(plan, accepted); setPlan(null); }}
+          onApply={async (accepted) => { await applyImport(plan, accepted);
+            setPlan(null);
+            // Show what came in.
+            const first = plan.find((p) => p.kind !== 'error')?.providerId;
+            if (first) go({ view: 'workspace', providerId: first });
+          }}
         />
       )}
     </div>

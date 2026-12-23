@@ -12,8 +12,8 @@ test('Find a Form: search by payer, state, who and specialty, then go fill it, w
   await page.getByLabel('New passcode').fill('find form pass');
   await page.getByLabel('Confirm passcode').fill('find form pass');
   await page.getByRole('button', { name: 'Set passcode' }).click();
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
-  await page.getByRole('button', { name: 'Find a Form' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
+  await page.getByRole('button', { name: 'Find a Form', exact: true }).click();
 
   const scr = page.getByRole('region', { name: 'Find a form' });
   await scr.getByRole('combobox', { name: 'State' }).selectOption('TX');
@@ -27,7 +27,7 @@ test('Find a Form: search by payer, state, who and specialty, then go fill it, w
   await expect(page.getByRole('region', { name: 'PDF form filler' })).toBeVisible();
 
   // The search is still there on the way back.
-  await page.getByRole('button', { name: 'Find a Form' }).click();
+  await page.getByRole('button', { name: 'Find a Form', exact: true }).click();
   await expect(scr.getByRole('searchbox')).toHaveValue('superior');
   await scr.getByRole('button', { name: 'Clear' }).click();
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/1-all.png` });

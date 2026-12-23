@@ -54,7 +54,7 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
   expect(text.split('\r\n')[0]).toContain('action_type');
   expect(text).toContain('REVERT');
   expect(text).not.toMatch(/900-?\d{2}-?\d{4}/);
-  await page.getByRole('button', { name: 'Provider Info' }).click();
+  await page.getByRole('button', { name: 'Provider Info', exact: true }).click();
 
   // Plain JSON import → preview → Merge skips every existing ID.
   const plain = JSON.stringify({ providers: [], locations: [], assignments: [], enrollments: [], payers: [], audit_log: [] });

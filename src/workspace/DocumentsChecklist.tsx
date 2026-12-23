@@ -1,6 +1,7 @@
 import { DateInput } from '../ui/DateInput';
 import type { ReactNode } from 'react';
 import type { DocItem } from '../model/types';
+import { CardTitle } from '../ui/topics';
 
 /** Checklist for a fixed set of document types; missing rows are treated as not on file. */
 export function DocumentsChecklist({ types, docs, onChange, title, tagFor, head, foot }: {
@@ -15,7 +16,7 @@ export function DocumentsChecklist({ types, docs, onChange, title, tagFor, head,
   };
   return (
     <section className="card" aria-label={title}>
-      <h3>{title}</h3>
+      <CardTitle title={title} />
       {head}
       <table>
         <thead><tr><th>Document</th><th>Expires</th><th>Verified</th></tr></thead>

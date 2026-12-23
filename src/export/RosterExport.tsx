@@ -10,6 +10,7 @@ import {
   packageRosterCsv, providerName, rosterTsv, scopeOptions, withoutTerminated, type RosterTable,
 } from './roster';
 import { Modal } from '../ui/Modal';
+import { PickMenu, pickSummary } from '../ui/PickMenu';
 import { confirmDiscard } from '../ui/unsaved';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 
@@ -69,6 +70,8 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
   const pairs = useMemo(() => new Set(scope
     .filter((l) => !offLocs.has(l.location.location_id))
     .flatMap((l) => l.providers.map((p) => p.key).filter((k) => !offPairs.has(k)))), [scope, offLocs, offPairs]);
+  const allPairs = scope.flatMap((l) => l.providers.map((p) => p.key));
+  const onLocs = scope.filter((l) => !offLocs.has(l.location.location_id)).length;
   /** Enrollment rows each provider-at-location would add with the current payers + statuses. */
   const pairRows = useMemo(() => {
     const m = new Map<string, number>();
@@ -146,21 +149,100 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
           <LayoutEditor payer={allPayers.find((p) => p.payer_id === editing.payer_id) ?? editing} onClose={() => setEditing(null)} />
         </Modal>
       )}
-      <div className="export-controls">
-        <fieldset className="status-filter">
-          <legend>Include statuses</legend>
-          {ALL_STATUSES.map((s) => (
-            <label key={s} className="inline">
-              <input type="checkbox" checked={statuses.includes(s)} onChange={() => toggle(s)} />{s}
-            </label>
-          ))}
-          <label className="inline" title="Providers assigned to a location with no enrollment for the chosen payers">
-            <input type="checkbox" checked={unenrolled} onChange={() => setUnenrolled((v) => !v)} />{NO_ENROLLMENT}
-          </label>
-          <label className="inline" title="Terminated providers are left out of rosters unless this is ticked">
-            <input type="checkbox" checked={showTerminated} onChange={() => setShowTerminated((v) => !v)} />Include terminated providers
-          </label>
-        </fieldset>
+      <div className="pick-bar">
+        <PickMenu label="Statuses" summary={pickSummary([...statuses, ...(unenrolled ? [NO_ENROLLMENT] : []), ...(showTerminated ? ['Terminated'] : [])], ALL_STATUSES.length + 2)}>
+          {() => (
+            <>
+              {ALL_STATUSES.map((s) => (
+                <label key={s} className="inline">
+                  <input type="checkbox" checked={statuses.includes(s)} onChange={() => toggle(s)} />{s}
+                </label>
+              ))}
+              <label className="inline" title="Providers assigned to a location with no enrollment for the chosen payers">
+                <input type="checkbox" checked={unenrolled} onChange={() => setUnenrolled((v) => !v)} />{NO_ENROLLMENT}
+              </label>
+              <label className="inline" title="Terminated providers are left out of rosters unless this is ticked">
+                <input type="checkbox" checked={showTerminated} onChange={() => setShowTerminated((v) => !v)} />Include terminated providers
+              </label>
+            </>
+          )}
+        </PickMenu>
+        <PickMenu label="Payers" summary={pickSummary(chosenPayers.map((p) => p.name), allPayers.length)} search="Find a payer"
+          tools={(
+            <>
+              <button type="button" className="link" onClick={() => choose(allPayers.map((p) => p.payer_id), true)}>All payers</button>
+              <button type="button" className="link" onClick={() => choose(allPayers.map((p) => p.payer_id), false)}>Clear payers</button>
+              {QUICK.map((q) => (
+                <button key={q} type="button" className="link"
+                  onClick={() => choose(allPayers.filter((p) => p.preset === q).map((p) => p.payer_id), true)}>+ {TEMPLATE_LABELS[q].replace(/ \(.*\)$/, '')}</button>
+              ))}
+            </>
+          )}>
+          {(needle) => {
+            const list = allPayers.filter((p) => payerLabel(p).toLowerCase().includes(needle));
+            return list.length ? list.map((p) => (
+              <span key={p.payer_id} className="payer-pick">
+                <label className="inline">
+                  <input type="checkbox" checked={chosen.has(p.payer_id)} onChange={() => choose([p.payer_id], !chosen.has(p.payer_id))} />
+                  {payerLabel(p)}
+                </label>
+                {!payerDef(p) && <span className="hint"> (no columns yet)</span>}
+                <button type="button" className="link" aria-label={`Edit layout: ${p.name}`} onClick={() => setEditing(p)}>Edit layout</button>
+              </span>
+            )) : <p className="hint">No payer matches.</p>;
+          }}
+        </PickMenu>
+        <PickMenu label="Locations and providers" className="wide" search="Find a provider or location"
+          summary={!scope.length ? 'None yet' : `${pairs.size} of ${allPairs.length} provider${allPairs.length === 1 ? '' : 's'}, ${onLocs} of ${scope.length} location${scope.length === 1 ? '' : 's'}`}
+          tools={scope.length > 0 && (
+            <>
+              <button type="button" className="link" onClick={() => { setOffLocs(new Set()); setOffPairs(new Set()); setMsg(''); }}>Everyone</button>
+              <button type="button" className="link" onClick={() => { setOffLocs(new Set()); setOffPairs(new Set(allPairs)); setMsg(''); }}>Clear providers</button>
+            </>
+          )}>
+          {(needle) => {
+            if (!scope.length) return <p className="hint">No locations yet. Add one in Facility Info first.</p>;
+            const found = scope.flatMap(({ location, providers }) => {
+              const name = locationName(location);
+              const list = name.toLowerCase().includes(needle) ? providers : providers.filter((p) => providerName(p.provider).toLowerCase().includes(needle));
+              return list.length || name.toLowerCase().includes(needle) ? [{ location, name, providers, list }] : [];
+            });
+            if (!found.length) return <p className="hint">No provider or location matches.</p>;
+            return found.map(({ location, name, providers, list }) => {
+              const locOn = !offLocs.has(location.location_id);
+              const keys = providers.map((p) => p.key);
+              return (
+                <fieldset key={location.location_id} className="scope-loc" aria-label={name}>
+                  <legend>
+                    <label className="inline">
+                      <input type="checkbox" checked={locOn}
+                        onChange={() => { setOffLocs((cur) => flip(cur, location.location_id)); setMsg(''); }} />
+                      {name}
+                    </label>
+                    {locOn && providers.length > 1 && !needle && (
+                      <span className="scope-all">
+                        <button type="button" className="link" aria-label={`All providers at ${name}`} onClick={() => setOffPairs((c) => setMany(c, keys, false))}>All</button>
+                        <button type="button" className="link" aria-label={`No providers at ${name}`} onClick={() => setOffPairs((c) => setMany(c, keys, true))}>None</button>
+                      </span>
+                    )}
+                  </legend>
+                  {locOn && providers.length === 0 && <p className="hint">No providers assigned here.</p>}
+                  {locOn && list.map(({ provider, key }) => {
+                    const n = pairRows.get(key) ?? 0;
+                    return (
+                      <label key={key} className="inline">
+                        <input type="checkbox" checked={!offPairs.has(key)}
+                          onChange={() => { setOffPairs((cur) => flip(cur, key)); setMsg(''); }} />
+                        {providerName(provider)}
+                        <span className="hint"> ({n === 0 ? 'no matching enrollments' : `${n} ${n === 1 ? 'row' : 'rows'}`})</span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              );
+            });
+          }}
+        </PickMenu>
       </div>
       {terminations > 0 && (
         <p role="note" className="pdf-warn">
@@ -170,66 +252,6 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
           <button type="button" onClick={() => { setWithTerminations((v) => !v); setMsg(''); }}>{withTerminations ? 'Leave out' : 'Include'}</button>
         </p>
       )}
-      <fieldset className="scope-filter payer-filter" aria-label="Payers">
-        <legend>Payers (one file each)
-          <span className="scope-all">
-            <button type="button" className="link" onClick={() => choose(allPayers.map((p) => p.payer_id), true)}>All payers</button>
-            <button type="button" className="link" onClick={() => choose(allPayers.map((p) => p.payer_id), false)}>Clear payers</button>
-            {QUICK.map((q) => (
-              <button key={q} type="button" className="link"
-                onClick={() => choose(allPayers.filter((p) => p.preset === q).map((p) => p.payer_id), true)}>+ {TEMPLATE_LABELS[q].replace(/ \(.*\)$/, '')}</button>
-            ))}
-          </span>
-        </legend>
-        {allPayers.map((p) => (
-          <span key={p.payer_id} className="payer-pick">
-            <label className="inline">
-              <input type="checkbox" checked={chosen.has(p.payer_id)} onChange={() => choose([p.payer_id], !chosen.has(p.payer_id))} />
-              {payerLabel(p)}
-            </label>
-            {!payerDef(p) && <span className="hint"> (no columns yet)</span>}
-            <button type="button" className="link" aria-label={`Edit layout: ${p.name}`} onClick={() => setEditing(p)}>Edit layout</button>
-          </span>
-        ))}
-      </fieldset>
-      <fieldset className="scope-filter" aria-label="Locations and providers">
-        <legend>Locations and providers</legend>
-        {scope.length === 0 && <p className="hint">No locations yet. Add one in Facility Info first.</p>}
-        {scope.map(({ location, providers }) => {
-          const locOn = !offLocs.has(location.location_id);
-          const name = locationName(location);
-          const keys = providers.map((p) => p.key);
-          return (
-            <fieldset key={location.location_id} className="scope-loc" aria-label={name}>
-              <legend>
-                <label className="inline">
-                  <input type="checkbox" checked={locOn}
-                    onChange={() => { setOffLocs((cur) => flip(cur, location.location_id)); setMsg(''); }} />
-                  {name}
-                </label>
-                {locOn && providers.length > 1 && (
-                  <span className="scope-all">
-                    <button type="button" className="link" onClick={() => setOffPairs((c) => setMany(c, keys, false))}>All</button>
-                    <button type="button" className="link" onClick={() => setOffPairs((c) => setMany(c, keys, true))}>None</button>
-                  </span>
-                )}
-              </legend>
-              {locOn && providers.length === 0 && <p className="hint">No providers assigned here.</p>}
-              {locOn && providers.map(({ provider, key }) => {
-                const n = pairRows.get(key) ?? 0;
-                return (
-                  <label key={key} className="inline">
-                    <input type="checkbox" checked={!offPairs.has(key)}
-                      onChange={() => { setOffPairs((cur) => flip(cur, key)); setMsg(''); }} />
-                    {providerName(provider)}
-                    <span className="hint"> ({n === 0 ? 'no matching enrollments' : `${n} ${n === 1 ? 'row' : 'rows'}`})</span>
-                  </label>
-                );
-              })}
-            </fieldset>
-          );
-        })}
-      </fieldset>
       {empty ? (
         <div className="roster-preview">
           <p className="empty">{chosen.size === 0

@@ -19,13 +19,15 @@ beforeEach(async () => {
 });
 
 describe('readiness pills', () => {
-  it('sidebar shows the worst status per provider', async () => {
+  it('the open provider shows its worst status; the list has no badges', async () => {
+    const u = userEvent.setup();
     render(<Workspace />);
     const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
-    const pill = async (n: RegExp) => within((await within(roster).findAllByRole('button', { name: n }))[0]).findByTestId('readiness-pill');
-    expect(await pill(/SAMPLE-Rivera/)).toHaveTextContent('READY');
-    expect(await pill(/SAMPLE-Okafor/)).toHaveTextContent('BLOCKED');
-    expect(await pill(/SAMPLE-Nguyen/)).toHaveTextContent('WARN');
+    for (const [name, text] of [[/SAMPLE-Rivera/, 'Ready'], [/SAMPLE-Okafor/, 'Blocked'], [/SAMPLE-Nguyen/, 'Has warnings']] as const) {
+      await u.click((await within(roster).findAllByRole('button', { name }))[0]);
+      await waitFor(() => expect(screen.getByTestId('provider-state')).toHaveTextContent(text));
+    }
+    expect(within(roster).queryByTestId('readiness-pill')).toBeNull();
   });
 
   it('matrix pill opens findings with fixes', async () => {
@@ -63,6 +65,7 @@ describe('pre-export gate', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     const onClose = vi.fn();
     render(<RosterExport onFix={onClose} />);
+    await u.click(await screen.findByRole('button', { name: /^Payers:/ }));
     await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
     await u.click(screen.getByRole('checkbox', { name: 'Superior (TX)' }));
     await waitFor(() => expect(screen.getAllByTestId('readiness-pill').length).toBe(1));
@@ -86,6 +89,7 @@ describe('pre-export gate', () => {
     const write = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     render(<RosterExport onFix={() => {}} />);
+    await u.click(await screen.findByRole('button', { name: /^Payers:/ }));
     await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
     await u.click(screen.getByRole('checkbox', { name: 'Aetna' }));
     await screen.findByTestId('readiness-pill');

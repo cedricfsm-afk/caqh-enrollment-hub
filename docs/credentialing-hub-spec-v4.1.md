@@ -20,7 +20,8 @@ Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it 
 - One row of screen tabs. No second tab row inside a screen.
 - One primary button per screen. Destructive actions are never next to routine ones.
 - Dialogs use the shared `Modal`: focus moves in, Esc closes, focus returns.
-- Status always has a text label, never color alone. Colors come from the tokens in `styles.css`.
+- Status always has a text label, never color alone. Colors come from the tokens in `styles.css`. Red, orange, amber and green mean status only; subject symbols (`src/ui/topics.tsx`) use the theme color and sit on section labels only; the accent color marks the current tab, the to-do count and Import. Status everywhere is a small dot plus words, never a filled badge (the Expirations count tiles are the exception: filled color, one slim row); Expirations leaves readiness to the provider header. Filters put the label beside the box, on one row.
+- Fields put the label beside the box. Long screens (Provider Info, Facility Info, the facility editor) have a pinned header with jump buttons: `src/ui/SectionNav.tsx` lists every `CardTitle` inside a `has-jump` element by itself.
 - Every table and list defines its empty, loading and error states. Errors say what to do next.
 - Must work at 1024 px wide and by keyboard alone.
 
@@ -60,7 +61,7 @@ Clear All Data stays in Settings, behind typing DELETE. `[Built]`
 
 ### Provider Info `[Built]`
 
-- Sidebar grouped by location with counts, quick-copy cards, and the enrollment matrix with 14 payers plus custom ones.
+- Sidebar grouped by location with counts, quick-copy cards, and the enrollment matrix with 14 payers plus custom ones. Each provider row shows only name, title and NPI; the open provider's header says its readiness and missing count in plain text. The matrix shows status as plain text with a small dot, and readiness as plain text; no colored badges.
 - A provider at two locations is listed under both. Providers with no location sit under "No location assigned".
 - **Terminate** hides the provider from rosters and Expirations until shown. **Delete** asks first, and one Revert restores everything.
 - When a provider is terminated, list their live enrollments and offer to set each one's action to `Termination`. `[Built]`
@@ -245,5 +246,8 @@ Asked for by Cedric ("Build it all"). It widens the older "Texas license and one
 - **Enrollments** (`src/enrollments/`): follow-up log, next follow-up date, days with the payer, renewal date (entered, or estimated from the payer's cycle: 60 months for Medicare and state Medicaid, else 36), and past requests.
 - **Checklists** (`src/checklists/`): documents by provider type, editable. They count as missing only after someone sets the type.
 - **Monthly checks** (`src/checks/`): the user downloads the OIG, SAM.gov or CMS file; the app compares it on the computer. A short OIG file is refused, so a cut-off download never reads as "clear".
-- **Status Report** (`src/report/`): PDF or Excel for a client. No SSN, birth date, license, DEA or policy numbers. Notes only when ticked.
+- **Status Report** (`src/report/`): PDF or Excel for a client. No SSN, birth date, license, DEA or policy numbers. Notes only when ticked. **Email report** copies the same report, or only the items needed, as a formatted message for the user's own mail; the app sends nothing.
 - **Data:** new fields are optional on existing records, so there is no database version change and old backups still load.
+- **Going back** (`src/workspace/places.ts`, `src/ui/remember.ts`): Back and Forward sit in the top bar and use the browser history, so the browser's own Back does the same. A place keeps its provider, location, form choice, filters, open rows and scroll, also after a lock. An open dialog closes first. Forms & Exports stays loaded once opened. New screens keep their filters with `useRemembered`.
+- **Import instructions** (`src/workspace/ImportGuide.tsx`): every Import window starts with numbered steps, what to know, and an example, and shows the current step on top. CAQH PDFs has its own first window.
+- **Providers without CAQH** (`src/workspace/AddProvider.tsx`, `src/provider-import/`): "+ Add Provider" opens a short form where only the name is needed; Import, Providers Without CAQH reads a list from Excel, CSV or pasted rows. `Provider.no_caqh` marks them: nothing asks for a CAQH ID or attestation, and the mark is ignored once a CAQH ID is on file. A list never changes providers already in the app, never imports SSNs, and is undone as one batch; undo keeps a provider who has enrollments. The Contact card (email, phones, home address) is stored in `caqh_profile`, like the CAQH import does.

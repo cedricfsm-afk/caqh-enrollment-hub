@@ -8,9 +8,11 @@ import {
 import { payerStamp, savePayers } from '../payer-import/save';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
+import { ImportExample, ImportGuide, ImportSteps } from './ImportGuide';
 import { ImportSource } from './ImportSource';
 
 const PILL: Record<PayerKind, string> = { Add: 'pill-ready', Skip: 'pill-plain', Check: 'pill-warn', Error: 'pill-blocked' };
+const STEPS = ['Choose list', 'Check and add', 'Done'] as const;
 const keep = (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); };
 const plural = (n: number) => `${n} payer${n === 1 ? '' : 's'}`;
 
@@ -57,8 +59,22 @@ export function PayerImport({ onClose, onAudit }: { onClose: () => void; onAudit
       {/* The workspace behind takes dropped files as CAQH PDFs. */}
       <div className="imp-body" onDragOver={keep} onDrop={keep}>
         <h2>Add Payers</h2>
+        <ImportSteps steps={STEPS} current={added !== null ? 2 : source ? 1 : 0} />
         {!source && (
-          <ImportSource intro="Add many payers at once, from any state. Payers already in the app are never changed."
+          <ImportSource guide={<ImportGuide
+              steps={[
+                { title: 'Paste a list, or choose a file', text: 'One payer per line is enough. Only the name is needed.' },
+                { title: 'Check the list', text: '"Check" means the name is close to a payer you have. Say if it is the same one.' },
+                { title: 'Press Add', text: 'The payers show in the payer list of every provider.' },
+              ]}
+              notes={[
+                'Payers already in the app are never changed.',
+                'A payer with a state shows for locations in that state. Leave the state blank to show it everywhere.',
+                'New payers need a roster layout: Forms & Exports, Roster Export, Payers, Edit layout.',
+                'Wrong list? Undo all of it in Data, Audit Log.',
+              ]} />}
+            example={<ImportExample caption="A file can have more columns" headers={['Payer_Name', 'Category', 'State', 'Aliases']}
+              rows={[['Sample Health Plan', 'Commercial', 'OK', 'SHP; Sample HP'], ['Sample Community Care', 'Medicaid', '', '']]} />}
             pasteLabel="Or paste a list, one payer per line, or rows with a header row" fileLabel="Payer file"
             template={{ headers: [...PAYER_TEMPLATE_HEADERS], fileName: 'payer-import-template.csv' }}
             pasted={pasted} onPasted={setPasted} onLoad={load} onCancel={close} />

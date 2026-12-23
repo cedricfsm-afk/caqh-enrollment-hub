@@ -1,18 +1,17 @@
 import { useEffect, useRef } from 'react';
 import type { Location } from '../model/types';
+import type { View } from './places';
 import { CopyButton } from '../ui/CopyButton';
 import { digitsOnly } from '../model/ssn';
 import { Disclosure } from '../ui/Disclosure';
-import { DatabaseIcon, GearIcon, LockIcon, PlusIcon, UploadIcon } from '../ui/icons';
+import { BackIcon, DatabaseIcon, ForwardIcon, GearIcon, KeepMark, LockIcon, PlusIcon, UploadIcon } from '../ui/icons';
 
 export const billingAddress = (l: Location): string =>
   l.billing_address_same === 'Yes'
     ? [l.service_address_1, l.service_address_2, `${l.service_city}, ${l.service_state} ${l.service_zip}`].filter(Boolean).join(', ')
     : [l.billing_address_1, `${l.billing_city}, ${l.billing_state} ${l.billing_zip}`].filter(Boolean).join(', ');
 
-export type View = 'today' | 'facility' | 'workspace' | 'expirations' | 'forms' | 'audit';
-
-const TABS: { view: View; label: string }[] = [
+export const TABS: { view: View; label: string }[] = [
   { view: 'today', label: 'Today' },
   { view: 'facility', label: 'Facility Info' },
   { view: 'workspace', label: 'Provider Info' },
@@ -29,7 +28,11 @@ interface Props {
   todayCount?: number;
   /** Opens a screen and closes any open dialog. */
   onView: (v: View) => void;
-  onImport: (files: File[]) => void;
+  /** What Back and Forward lead to, in words. Undefined when there is nowhere to go. */
+  backTo?: string;
+  forwardTo?: string;
+  onImportPdfs: () => void;
+  onImportProviders: () => void;
   onImportEnrollments: () => void;
   onImportPayers: () => void;
   onSample: () => void;
@@ -45,7 +48,6 @@ interface Props {
 export function TopBar(p: Props) {
   const loc = p.locations.find((l) => l.location_id === p.locationId);
   const ref = useRef<HTMLElement>(null);
-  const pdfInput = useRef<HTMLInputElement>(null);
   // Dialogs open below the (pinned) top bar: publish its height for the CSS.
   useEffect(() => {
     const el = ref.current;
@@ -60,7 +62,11 @@ export function TopBar(p: Props) {
     <header className="topbar" role="banner" ref={ref}>
       <h1 className="sr-only">ProviderKeep</h1>
       <div className="appbar">
-        <span className="wordmark" aria-hidden="true">ProviderKeep</span>
+        <span className="wordmark" aria-hidden="true"><KeepMark /><span>ProviderKeep</span></span>
+        <div className="trail" role="group" aria-label="Back and forward">
+          <button type="button" className="back" disabled={!p.backTo} title={p.backTo} aria-label={p.backTo ?? 'Back'} onClick={() => window.history.back()}><BackIcon /><span>Back</span></button>
+          <button type="button" className="icon-btn" disabled={!p.forwardTo} title={p.forwardTo} aria-label={p.forwardTo ?? 'Forward'} onClick={() => window.history.forward()}><ForwardIcon /></button>
+        </div>
         <nav className="tabs" aria-label="Screens">
           {TABS.map((t) => (
             <button key={t.view} type="button" className="tab" aria-current={p.view === t.view ? 'page' : undefined}
@@ -69,8 +75,11 @@ export function TopBar(p: Props) {
         </nav>
         <div className="appbar-actions">
           <Disclosure label="Import" icon={<UploadIcon />} className="primary-menu">
-            <button type="button" onClick={() => pdfInput.current?.click()}>
+            <button type="button" onClick={p.onImportPdfs}>
               <span className="menu-item"><b>CAQH PDFs</b><span>One PDF per provider. CAQH is now DataSpring</span></span>
+            </button>
+            <button type="button" onClick={p.onImportProviders}>
+              <span className="menu-item"><b>Providers Without CAQH</b><span>Excel, CSV or a pasted list</span></span>
             </button>
             <button type="button" onClick={p.onImportEnrollments}>
               <span className="menu-item"><b>Existing Enrollments</b><span>Excel, CSV or a pasted table</span></span>
@@ -79,9 +88,6 @@ export function TopBar(p: Props) {
               <span className="menu-item"><b>Payers</b><span>Add many at once</span></span>
             </button>
           </Disclosure>
-          {/* Outside the menu, so it is still there when the file picker returns. */}
-          <input ref={pdfInput} type="file" accept="application/pdf" multiple hidden aria-label="CAQH PDFs"
-            onChange={(e) => { p.onImport([...(e.target.files ?? [])]); e.target.value = ''; }} />
           <Disclosure label="Data" icon={<DatabaseIcon />} className={p.view === 'audit' ? 'menu-current' : ''}>
             <span className="menu-head">History</span>
             <button type="button" aria-current={p.view === 'audit' ? 'page' : undefined} onClick={() => p.onView('audit')}>Audit Log</button>

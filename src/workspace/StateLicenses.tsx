@@ -4,6 +4,7 @@ import { CDS_STATES, cdsList, cleanState, licensesOf } from '../model/credential
 import { newId } from '../model/id';
 import type { Provider, ProviderLicense, StateRegistration } from '../model/types';
 import { DateInput } from '../ui/DateInput';
+import { CardTitle } from '../ui/topics';
 
 const state2 = (v: string) => cleanState(v).replace(/[^A-Z]/g, '').slice(0, 2);
 
@@ -64,7 +65,7 @@ export function StateLicenses({ provider: p }: { provider: Provider }) {
   };
   return (
     <section className="card" aria-label="Licenses by state">
-      <h3>Licenses by state</h3>
+      <CardTitle title="Licenses by state" />
       <div className="state-list">
         <h4>State licenses</h4>
         <p className="hint">The app uses the license that matches each location&rsquo;s state. Tick Compact for a multistate license.</p>

@@ -2,13 +2,13 @@ import type { Finding, Readiness, ReadinessStatus } from './types';
 
 const SEV_LABEL: Record<Finding['severity'], string> = { BLOCKER: 'Blocker', WARN: 'Warning', MISSING_DOC: 'Missing doc' };
 
-/** Colored status pill. A button when `onClick` is given (opens the findings). */
+/** Readiness as a small dot and a word. A button when `onClick` is given (opens the findings). */
 export function ReadinessPill({ status, count, onClick, expanded }: {
   status: ReadinessStatus; count?: number; onClick?: () => void; expanded?: boolean;
 }) {
   const cls = `pill pill-${status.toLowerCase()}`;
   const text = count ? `${status} · ${count}` : status;
-  if (!onClick) return <span className={cls} data-testid="readiness-pill" title={`Readiness: ${status}`}>{text}</span>;
+  if (!onClick) return <span className={cls} data-testid="readiness-pill" title={`Readiness: ${status}`}>{text[0] + text.slice(1).toLowerCase()}</span>;
   return (
     <button type="button" className={cls} data-testid="readiness-pill" aria-expanded={expanded}
       aria-label={`Readiness ${status}${count ? `, ${count} issues` : ''}. Show details`} onClick={onClick}>{text}</button>

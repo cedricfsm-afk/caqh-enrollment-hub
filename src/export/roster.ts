@@ -2,7 +2,7 @@ import { db } from '../db/db';
 import { logAction } from '../db/repo';
 import { blankAssignment, blankEnrollment } from '../model/factories';
 import {
-  isTerminated, type Assignment, type Enrollment, type EnrollmentStatus, type Location, type Payer, type Provider,
+  isTerminated, type Assignment, type Enrollment, type EnrollmentStatus, type Location, type Payer, type Provider, withoutCaqh,
 } from '../model/types';
 import { toCsv, toTsv } from './format';
 import { GETTERS, PRESETS, payerDef, type ExportPreset, type PresetDef, type RowCtx } from './presets';
@@ -188,7 +188,7 @@ function toTable(rows: RowCtx[], def: PresetDef, extra: Pick<RosterTable, 'prese
   const out = rows.map((r): RosterRow => {
     const cells = def.columns.map((h): RosterCell => {
       const value = (GETTERS[h]?.(r, def) ?? '').trim();
-      const required = req.has(h) || !!def.requiredWhen?.[h]?.(r);
+      const required = (req.has(h) || !!def.requiredWhen?.[h]?.(r)) && !(h.startsWith('CAQH_') && withoutCaqh(r.provider));
       const missing = required && !value;
       if (missing) missingCount++;
       return { value, required, missing };

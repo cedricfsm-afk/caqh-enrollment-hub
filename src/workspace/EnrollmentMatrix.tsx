@@ -1,3 +1,4 @@
+import { useRemembered } from '../ui/remember';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Fragment, useEffect, useState } from 'react';
 import { db } from '../db/db';
@@ -134,8 +135,8 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor, state =
   const enrollments = useLiveQuery(
     () => db.enrollments.where({ provider_id: providerId, location_id: locationId }).toArray(), [providerId, locationId]) ?? [];
   const assigned = useLiveQuery(async () => !!(await db.assignments.get([providerId, locationId])), [providerId, locationId]);
-  const [open, setOpen] = useState<string | null>(focus?.payerId ?? null);
-  const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useRemembered<string | null>(`payer.open|${providerId}|${locationId}`, null);
+  const [showAll, setShowAll] = useRemembered('payer.all', false);
   const focusId = focus?.payerId, focusN = focus?.n;
   const loaded = !!payers && assigned !== undefined;
   useEffect(() => {

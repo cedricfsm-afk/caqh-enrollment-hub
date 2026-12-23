@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import { remove, upsert } from '../db/repo';
 import { blankAssignment } from '../model/factories';
 import type { Location, Provider } from '../model/types';
+import { CardTitle } from '../ui/topics';
 
 const name = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
@@ -41,7 +42,7 @@ export function AssignmentsCard({ provider, locations }: { provider: Provider; l
 
   return (
     <section className="card" aria-label="Location assignments">
-      <h3>Locations</h3>
+      <CardTitle title="Locations" />
       {!locations.length && <p className="empty">No locations yet.</p>}
       <ul className="assign">
         {locations.map((l) => {

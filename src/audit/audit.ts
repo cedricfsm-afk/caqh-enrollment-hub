@@ -16,7 +16,7 @@ const REVERTIBLE: ReadonlySet<AuditAction> = new Set(['CREATE', 'UPDATE', 'DELET
 const isEntityTable = (t: string): t is EntityTable => (ENTITY_TABLES as string[]).includes(t);
 
 /** The one entry that stands for a whole bulk import. */
-export const isBatchImport = (e: AuditEntry): boolean => e.entity_type === BATCH_ENTITY && (e.action_type === 'BULK_ENROLLMENT_IMPORT' || e.action_type === 'BULK_PAYER_IMPORT');
+export const isBatchImport = (e: AuditEntry): boolean => e.entity_type === BATCH_ENTITY && ['BULK_ENROLLMENT_IMPORT', 'BULK_PAYER_IMPORT', 'BULK_PROVIDER_IMPORT'].includes(e.action_type);
 /** An entry that belongs to a batch, listed under the batch's own entry. */
 export const isBatchPart = (e: AuditEntry): boolean => !!e.batch_id && e.entity_type !== BATCH_ENTITY;
 
@@ -122,11 +122,17 @@ export async function revertBatch(logId: string): Promise<RevertBatchResult> {
     const undoId = newId();
     let undone = 0;
     let kept = 0;
+    // A provider this import added stays, with their locations, once they have enrollments.
+    const added = new Set(parts.filter((e) => e.entity_type === 'providers' && e.action_type === 'CREATE').map((e) => e.entity_id));
+    const inUse = async (id: string) => added.has(id) && (await db.enrollments.where('provider_id').equals(id).count()) > 0;
     // Enrollments first, so an assignment can be checked for what still uses it.
     for (const e of [...parts.filter((x) => x.entity_type === 'enrollments'), ...parts.filter((x) => x.entity_type !== 'enrollments')]) {
       const t = e.entity_type as EntityTable;
       const [provider_id, location_id] = e.entity_id.split('|');
       if (e.action_type === 'CREATE') {
+        if ((t === 'assignments' || t === 'providers') && await inUse(provider_id)) { kept++; continue; }
+        // Locations given to the provider after the import go too.
+        if (t === 'providers') for (const a of await db.assignments.where('provider_id').equals(provider_id).toArray()) await remove('assignments', [a.provider_id, a.location_id], 'revert', 'REVERT', false, undoId);
         if (t === 'assignments' && await db.enrollments.where({ provider_id, location_id }).count()) { kept++; continue; }
         if (t === 'payers' && await db.enrollments.where('payer_id').equals(e.entity_id).count()) { kept++; continue; }
         await remove(t, parseKey(t, e.entity_id), 'revert', 'REVERT', false, undoId);

@@ -1,6 +1,7 @@
 import { upsert } from '../db/repo';
 import { newId } from '../model/id';
 import type { Provider, WorkHistoryItem } from '../model/types';
+import { CardTitle } from '../ui/topics';
 
 const COLS: Array<[keyof WorkHistoryItem, string, string]> = [
   ['organization', 'Organization', 'text'], ['role', 'Role', 'text'],
@@ -14,7 +15,7 @@ export function WorkHistoryEditor({ provider }: { provider: Provider }) {
     save(provider.work_history.map((w, j) => (j === i ? { ...w, [k]: v } : w)));
   return (
     <section className="card" aria-label="Work history">
-      <h3>Work history</h3>
+      <CardTitle title="Work history" />
       <table>
         <thead><tr>{COLS.map(([, l]) => <th key={l}>{l}</th>)}<th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>

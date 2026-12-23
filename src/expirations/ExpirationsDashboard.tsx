@@ -1,10 +1,10 @@
+import { useRemembered } from '../ui/remember';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { db } from '../db/db';
 import { fmtDate, isoDate, todayIso } from '../model/dates';
 import { DateInput } from '../ui/DateInput';
 import { loadReadinessIndex } from '../readiness/batch';
-import { ReadinessPill } from '../readiness/ReadinessPill';
 import {
   CREDENTIAL_TYPES, MISSING_DOCS, NO_FILTERS, RENEWAL_STATUSES, WINDOWS, applyFilters, collectExpirations, collectMissingDocs, countByWindow,
   icsFileName, renewalCsv, renewalFileName, sortItems, toIcs,
@@ -33,9 +33,9 @@ export function ExpirationsDashboard() {
     ]);
     return { providers, locations, enrollments, payers, renewals, readiness };
   }, []);
-  const [f, setF] = useState<Filters>(NO_FILTERS);
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'due', dir: 1 });
-  const [month, setMonth] = useState(() => today.slice(0, 7));
+  const [f, setF] = useRemembered<Filters>('exp.filters', NO_FILTERS);
+  const [sort, setSort] = useRemembered<{ key: SortKey; dir: 1 | -1 }>('exp.sort', { key: 'due', dir: 1 });
+  const [month, setMonth] = useRemembered('exp.month', () => today.slice(0, 7));
   const [msg, setMsg] = useState('');
 
   const all = useMemo(() => (data ? [
@@ -50,7 +50,7 @@ export function ExpirationsDashboard() {
     [all, f, data, sort],
   );
   if (!data) return null;
-  const { renewals, readiness } = data;
+  const { renewals } = data;
   const dated = shown.filter((i) => i.due);
   const payerNames = new Map(data.payers.map((p) => [p.payer_id, p.name]));
   const payerName = (id: string) => payerNames.get(id) ?? id;
@@ -91,6 +91,7 @@ export function ExpirationsDashboard() {
       </header>
       {msg && <p role="status" className="exp-msg">{msg}</p>}
 
+      <div className="exp-filters">
       <div className="kpis" role="group" aria-label="Expiration windows">
         {([...WINDOWS, MISSING_DOCS] as const).map((w) => (
           <button key={w} type="button" className={`kpi ${WINDOW_CLASS[w]}`} aria-pressed={f.window === w}
@@ -98,6 +99,9 @@ export function ExpirationsDashboard() {
             <span className="n">{counts[w]}</span><span className="l">{w}</span>
           </button>
         ))}
+      </div>
+        {f.day && <button type="button" onClick={() => setF((c) => ({ ...c, day: '' }))}>Clear day {fmtDate(f.day)}</button>}
+        {JSON.stringify(f) !== JSON.stringify(NO_FILTERS) && <button type="button" onClick={() => setF(NO_FILTERS)}>Reset filters</button>}
       </div>
 
       <div className="exp-filters">
@@ -119,10 +123,8 @@ export function ExpirationsDashboard() {
           </select>
         </label>
         <label>Search
-          <input type="search" value={f.search} placeholder="Name, NPI, number…" onChange={(e) => setF((c) => ({ ...c, search: e.target.value }))} />
+          <input type="search" value={f.search} placeholder="Name, NPI…" onChange={(e) => setF((c) => ({ ...c, search: e.target.value }))} />
         </label>
-        {f.day && <button type="button" onClick={() => setF((c) => ({ ...c, day: '' }))}>Clear day {fmtDate(f.day)}</button>}
-        {JSON.stringify(f) !== JSON.stringify(NO_FILTERS) && <button type="button" onClick={() => setF(NO_FILTERS)}>Reset filters</button>}
       </div>
 
       <div className="exp-body">
@@ -141,7 +143,7 @@ export function ExpirationsDashboard() {
               const cls = ['cal-cell', iso === today ? 'today' : '', f.day === iso ? 'selected' : ''].filter(Boolean).join(' ');
               return (
                 <button key={iso} type="button" className={cls} disabled={!list.length}
-                  aria-label={`${fmtDate(iso)}: ${list.length} due`} aria-pressed={f.day === iso}
+                  aria-label={`${fmtDate(iso)}: ${list.length} due`} title={list.map((i) => `${i.type}, ${i.owner}`).join('\n') || undefined} aria-pressed={f.day === iso}
                   onClick={() => setF((c) => ({ ...c, day: c.day === iso ? '' : iso, window: null }))}>
                   <span className="d">{Number(iso.slice(8))}</span>
                   {list.slice(0, 3).map((i) => <span key={i.id} className={`chip ${WINDOW_CLASS[i.window]}`}>{i.type} · {i.initials}</span>)}
@@ -164,11 +166,10 @@ export function ExpirationsDashboard() {
               </thead>
               <tbody>
                 {shown.map((i) => {
-                  const r = i.provider_id ? readiness.byProvider.get(i.provider_id) : undefined;
                   const label = `${i.owner} ${i.type}${i.type === 'Document' ? ` ${i.detail}` : ''}`;
                   return (
                     <tr key={`${i.window}|${i.id}`} className={WINDOW_CLASS[i.window]}>
-                      <td>{i.owner}{r && <> <ReadinessPill status={r} /></>}</td>
+                      <td>{i.owner}</td>
                       <td>{i.type}</td>
                       <td>{i.detail}</td>
                       <td><span className={`win ${WINDOW_CLASS[i.window]}`}>{i.due ? fmtDate(i.due) : 'Not on file'}</span></td>

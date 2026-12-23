@@ -1,9 +1,6 @@
-import { useMemo, useState } from 'react';
-import { fmtDate } from '../model/dates';
+import { useEffect, useMemo, useRef } from 'react';
 import { isTerminated, type Assignment, type Location, type Provider } from '../model/types';
-import { ReadinessPill } from '../readiness/ReadinessPill';
-import type { ReadinessStatus } from '../readiness/types';
-import { missingCount } from './missing';
+import { useRemembered } from '../ui/remember';
 import { ChevronDown, ChevronRight, PlusIcon } from '../ui/icons';
 
 interface Props {
@@ -11,8 +8,6 @@ interface Props {
   /** Used to group providers under their Facility/Group locations. */
   locations?: Location[];
   assignments?: Assignment[];
-  /** Worst readiness across each provider's enrollments. */
-  readiness?: Map<string, ReadinessStatus>;
   duplicateCount?: number;
   onResolveDuplicates?: () => void;
 }
@@ -21,11 +16,14 @@ const UNASSIGNED = '__unassigned__';
 const locName = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
 export function RosterSidebar({
-  providers, selectedId, onSelect, onAdd, locations = [], assignments = [], readiness, duplicateCount = 0, onResolveDuplicates,
+  providers, selectedId, onSelect, onAdd, locations = [], assignments = [], duplicateCount = 0, onResolveDuplicates,
 }: Props) {
-  const [q, setQ] = useState('');
-  const [showTerminated, setShowTerminated] = useState(false);
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [q, setQ] = useRemembered('roster.q', '');
+  const [showTerminated, setShowTerminated] = useRemembered('roster.terminated', false);
+  const [collapsed, setCollapsed] = useRemembered<Set<string>>('roster.collapsed', new Set());
+  const nav = useRef<HTMLElement>(null);
+  // Coming from another screen: bring the open provider into view.
+  useEffect(() => { nav.current?.querySelector('.row.selected')?.scrollIntoView?.({ block: 'nearest' }); }, []);
   const terminatedCount = providers.filter(isTerminated).length;
 
   const groups = useMemo(() => {
@@ -53,7 +51,7 @@ export function RosterSidebar({
   const toggle = (id: string) => setCollapsed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <nav className="sidebar" aria-label="Provider roster">
+    <nav ref={nav} className="sidebar" aria-label="Provider roster">
       <input type="search" aria-label="Search providers" placeholder="Search name or NPI" value={q} onChange={(e) => setQ(e.target.value)} />
       <button type="button" className="add" aria-label="+ Add Provider" onClick={onAdd}><PlusIcon /><span>Add Provider</span></button>
       {duplicateCount > 0 && (
@@ -70,24 +68,17 @@ export function RosterSidebar({
         return (
           <section key={g.id} className="roster-group" aria-label={`${g.name} providers`}>
             <button type="button" className="group-head" aria-expanded={open} onClick={() => toggle(g.id)}>
-              <span className="group-name">{open ? <ChevronDown /> : <ChevronRight />}<span>{g.name}</span></span><span className="badge" data-testid="group-count">{g.list.length}</span>
+              <span className="group-name">{open ? <ChevronDown /> : <ChevronRight />}<span>{g.name}</span></span><span className="group-count" data-testid="group-count">{g.list.length}</span>
             </button>
             {open && (
               <ul>
                 {g.list.map((p) => {
-                  const n = missingCount(p);
-                  const r = readiness?.get(p.provider_id);
                   const cls = ['row', p.provider_id === selectedId ? 'selected' : '', isTerminated(p) ? 'terminated' : ''].filter(Boolean).join(' ');
                   return (
                     <li key={p.provider_id}>
                       <button type="button" className={cls} aria-current={p.provider_id === selectedId} onClick={() => onSelect(p.provider_id)}>
-                        <span className="name">{[p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'Unnamed provider'}</span>
-                        <span className="sub">NPI {p.individual_npi || '—'} · Lic exp {p.primary_license_exp ? fmtDate(p.primary_license_exp) : '—'}</span>
-                        <span className="row-badges">
-                          {isTerminated(p) && <span className="badge bad">Terminated</span>}
-                          {r && <ReadinessPill status={r} />}
-                          {n > 0 && <span className="badge warn" data-testid="missing-badge">{n} missing</span>}
-                        </span>
+                        <span className="name">{[p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'Unnamed provider'}{p.degree && <span className="title">, {p.degree}</span>}</span>
+                        <span className="sub">NPI {p.individual_npi || '—'}{isTerminated(p) && ' · Terminated'}</span>
                       </button>
                     </li>
                   );

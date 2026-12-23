@@ -1,4 +1,4 @@
-import { WEEK_DAYS, type Assignment, type Enrollment, type EnrollmentAction, type EnrollmentStatus, type Location, type Provider, type WeekSchedule } from './types';
+import { WEEK_DAYS, type Assignment, type CaqhProfile, type Enrollment, type EnrollmentAction, type EnrollmentStatus, type Location, type Provider, type WeekSchedule } from './types';
 
 /** Every day closed, no times: a new location has no hours until someone enters them. */
 export const blankSchedule = (): WeekSchedule => Object.fromEntries(WEEK_DAYS.map((d) => [d, { open: false, start: '', end: '' }])) as WeekSchedule;
@@ -18,6 +18,17 @@ export const blankProvider = (provider_id: string): Provider => ({
   reassignment_855r: '', eft_588_on_file: '', pif2_ownership_disclosed: '', age_range_served: '',
   pcp_or_specialist: '', work_history: [], documents: [], caqh_practice_locations: [], licenses: [], malpractice_policies: [], field_confidence: {},
   ...PROVIDER_DEFAULTS, languages: [...PROVIDER_DEFAULTS.languages],
+});
+
+/** Holds the contact details typed for a provider who was not imported from CAQH. */
+export const blankCaqhProfile = (): CaqhProfile => ({
+  provider_type: '', graduate_type: '', other_names: '', home: { address_1: '', address_2: '', city: '', state: '', zip: '', county: '', country: '' },
+  mailing: null, home_phone: '', cell_phone: '', correspondence_phone: '', correspondence_fax: '', email: '', birth_city: '', birth_state: '',
+  birth_country: '', us_citizen: '', citizenship_country: '', work_eligible: '', visa_number: '', visa_status: '', upin: '', dea_have: '',
+  dea_issue_date: '', cds_have: '', cds: null, dps: null, medicare_participating: '', medicare_number: '', medicaid_participating: '',
+  medicaid_number: '', ecfmg_have: '', ecfmg_number: '', ecfmg_issue_date: '', education: [], primary_board: null,
+  directory: { hmo: '', ppo: '', pos: '' }, hospital_admitting: '', hospitals: [], military_served: '', military_active: '', gaps: [],
+  references: [], credentialing_contacts: [], disclosures: {},
 });
 
 /** Defaults for new records. Forms and exports also fall back to these when a field is blank (see FILL_DEFAULTS). */

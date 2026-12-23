@@ -11,6 +11,7 @@ async function patchList<K extends 'hospital_privileges' | 'taxonomies'>(id: str
 import { newId } from '../model/id';
 import { digitsOnly } from '../model/ssn';
 import type { HospitalPrivilege, Provider, Taxonomy } from '../model/types';
+import { CardTitle } from '../ui/topics';
 
 type Col<T> = [keyof T & string, string, ((v: string) => string)?];
 
@@ -29,7 +30,7 @@ export function HospitalPrivilegesEditor({ provider }: { provider: Provider }) {
   const edit = (fn: (l: HospitalPrivilege[]) => HospitalPrivilege[]) => void patchList(provider.provider_id, 'hospital_privileges', fn);
   return (
     <section className="card" aria-label="Hospital privileges">
-      <h3>Hospital / facility privileges</h3>
+      <CardTitle title="Hospital / facility privileges" />
       {list.length > 0 && (
         <table>
           <thead><tr>{HOSP_COLS.map(([, l]) => <th key={l}>{l}</th>)}<th><span className="sr-only">Actions</span></th></tr></thead>
@@ -61,7 +62,7 @@ export function TaxonomiesEditor({ provider }: { provider: Provider }) {
   });
   return (
     <section className="card" aria-label="Taxonomies">
-      <h3>Taxonomies (NPPES)</h3>
+      <CardTitle title="Taxonomies (NPPES)" />
       {list.length > 0 && (
         <table>
           <thead><tr>{TAX_COLS.map(([, l]) => <th key={l}>{l}</th>)}<th>Primary</th><th><span className="sr-only">Actions</span></th></tr></thead>

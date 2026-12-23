@@ -43,10 +43,25 @@ test('Today: chase a payer, check exclusions, use an out-of-state license, send 
   await expect(card.getByLabel('License state 1')).toHaveValue('FL');
 
   await tab(page, /Forms & Exports/).click();
-  await page.getByRole('button', { name: 'Status Report' }).click();
+  await page.getByRole('button', { name: 'Status Report', exact: true }).click();
   for (const [name, ext] of [['Download PDF', 'pdf'], ['Download Excel', 'xlsx']]) {
     const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]);
     expect(file.suggestedFilename()).toMatch(new RegExp(`^status-.*\\.${ext}$`));
   }
+  // The email version lands on the clipboard as a real table, plus plain text.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Email report' }).click();
+  const mail = page.getByRole('dialog', { name: 'Email report' });
+  await mail.getByLabel('Greeting name').fill('Pat');
+  await mail.getByRole('button', { name: 'Copy message' }).click();
+  await expect(mail.getByRole('status')).toContainText('Copied');
+  const [html, text] = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    return Promise.all(['text/html', 'text/plain'].map(async (t) => (await item.getType(t)).text()));
+  });
+  expect(html).toContain('<table');
+  expect(text).toContain('Hello Pat,');
+  await mail.getByRole('button', { name: /^Follow-up/ }).click();
+  await expect(mail.getByRole('table')).toHaveCount(0);
   expect(outside).toEqual([]);
 });

@@ -42,7 +42,7 @@ const STATES = new Map('AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA Californi
   .split(',').flatMap((s) => [[norm(s.slice(0, 2)), s.slice(0, 2)], [norm(s.slice(3)), s.slice(0, 2)]] as const));
 const ANY_STATE = new Set(['', 'any', 'all', 'allstates', 'national', 'nationwide', 'us', 'usa']);
 /** State name or code → code; '' = any state; null = not one state. */
-const readState = (s: string): string | null => (ANY_STATE.has(norm(s)) ? '' : STATES.get(norm(s)) ?? null);
+export const readState = (s: string): string | null => (ANY_STATE.has(norm(s)) ? '' : STATES.get(norm(s)) ?? null);
 
 /** Web address → full http(s) address; '' stays ''; anything else → null. */
 export function readUrl(s: string): string | null {

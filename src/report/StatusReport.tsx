@@ -8,34 +8,39 @@ import { isTerminated } from '../model/types';
 import { loadReadinessIndex } from '../readiness/batch';
 import { downloadBytes } from '../ui/download';
 import { REPORT_COLUMNS, buildReport, reportFileName, type ReportScope } from './status';
+import { EmailReport } from './EmailReport';
+import { recipients } from './email';
 import { reportPdf } from './pdf';
 import { reportXlsx } from './xlsx';
 
-/** Where every enrollment stands, for one client, as a PDF or Excel file to send. */
+/** Where every enrollment stands, for one client, as an email message, a PDF or an Excel file. */
 export function StatusReport() {
   const today = todayIso();
   const data = useLiveQuery(async () => {
-    const [providers, locations, enrollments, payers, readiness] = await Promise.all([db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray(), loadReadinessIndex()]);
-    return { providers, locations, enrollments, payers, items: [...collectExpirations(providers, locations, enrollments, today, payers), ...collectMissingDocs(providers, locations, enrollments, readiness)] };
+    const [providers, locations, enrollments, payers, assignments, readiness] = await Promise.all([db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray(), db.assignments.toArray(), loadReadinessIndex()]);
+    return { providers, locations, enrollments, payers, assignments, items: [...collectExpirations(providers, locations, enrollments, today, payers), ...collectMissingDocs(providers, locations, enrollments, readiness)] };
   }, [today]);
   const [kind, setKind] = useState<ReportScope['kind']>('location');
   const [picked, setPicked] = useState('');
   const [needs, setNeeds] = useState(true);
   const [notes, setNotes] = useState(false);
   const [msg, setMsg] = useState('');
+  const [emailing, setEmailing] = useState(false);
   const choices = useMemo(() => (!data ? [] : kind === 'location'
     ? data.locations.map((l) => ({ id: l.location_id, name: locationName(l) }))
     : data.providers.filter((p) => !isTerminated(p)).map((p) => ({ id: p.provider_id, name: providerName(p) }))).sort((a, b) => a.name.localeCompare(b.name)), [data, kind]);
   const id = choices.some((c) => c.id === picked) ? picked : choices[0]?.id ?? '';
   const report = useMemo(() => (data && id ? buildReport(data, { kind, id }, { needs, notes }, today) : null), [data, kind, id, needs, notes, today]);
+  // The email always knows what is needed: its follow-up version is only that.
+  const emailReport = useMemo(() => (emailing && data && id ? buildReport(data, { kind, id }, { needs: true, notes }, today) : null), [emailing, data, kind, id, notes, today]);
   if (!data) return null;
   const save = async (ext: 'pdf' | 'xlsx') => {
-    if (!report) return;
+    if (!report) return '';
     const name = reportFileName(report, ext);
     try {
       downloadBytes(ext === 'pdf' ? await reportPdf(report) : await reportXlsx(report), name, ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      setMsg(`Saved ${name}.`);
-    } catch { setMsg('The file could not be made. Nothing was saved.'); }
+      return `Saved ${name}.`;
+    } catch { return 'The file could not be made. Nothing was saved.'; }
   };
   const rows = report?.sections.reduce((n, s) => n + s.rows.length, 0) ?? 0;
   return (
@@ -66,9 +71,14 @@ export function StatusReport() {
       )}
       <div className="row-actions">
         <span className="hint" role="status">{msg || 'No SSN, birth date or license numbers in this report.'}</span>
-        <button type="button" disabled={!rows} onClick={() => void save('xlsx')}>Download Excel</button>
-        <button type="button" className="primary" disabled={!rows} onClick={() => void save('pdf')}>Download PDF</button>
+        <button type="button" disabled={!rows} onClick={() => void save('xlsx').then(setMsg)}>Download Excel</button>
+        <button type="button" disabled={!rows} onClick={() => void save('pdf').then(setMsg)}>Download PDF</button>
+        <button type="button" className="primary" disabled={!rows} onClick={() => setEmailing(true)}>Email report</button>
       </div>
+      {emailReport && (
+        <EmailReport report={emailReport} sameLocation={kind === 'location'} people={recipients({ kind, id }, data.providers, data.locations, data.assignments)}
+          onPdf={() => save('pdf')} onClose={() => setEmailing(false)} />
+      )}
     </div>
   );
 }

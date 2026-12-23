@@ -7,6 +7,7 @@ import { newId } from '../model/id';
 import type { CaqhPracticeLocation, Location, Provider } from '../model/types';
 import { applySameAsService, assignmentPatch, locationPatch, matchLocation, planFill, type FillConflict } from './caqh-fill';
 import { FillConflicts } from './FillConflicts';
+import { CardTitle } from '../ui/topics';
 
 const name = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
@@ -52,7 +53,7 @@ export function CaqhLocationsCard({ provider, locations }: { provider: Provider;
   if (!provider.caqh_practice_locations.length) return null;
   return (
     <section className="card" aria-label="CAQH practice locations">
-      <h3>Practice locations in CAQH</h3>
+      <CardTitle title="Practice locations in CAQH" />
       <ul className="caqh-locs">
         {provider.caqh_practice_locations.map((c, i) => {
           const match = matchLocation(locations, c);

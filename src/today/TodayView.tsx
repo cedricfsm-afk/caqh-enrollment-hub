@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
+import { useRemembered } from '../ui/remember';
 import { db } from '../db/db';
 import { fmtDate, todayIso } from '../model/dates';
 import { collectExpirations } from '../expirations/items';
@@ -11,6 +12,7 @@ import { OIG, checkState } from '../checks/exclusions';
 import { REVAL_META } from '../checks/revalidation';
 import { daysUntil } from '../readiness/engine';
 import { TASK_TYPES, todayTasks, type Task, type TaskType } from './items';
+import { CardTitle } from '../ui/topics';
 
 export interface OpenTarget { providerId?: string; locationId?: string; payerId?: string }
 
@@ -25,9 +27,9 @@ export function useTodayTasks(): Task[] | undefined {
 }
 
 export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen: (t: OpenTarget) => void }) {
-  const [type, setType] = useState<TaskType | ''>('');
-  const [owner, setOwner] = useState('');
-  const [q, setQ] = useState('');
+  const [type, setType] = useRemembered<TaskType | ''>('today.type', '');
+  const [owner, setOwner] = useRemembered('today.owner', '');
+  const [q, setQ] = useRemembered('today.q', '');
   const [log, setLog] = useState<Task | null>(null);
   const [check, setCheck] = useState<null | 'exclusions' | 'medicare'>(null);
   const today = todayIso();
@@ -89,7 +91,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
           <label>Search<input type="search" value={q} placeholder="Provider, payer…" onChange={(e) => setQ(e.target.value)} /></label>
         </div>
       )}
-      <section className="card" aria-label="Do now">
+      <section className={now.length ? 'card do-now' : 'card'} aria-label="Do now">
         <h3>Do now <span className="muted">({now.length})</span></h3>
         {now.length ? table('Do now', now) : (
           <p className="empty">{!extra.providers.length ? 'Nothing here yet. Add providers and enrollments, and the work that needs you shows up in this list.' : tasks.length !== shown.length ? 'Nothing matches these filters.' : 'All caught up. Nothing needs you today.'}</p>
@@ -98,7 +100,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
       {soon.length > 0 && <section className="card" aria-label="Next 7 days"><h3>Next 7 days <span className="muted">({soon.length})</span></h3>{table('Next 7 days', soon)}</section>}
       {extra.providers.length > 0 && (
         <section className="card monthly" aria-label="Monthly checks">
-          <h3>Monthly checks</h3>
+          <CardTitle title="Monthly checks" />
           <div className="monthly-row">
             <span><b>Exclusion check</b><span className="hint">{!extra.oig.last ? 'Not done yet' : extra.oig.due ? `Due. ${extra.oig.unchecked} provider${extra.oig.unchecked === 1 ? '' : 's'} not checked in the last month` : `Done. Everyone checked since ${fmtDate(extra.oig.last)}`}</span></span>
             <span className={extra.oig.due ? 'badge warn' : 'badge ok'}>{extra.oig.due ? 'Due' : 'Done'}</span>

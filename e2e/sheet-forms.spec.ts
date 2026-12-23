@@ -21,8 +21,8 @@ test('Excel/CSV forms: synthetic payer workbook → map → save → filled xlsx
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
-  await page.getByRole('button', { name: 'Payer Spreadsheets' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
+  await page.getByRole('button', { name: 'Payer Spreadsheets', exact: true }).click();
   const scr = page.getByRole('region', { name: 'Excel and CSV form filler' });
   await scr.locator('input[type=file]').setInputFiles({ name: 'SAMPLE_Roster.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(await makeRosterXlsx()) });
   await expect(scr.getByRole('status')).toContainText('Found 14 columns on sheet "Roster & Locations"');

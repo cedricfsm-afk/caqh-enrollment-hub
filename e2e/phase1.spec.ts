@@ -32,7 +32,9 @@ test('phase 1 smoke: import, assign, enroll, back up and restore, all local', as
   // Grouped by location: Nguyen works at both sample locations, so 3 providers make 4 rows.
   await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4);
 
-  await page.locator('input[type=file][accept="application/pdf"]').setInputFiles(FIXTURE);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.getByRole('button', { name: /CAQH PDFs/ }).click();
+  await page.getByLabel('CAQH PDFs', { exact: true }).setInputFiles(FIXTURE);
   const review = page.getByRole('dialog', { name: 'Review CAQH import' });
   await expect(review).toContainText('new provider SAMPLE-Castillo, Marisol');
   await review.getByRole('button', { name: 'Apply' }).click();

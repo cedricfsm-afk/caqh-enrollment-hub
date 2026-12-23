@@ -33,31 +33,37 @@ export const TEMPLATE_HEADERS = IMPORT_FIELDS.filter((f) => f.key !== 'full_name
 export const norm = (s: string): string =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 
-const BY_HEADER = new Map<string, FieldKey>(IMPORT_FIELDS.flatMap((f) => [f.header, f.label, ...f.also].map((h) => [norm(h), f.key] as const)));
 
-/** Matches known headers. The first column wins when two have the same meaning. */
-export function suggestColumns(headers: string[]): ColumnMap {
-  const map: ColumnMap = {};
-  headers.forEach((h, i) => {
-    const k = BY_HEADER.get(norm(h));
-    if (k && map[k] === undefined) map[k] = i;
-  });
-  return map;
+/** Header reading for one kind of import: which column holds which field, and which row holds the headers. */
+export function headerReader<K extends string>(fields: ReadonlyArray<{ key: K; header: string; label: string; also: readonly string[] }>) {
+  const byHeader = new Map<string, K>(fields.flatMap((f) => [f.header, f.label, ...f.also].map((h) => [norm(h), f.key] as const)));
+  /** Matches known headers. The first column wins when two have the same meaning. */
+  const suggest = (headers: string[]): Partial<Record<K, number>> => {
+    const map: Partial<Record<K, number>> = {};
+    headers.forEach((h, i) => {
+      const k = byHeader.get(norm(h));
+      if (k && map[k] === undefined) map[k] = i;
+    });
+    return map;
+  };
+  /** 1-based header row: the one with the most known headers in the first 15 rows. 0 = the rows have no header. */
+  const findRow = (rows: string[][]): number => {
+    let best = 0;
+    let row = 0;
+    rows.slice(0, 15).forEach((r, i) => {
+      const n = Object.keys(suggest(r ?? [])).length;
+      if (n > best) { best = n; row = i + 1; }
+    });
+    if (row) return row;
+    const first = rows.findIndex((r) => r?.some((c) => c.trim()));
+    // Nothing known: a first row that holds an NPI is already data.
+    return first < 0 || rows[first].some((c) => /^\d{10}$/.test(c.trim())) ? 0 : first + 1;
+  };
+  return { suggest, findRow };
 }
-
-/** 1-based header row: the one with the most known headers in the first 15 rows. 0 = the rows have no header. */
-export function findHeaderRow(rows: string[][]): number {
-  let best = 0;
-  let row = 0;
-  rows.slice(0, 15).forEach((r, i) => {
-    const n = Object.keys(suggestColumns(r ?? [])).length;
-    if (n > best) { best = n; row = i + 1; }
-  });
-  if (row) return row;
-  const first = rows.findIndex((r) => r?.some((c) => c.trim()));
-  // Nothing known: a first row that holds an NPI is already data.
-  return first < 0 || rows[first].some((c) => /^\d{10}$/.test(c.trim())) ? 0 : first + 1;
-}
+const HEADERS = headerReader<FieldKey>(IMPORT_FIELDS);
+export const suggestColumns: (headers: string[]) => ColumnMap = HEADERS.suggest;
+export const findHeaderRow = HEADERS.findRow;
 
 /** What is still missing before rows can be matched, or null when ready. */
 export function columnsProblem(m: ColumnMap): string | null {

@@ -245,6 +245,8 @@ export interface CaqhProfile {
 }
 
 export type ProviderStatus = 'Active' | 'Terminated';
+/** Nothing about CAQH is asked of this provider. */
+export const withoutCaqh = (p: Pick<Provider, 'no_caqh' | 'caqh_id'>): boolean => !!p.no_caqh && !p.caqh_id.trim();
 export const isTerminated = (p: Pick<Provider, 'status'>): boolean => p.status === 'Terminated';
 
 export interface HospitalPrivilege {
@@ -338,7 +340,9 @@ export interface Provider {
   licenses?: ProviderLicense[];
   /** Latest policy first, then the prior one. Missing on older records. */
   malpractice_policies?: MalpracticePolicy[];
-  /** Extra CAQH details for long forms. Missing on older records and hand-made providers. */
+  /** True when the provider has no CAQH profile. Ignored once a CAQH ID is on file: read it with `withoutCaqh`. */
+  no_caqh?: boolean;
+  /** Extra CAQH details for long forms. Also holds the contact details of hand-made providers. */
   caqh_profile?: CaqhProfile;
   /** Hospital / facility privileges (repeatable). Missing on older records. */
   hospital_privileges?: HospitalPrivilege[];
@@ -565,6 +569,7 @@ export type AuditAction =
   | 'BULK_ENROLLMENT_IMPORT'
   /** One entry for a whole Add Payers import. */
   | 'BULK_PAYER_IMPORT'
+  | 'BULK_PROVIDER_IMPORT'
   /** One entry for a check of everyone against an exclusion list. */
   | 'EXCLUSION_CHECK'
   /** One entry for due dates read from the CMS revalidation list. */

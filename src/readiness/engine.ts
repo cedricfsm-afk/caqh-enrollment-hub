@@ -1,4 +1,4 @@
-import { GROUP_DOC_TYPES, type DocItem, type Enrollment, type Location, type Payer, type Provider } from '../model/types';
+import { GROUP_DOC_TYPES, withoutCaqh, type DocItem, type Enrollment, type Location, type Payer, type Provider } from '../model/types';
 import { fmtDate, todayIso } from '../model/dates';
 import { CDS_STATES, cdsFor, cleanState, compactLicense, deaApplies, deaFor, licenseFor, licensesOf } from '../model/credentials';
 import { hygieneFindings, isValidState, monthIndex } from './hygiene';
@@ -119,7 +119,8 @@ export function globalFindings(p: Provider, l: Location, today: string): Finding
   }
   exp('malpractice.exp', 'Malpractice', p.malpractice_exp);
   // CAQH attestation older than 120 days.
-  if (!isDate(p.caqh_last_attest_date)) out.push(W('caqh.attest.blank', 'CAQH last attestation date is blank.', 'Enter it in IDs & CAQH.'));
+  if (withoutCaqh(p)) { /* nothing to attest */ }
+  else if (!isDate(p.caqh_last_attest_date)) out.push(W('caqh.attest.blank', 'CAQH last attestation date is blank.', 'Enter it in IDs & CAQH.'));
   else if (-daysUntil(p.caqh_last_attest_date, today) > 120) {
     out.push(W('caqh.attest.120', `CAQH last attested ${-daysUntil(p.caqh_last_attest_date, today)} days ago.`, 'Re-attest in CAQH (now DataSpring), then update the date.'));
   }

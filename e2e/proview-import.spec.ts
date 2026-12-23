@@ -12,7 +12,9 @@ for (const [layout, file, name] of LAYOUTS) test(`imports a CAQH ${layout} PDF`,
   await page.getByLabel('Confirm passcode').fill('proview passcode');
   await page.getByRole('button', { name: 'Set passcode' }).click();
   await expect(page.getByTestId('workspace')).toBeVisible();
-  await page.locator('input[type=file][accept="application/pdf"]').setInputFiles(file);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.getByRole('button', { name: /CAQH PDFs/ }).click();
+  await page.getByLabel('CAQH PDFs', { exact: true }).setInputFiles(file);
   const review = page.getByRole('dialog', { name: 'Review CAQH import' });
   await expect(review).not.toContainText('No readable CAQH text found');
   await expect(review).toContainText(`new provider${name}`);

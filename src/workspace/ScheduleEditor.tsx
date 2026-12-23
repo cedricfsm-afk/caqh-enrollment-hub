@@ -7,7 +7,7 @@ export function ScheduleEditor({ value, onChange }: { value: WeekSchedule | unde
   const set = (d: WeekDay, patch: Partial<DayHours>) => onChange({ ...s, [d]: { ...s[d], ...patch } });
   return (
     <fieldset className="schedule" aria-label="Location schedule">
-      <legend>Location schedule</legend>
+      <legend data-jump="Schedule">Location schedule</legend>
       <table>
         <thead><tr><th>Day</th><th>Open</th><th>Start</th><th>End</th></tr></thead>
         <tbody>

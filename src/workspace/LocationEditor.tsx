@@ -7,7 +7,9 @@ import { confirmLocationDefault, defaultText, isLocationDefault } from '../model
 import { LOCATION_DEFAULTS } from '../model/factories';
 import { applySameAsService, locationPatch, planFill, type FillConflict } from './caqh-fill';
 import { DocumentsChecklist } from './DocumentsChecklist';
-import { GROUP_TYPES, LOCATION_FIELDS } from './fields';
+import { GROUP_TYPES, LOCATION_FIELDS, LOCATION_SECTIONS, type FieldDef } from './fields';
+import { SectionNav } from '../ui/SectionNav';
+import { CardTitle } from '../ui/topics';
 import { OwnershipEditor } from './OwnershipEditor';
 import { changedGroupFields, copyTargets, type CopyTarget } from './copy-group';
 import { CopyToLocations } from './CopyToLocations';
@@ -31,6 +33,11 @@ const confirming = (l: Location, fields: string[]): Location => {
   const add = fields.filter((f) => f in LOCATION_DEFAULTS);
   return add.length ? { ...l, confirmed_defaults: [...new Set([...(l.confirmed_defaults ?? []), ...add])] } : l;
 };
+
+/** The same sections, in the same order, as the Facility Info screen. Anything not placed there still shows, under Other. */
+const FORM_SECTIONS = [...LOCATION_SECTIONS, { title: 'Other', fields: LOCATION_FIELDS.map((f) => f.field).filter((f) => !LOCATION_SECTIONS.some((s) => s.fields.includes(f))) }]
+  .map((s) => ({ title: s.title, fields: s.fields.flatMap((f) => LOCATION_FIELDS.find((x) => x.field === f) ?? []) }))
+  .filter((s) => s.fields.length);
 
 interface Choice { key: string; label: string; loc: CaqhPracticeLocation }
 
@@ -72,11 +79,53 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
     if (targets.length) setOffer({ saved, targets }); else onClose();
   }
 
+  const field = (f: FieldDef<Location>) => {
+      if (f.field === 'billing_address_same' || f.field === 'correspondence_address_same') {
+        const flag = f.field;
+        return (
+          <label key={flag} className="same-as">
+            <span><input type="checkbox" checked={draft[flag] === 'Yes'} onChange={(e) => set(flag, e.target.checked ? 'Yes' : 'No')} />
+              {' '}{SAME_LABEL[flag]} same as service location</span>
+          </label>
+        );
+      }
+      if (f.field === 'group_type') {
+        return (
+          <label key={f.field}>{f.label}
+            <input list="group-types" value={String(draft.group_type ?? '')} onChange={(e) => set('group_type', e.target.value)} />
+            <datalist id="group-types">{GROUP_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
+          </label>
+        );
+      }
+      return (
+        <div key={f.field} className="loc-field">
+        <label>{f.label}
+          {f.kind === 'yesno'
+            ? <select value={String(draft[f.field] ?? '')} onChange={(e) => set(f.field, e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select>
+            : f.kind === 'list'
+              ? <input value={(draft[f.field] as string[] | undefined ?? []).join(', ')}
+                  onChange={(e) => setDraft((d) => confirming({ ...d, [f.field]: e.target.value.split(',').map((x) => x.trimStart()) }, [f.field]))}
+                  onBlur={() => setDraft((d) => ({ ...d, [f.field]: ((d[f.field] as string[] | undefined) ?? []).map((x) => x.trim()).filter(Boolean) }))} />
+            : f.kind === 'date'
+              ? <DateInput value={String(draft[f.field] ?? '')} onChange={(v) => set(f.field, v)} />
+              : <input value={String(shown[f.field] ?? '')} readOnly={locked.has(f.field)} onChange={(e) => set(f.field, e.target.value)} />}
+        </label>
+        {isLocationDefault(draft, f.field) && (
+          <DefaultTag label={f.label} value={defaultText(`location.${f.field}`)} blank={!String(draft[f.field] ?? '')}
+            onConfirm={() => setDraft((d) => (isLocationDefault(d, f.field) ? confirmLocationDefault(d, f.field) : d))} />
+        )}
+        </div>
+      );
+  };
+
   if (offer) return <CopyToLocations saved={offer.saved} targets={offer.targets} onClose={onClose} />;
   return (
-    <Modal label="Edit location" onClose={cancel} className="wide"
+    <Modal label="Edit location" onClose={cancel} className="wide has-jump form-modal"
       onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <h2>{location.service_location_name || 'New location'}</h2>
+      <header className="jump-head">
+        <h2>{location.service_location_name || 'New location'}</h2>
+        <SectionNav label="Jump to a section of this form" />
+      </header>
       {choices.length > 0 && (
         <div className="caqh-fill">
           <label>Fill from CAQH practice location
@@ -92,53 +141,21 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
           )}
         </div>
       )}
-      <div className="grid">
-        {LOCATION_FIELDS.map((f) => {
-          if (f.field === 'billing_address_same' || f.field === 'correspondence_address_same') {
-            const flag = f.field;
-            return (
-              <label key={flag} className="same-as">
-                <span><input type="checkbox" checked={draft[flag] === 'Yes'} onChange={(e) => set(flag, e.target.checked ? 'Yes' : 'No')} />
-                  {' '}{SAME_LABEL[flag]} same as service location</span>
-              </label>
-            );
-          }
-          if (f.field === 'group_type') {
-            return (
-              <label key={f.field}>{f.label}
-                <input list="group-types" value={String(draft.group_type ?? '')} onChange={(e) => set('group_type', e.target.value)} />
-                <datalist id="group-types">{GROUP_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
-              </label>
-            );
-          }
-          return (
-            <div key={f.field} className="loc-field">
-            <label>{f.label}
-              {f.kind === 'yesno'
-                ? <select value={String(draft[f.field] ?? '')} onChange={(e) => set(f.field, e.target.value)}><option value="">—</option><option>Yes</option><option>No</option></select>
-                : f.kind === 'list'
-                  ? <input value={(draft[f.field] as string[] | undefined ?? []).join(', ')}
-                      onChange={(e) => setDraft((d) => confirming({ ...d, [f.field]: e.target.value.split(',').map((x) => x.trimStart()) }, [f.field]))}
-                      onBlur={() => setDraft((d) => ({ ...d, [f.field]: ((d[f.field] as string[] | undefined) ?? []).map((x) => x.trim()).filter(Boolean) }))} />
-                : f.kind === 'date'
-                  ? <DateInput value={String(draft[f.field] ?? '')} onChange={(v) => set(f.field, v)} />
-                  : <input value={String(shown[f.field] ?? '')} readOnly={locked.has(f.field)} onChange={(e) => set(f.field, e.target.value)} />}
-            </label>
-            {isLocationDefault(draft, f.field) && (
-              <DefaultTag label={f.label} value={defaultText(`location.${f.field}`)} blank={!String(draft[f.field] ?? '')}
-                onConfirm={() => setDraft((d) => (isLocationDefault(d, f.field) ? confirmLocationDefault(d, f.field) : d))} />
-            )}
-            </div>
-          );
-        })}
+      <div className="form-sections">
+        {FORM_SECTIONS.map((sec) => (
+          <div key={sec.title} className="form-section">
+            <CardTitle title={sec.title} />
+            {sec.fields.map(field)}
+          </div>
+        ))}
       </div>
       <ScheduleEditor value={draft.schedule} onChange={(schedule) => setDraft((d) => ({ ...d, schedule }))} />
       <OwnershipEditor value={draft.ownership_interests} onChange={(ownership_interests) => setDraft((d) => ({ ...d, ownership_interests }))} />
       <DocumentsChecklist title="Group documents" types={GROUP_DOC_TYPES} docs={draft.documents}
         onChange={(documents) => setDraft((d) => ({ ...d, documents }))} />
-      <div className="row-actions">
+      <div className="row-actions form-foot">
         <button type="button" onClick={cancel}>Cancel</button>
-        <button type="submit">Save location</button>
+        <button type="submit" className="primary">Save location</button>
       </div>
     </Modal>
   );

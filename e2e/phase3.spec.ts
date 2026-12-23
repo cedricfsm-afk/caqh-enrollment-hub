@@ -18,19 +18,22 @@ test('phase 3 smoke: readiness pills, findings, pre-export gate, all local', asy
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
   const okafor = roster.getByRole('button', { name: /SAMPLE-Okafor/ });
-  await expect(okafor.getByTestId('readiness-pill')).toHaveText('BLOCKED');
-  await expect(okafor.getByTestId('readiness-pill')).toHaveCSS('background-color', 'rgb(253, 228, 225)');
-  await expect(roster.getByRole('button', { name: /SAMPLE-Rivera/ }).getByTestId('readiness-pill')).toHaveText('READY');
-
+  const state = page.getByTestId('provider-state');
+  await roster.getByRole('button', { name: /SAMPLE-Rivera/ }).click();
+  await expect(state).toContainText('Ready');
   await okafor.click();
+  await expect(state).toContainText('Blocked');
   await page.getByLabel('Facility/Group Name').selectOption('sample-loc-2');
   const matrix = page.getByRole('complementary', { name: 'Payer enrollment matrix' });
-  await matrix.getByRole('row', { name: /Medicare/ }).getByRole('button', { name: /Readiness BLOCKED/ }).click();
+  const pill = matrix.getByRole('row', { name: /Medicare/ }).getByRole('button', { name: /Readiness BLOCKED/ });
+  await expect(pill).toHaveCSS('color', 'rgb(164, 22, 26)'); // words, not a colored badge
+  await pill.click();
   await expect(matrix.getByRole('list', { name: 'Medicare readiness issues' })).toContainText('Work history gap of 7 months');
 
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
-  await page.getByRole('button', { name: 'Roster Export' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
+  await page.getByRole('button', { name: 'Roster Export', exact: true }).click();
   const dlg = page.getByRole('region', { name: 'Roster export' });
+  await dlg.getByRole('button', { name: /^Payers:/ }).click();
   await dlg.getByRole('button', { name: 'Clear payers' }).click();
   await dlg.getByRole('checkbox', { name: 'Superior (TX)' }).check();
   await dlg.getByRole('button', { name: 'Export CSV' }).click();
