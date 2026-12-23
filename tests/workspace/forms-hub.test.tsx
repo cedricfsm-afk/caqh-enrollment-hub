@@ -37,21 +37,23 @@ describe('Forms & Exports', () => {
     const pdf = within(await screen.findByRole('region', { name: 'PDF form filler' }));
     expect(pdf.getByText(/original fillable PDF from the payer/)).toBeInTheDocument();
     await u.upload(pdf.getByText('Upload blank fillable PDF').querySelector('input')!, new File([await makeSampleForm() as BlobPart], 'SAMPLE_Form.pdf', { type: 'application/pdf' }));
-    await u.selectOptions(await pdf.findByLabelText(/^Location \(for/), 'sample-loc-1');
-    await u.click(pdf.getByLabelText(/SAMPLE-Rivera/));
+    await u.selectOptions(await pdf.findByLabelText('Group / Facility'), 'sample-loc-1');
+    await u.click(pdf.getByRole('button', { name: /^Providers:/ }));
+    await u.click(pdf.getByRole('checkbox', { name: /SAMPLE-Rivera/ }));
 
     await choose(u, 'Payer Spreadsheets');
     expect(screen.queryByRole('region', { name: 'PDF form filler' })).toBeNull();
     const sheet = within(await screen.findByLabelText('Excel and CSV form filler', {}, { timeout: 4000 }));
     await u.upload(sheet.getByText('Upload payer Excel or CSV template').querySelector('input')!, new File([await makeRosterXlsx() as BlobPart], 'SAMPLE_Roster.xlsx'));
-    expect(await sheet.findByLabelText(/North Austin/)).toBeChecked();
-    expect(sheet.getByLabelText(/SAMPLE-Rivera/)).toBeChecked();
-    expect(sheet.getByLabelText(/SAMPLE-Okafor/)).not.toBeChecked();
-    await u.click(sheet.getByLabelText(/SAMPLE-Okafor/));
+    expect(await sheet.findByRole('button', { name: /^Groups \/ Facilities: .*North Austin/ })).toBeInTheDocument();
+    await u.click(sheet.getByRole('button', { name: /^Providers:/ }));
+    expect(sheet.getByRole('checkbox', { name: /SAMPLE-Rivera/ })).toBeChecked();
+    expect(sheet.getByRole('checkbox', { name: /SAMPLE-Okafor/ })).not.toBeChecked();
+    await u.click(sheet.getByRole('checkbox', { name: /SAMPLE-Okafor/ }));
 
     await choose(u, 'PDF Forms');
     expect(screen.getByRole('table', { name: 'Field mapper' })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /SAMPLE-Okafor/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: /^Providers:.*SAMPLE-Okafor/ })).toBeInTheDocument();
   }, 20_000);
 
   it('Roster Export keeps its payer picks, and a tab click closes the layout editor', async () => {

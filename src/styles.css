@@ -182,10 +182,6 @@ button.pill { cursor: pointer; }
 .pdf-warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-weight: 600; }
 .pdf-map { border-collapse: collapse; width: 100%; } .pdf-map th, .pdf-map td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
 .pdf-map select { max-width: 520px; width: 100%; }
-.pdf-generate { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
-.pdf-generate label:not(.inline) { display: grid; gap: 2px; max-width: 420px; }
-.pdf-generate [role="group"], .pdf-generate [role="radiogroup"] { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.pdf-generate label.inline { display: inline-flex; gap: 6px; align-items: center; }
 .muted { color: var(--muted); font-size: 0.75rem; }
 
 /* Phase 6: backup reminder, audit log, restore preview */
@@ -837,3 +833,10 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .invite-code { width: 100%; max-height: 7rem; overflow: auto; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font: 0.75rem ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
 .hq .state.muted { color: var(--muted); } .invite-steps { margin: 0; padding-left: 1.2rem; font-size: 0.8125rem; }
 .modal .gate-form { margin-top: var(--s3); } .modal .gate-form button { justify-self: start; }
+
+/* Who a form is for, and the button that makes it (src/workspace/WhoBar.tsx): pinned above the field list */
+.who-bar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) 0; padding: var(--s3) var(--s5); background: var(--panel); border-bottom: 1px solid var(--line); }
+.who-place { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; color: var(--muted); font-size: 0.8125rem; } .who-place select { min-width: 0; max-width: 26rem; font-size: 0.8125rem; }
+.who-bar > [role=radiogroup] { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-left: auto; font-size: 0.8125rem; } .who-bar > button.primary:not([role=radiogroup] + *) { margin-left: auto; }
+.who-bar label.inline { display: inline-flex; align-items: center; gap: var(--s1); }
+.who-bar > p { flex: 1 0 100%; } .pdf-filler { overflow: visible; } .pdf-map select { scroll-margin-top: 8rem; }

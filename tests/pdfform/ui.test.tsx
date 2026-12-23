@@ -32,6 +32,34 @@ describe('PDF form filler screen', () => {
     expect(screen.queryByRole('table', { name: 'Field mapper' })).toBeNull();
   });
 
+  it('has the facility, providers and Generate above the field list, and the pickers before any form is open', async () => {
+    const u = userEvent.setup();
+    render(<PdfFormFiller />);
+    const place = await screen.findByLabelText('Group / Facility');
+    await u.click(screen.getByRole('button', { name: 'Providers: None' }));
+    await u.click(await screen.findByLabelText(/SAMPLE-Rivera/));
+    expect(screen.getByRole('button', { name: /^Providers: SAMPLE-Rivera/ })).toBeInTheDocument();
+    await u.upload(uploadInput(), pdfFile(await makeSampleForm(), 'SAMPLE_Test_Form.pdf'));
+    const table = await screen.findByRole('table', { name: 'Field mapper' });
+    const above = (el: HTMLElement) => !!(el.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(above(place)).toBe(true);
+    expect(above(screen.getByRole('button', { name: 'Generate PDF' }))).toBe(true);
+  });
+
+  it('picks everyone at the chosen facility, and finds a provider by name', async () => {
+    const u = userEvent.setup();
+    render(<PdfFormFiller />);
+    await screen.findByRole('option', { name: /North Austin/ });
+    await u.selectOptions(screen.getByLabelText('Group / Facility'), 'sample-loc-1');
+    await u.click(screen.getByRole('button', { name: 'Providers: None' }));
+    await u.click(await screen.findByRole('button', { name: 'Everyone at this facility' }));
+    expect(screen.getByRole('checkbox', { name: /SAMPLE-Rivera/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /SAMPLE-Okafor/ })).not.toBeChecked();
+    await u.type(screen.getByRole('searchbox', { name: 'Find a provider' }), 'okaf');
+    expect(screen.queryByRole('checkbox', { name: /SAMPLE-Rivera/ })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /SAMPLE-Okafor/ })).toBeInTheDocument();
+  });
+
   it('upload → auto-suggest → save → generate a zip for 2 providers', async () => {
     const u = userEvent.setup();
     const created: Blob[] = [];
@@ -57,7 +85,8 @@ describe('PDF form filler screen', () => {
     expect(await saved.findByRole('button', { name: 'SAMPLE Test Form' })).toBeInTheDocument();
     expect((await db.pdf_templates.toArray())[0].mapping.SSN).toBe('provider.ssn_full');
 
-    const who = within(screen.getByRole('group', { name: 'Providers to generate' }));
+    await u.click(screen.getByRole('button', { name: 'Providers: None' }));
+    const who = within(screen.getByRole('group', { name: 'Providers' }));
     await u.click(who.getByLabelText(/SAMPLE-Rivera/));
     await u.click(who.getByLabelText(/SAMPLE-Nguyen/));
     expect(screen.getByRole('radio', { name: 'Keep Fields Editable' })).toBeChecked();

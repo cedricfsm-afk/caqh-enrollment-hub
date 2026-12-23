@@ -14,6 +14,7 @@ import { deleteTemplate, listTemplates, saveTemplate } from './store';
 import { suggestMapping } from './suggest';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
+import { WhoBar } from '../workspace/WhoBar';
 import { EmptyState } from '../ui/topics';
 
 interface Draft extends Matches {
@@ -68,7 +69,8 @@ const baseName = (f: string) => f.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').
 
 export function PdfFormFiller({ picks }: { picks?: Picks }) {
   const own = usePicks();
-  const { providerIds: picked, setProviderIds: setPicked, locationIds, setLocationIds } = picks ?? own;
+  const who = picks ?? own;
+  const { providerIds: picked, locationIds } = who;
   // A PDF covers one location: the first one ticked.
   const locationId = locationIds[0] ?? '';
   const templates = useLiveQuery(listTemplates, []) ?? [];
@@ -109,7 +111,6 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
   const mappedCount = draft ? Object.values(draft.mapping).filter(Boolean).length : 0;
   const ssnMapped = draft ? usesFullSsn(draft) : false;
   const auto = new Set(draft?.auto);
-  const atLocation = new Set(assignments.filter((a) => a.location_id === locationId).map((a) => a.provider_id));
 
   const save = async () => {
     if (!draft) return;
@@ -142,6 +143,28 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
 
   return (
     <section className="expirations pdf-filler" aria-label="PDF form filler">
+      <WhoBar picks={who} providers={providers} locations={locations} assignments={assignments} oneLocation>
+        {draft && (
+          <>
+            <div role="radiogroup" aria-label="Output">
+              <label className="inline"><input type="radio" name="pdf-out" checked={editable} onChange={() => setEditable(true)} />Keep Fields Editable</label>
+              <label className="inline"><input type="radio" name="pdf-out" checked={!editable} onChange={() => setEditable(false)} />Flatten PDF</label>
+            </div>
+            <button type="button" className="primary" disabled={!picked.length || busy} onClick={() => void generate()}>
+              {busy ? 'Generating…' : picked.length > 1 ? `Generate ${picked.length} PDFs (.zip)` : 'Generate PDF'}
+            </button>
+          </>
+        )}
+        {error && <p role="alert" className="pdf-error">{error}</p>}
+        {msg && <p role="status" className="exp-msg">{msg}</p>}
+      </WhoBar>
+      {draft && (
+        <DefaultsUsed keys={Object.values(draft.mapping).map((k) => splitKey(k).base)}
+          rows={providers.filter((p) => picked.includes(p.provider_id)).map((provider) => ({ provider, location: locations.find((l) => l.location_id === locationId) ?? null }))} />
+      )}
+      {ssnMapped && (
+        <p role="note" className="pdf-warn">A field is mapped to the FULL SSN. Generated PDFs will contain it unmasked. Handle and send them securely.</p>
+      )}
       <header className="exp-head">
         <h2 className="sr-only">PDF Forms</h2>
         <p className="pdf-notice">Use the original fillable PDF from the payer. A scanned, faxed or flattened copy has no fields to fill.</p>
@@ -155,8 +178,6 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
           </label>
         </div>
       </header>
-      {error && <p role="alert" className="pdf-error">{error}</p>}
-      {msg && <p role="status" className="exp-msg">{msg}</p>}
 
       <div className="pdf-templates" role="group" aria-label="Saved templates">
         <b>Saved templates:</b>
@@ -181,9 +202,6 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
             <span className="muted">{mappedCount} of {draft.fields.length} fields mapped</span>
           </div>
           <AutoMatchedNote count={draft.auto.length} what="field" onChecked={() => setDraft({ ...draft, auto: [] })} />
-          {ssnMapped && (
-            <p role="note" className="pdf-warn">A field is mapped to the FULL SSN. Generated PDFs will contain it unmasked. Handle and send them securely.</p>
-          )}
           <table className="pdf-map" aria-label="Field mapper">
             <thead><tr><th>PDF Field</th><th>Fill with</th></tr></thead>
             <tbody>
@@ -198,37 +216,6 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
               ))}
             </tbody>
           </table>
-
-          <fieldset className="pdf-generate">
-            <legend>Generate</legend>
-            <label>Location (for location / assignment fields)
-              <select value={locationId} onChange={(e) => { const id = e.target.value; setLocationIds(() => (id ? [id] : [])); }}>
-                <option value="">(none)</option>
-                {locations.map((l) => <option key={l.location_id} value={l.location_id}>{l.service_location_name || l.group_name || 'Untitled location'}</option>)}
-              </select>
-            </label>
-            <div role="group" aria-label="Providers to generate">
-              <label className="inline"><input type="checkbox" checked={!!providers.length && picked.length === providers.length}
-                onChange={(e) => { const on = e.target.checked; setPicked(() => (on ? providers.map((p) => p.provider_id) : [])); }} />Select all</label>
-              {providers.map((p) => (
-                <label key={p.provider_id} className="inline">
-                  <input type="checkbox" checked={picked.includes(p.provider_id)}
-                    onChange={({ target }) => setPicked((c) => (target.checked ? [...c, p.provider_id] : c.filter((x) => x !== p.provider_id)))} />
-                  {p.legal_last_name || '(no last name)'}, {p.legal_first_name}
-                  {locationId && !atLocation.has(p.provider_id) && <span className="muted"> (not at this location)</span>}
-                </label>
-              ))}
-            </div>
-            <div role="radiogroup" aria-label="Output">
-              <label className="inline"><input type="radio" name="pdf-out" checked={editable} onChange={() => setEditable(true)} />Keep Fields Editable</label>
-              <label className="inline"><input type="radio" name="pdf-out" checked={!editable} onChange={() => setEditable(false)} />Flatten PDF</label>
-            </div>
-            <DefaultsUsed keys={Object.values(draft.mapping).map((k) => splitKey(k).base)}
-              rows={providers.filter((p) => picked.includes(p.provider_id)).map((provider) => ({ provider, location: locations.find((l) => l.location_id === locationId) ?? null }))} />
-            <button type="button" disabled={!picked.length || busy} onClick={() => void generate()}>
-              {busy ? 'Generating…' : picked.length > 1 ? `Generate ${picked.length} PDFs (.zip)` : 'Generate PDF'}
-            </button>
-          </fieldset>
         </>
       )}
     </section>

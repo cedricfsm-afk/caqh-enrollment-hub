@@ -27,8 +27,9 @@ test('first-run card ticks itself off; a form lists its defaults; terminating li
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   const scr = page.getByRole('region', { name: 'PDF form filler' });
   await scr.locator('input[type=file]').setInputFiles(TSCA);
-  await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
-  await scr.getByRole('group', { name: 'Providers to generate' }).getByRole('checkbox').nth(1).check();
+  await scr.getByLabel('Group / Facility').selectOption({ label: 'SAMPLE Lone Star – North Austin (SAMPLE Lone Star Family Clinic PLLC)' });
+  await scr.getByRole('button', { name: /^Providers:/ }).click();
+  await scr.getByRole('group', { name: 'Providers', exact: true }).getByRole('checkbox').nth(1).check();
   await expect(scr.getByRole('note', { name: 'Defaults used' })).toContainText('SAMPLE Lone Star – North Austin');
 
   await page.getByRole('button', { name: 'Provider Info', exact: true }).click();

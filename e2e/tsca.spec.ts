@@ -24,8 +24,14 @@ test('TSCA: recognized, mapped from CAQH data, SSN left unmapped, fills', async 
   await expect(scr.getByRole('note', { name: 'Auto-suggested matches' })).toContainText('matched automatically');
   await expect(scr.getByText('FULL SSN')).toHaveCount(0);
 
-  await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
-  await scr.getByRole('group', { name: 'Providers to generate' }).getByRole('checkbox').nth(1).check();
+  await scr.getByLabel('Group / Facility').selectOption({ label: 'SAMPLE Lone Star – North Austin (SAMPLE Lone Star Family Clinic PLLC)' });
+  await scr.getByRole('button', { name: /^Providers:/ }).click();
+  await scr.getByRole('group', { name: 'Providers', exact: true }).getByRole('checkbox').nth(1).check();
+  await page.keyboard.press('Escape');
+  // The pickers and the button stay in view all the way down this 1,100-field form.
+  await scr.getByRole('table', { name: 'Field mapper' }).getByRole('combobox').last().scrollIntoViewIfNeeded();
+  await expect(scr.getByLabel('Group / Facility')).toBeInViewport({ ratio: 1 });
+  await expect(scr.getByRole('button', { name: 'Generate PDF' })).toBeInViewport({ ratio: 1 });
   const [dl] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Generate PDF' }).click()]);
   const doc = await PDFDocument.load(readFileSync(await dl.path()));
   const form = doc.getForm();

@@ -55,8 +55,12 @@ describe('Excel / CSV form filler screen', () => {
     expect(t).toMatchObject({ kind: 'xlsx', header_row: 2, first_data_row: 4, row_mode: 'provider_location' });
     expect(t.mapping.I).toBe('provider.ssn_full');
 
-    await u.click(within(screen.getByRole('group', { name: 'Locations to fill' })).getByLabelText(/North Austin/));
-    await u.click(screen.getByRole('button', { name: 'Pick providers at these locations' }));
+    await u.click(screen.getByRole('button', { name: 'Groups / Facilities: None' }));
+    await u.click(await screen.findByLabelText(/North Austin/));
+    await u.click(screen.getByRole('button', { name: 'Providers: None' }));
+    await u.click(screen.getByRole('button', { name: 'Everyone at this facility' }));
+    const download = screen.getByRole('button', { name: 'Download filled Excel file' });
+    expect(download.compareDocumentPosition(screen.getByRole('table', { name: 'Column mapper' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await u.click(screen.getByRole('button', { name: 'Download filled Excel file' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Filled 2 rows: SAMPLE-Payer-Roster_.*\.xlsx/));
     const r = await inspectXlsx(new Uint8Array(await created.at(-1)!.arrayBuffer()));

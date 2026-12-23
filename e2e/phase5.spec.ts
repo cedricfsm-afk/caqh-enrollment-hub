@@ -47,7 +47,8 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await scr.getByRole('button', { name: 'Mark all as checked' }).click();
   await expect(scr.getByText('Auto', { exact: true })).toHaveCount(0);
 
-  await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
+  await scr.getByLabel('Group / Facility').selectOption({ label: 'SAMPLE Lone Star – North Austin (SAMPLE Lone Star Family Clinic PLLC)' });
+  await scr.getByRole('button', { name: /^Providers:/ }).click();
   await scr.getByLabel('Select all').check();
   const [zipDl] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Generate 3 PDFs (.zip)' }).click()]);
   expect(zipDl.suggestedFilename()).toMatch(/^Batch_3_Test-Form_\d{2}-\d{2}-\d{4}\.zip$/);
@@ -68,7 +69,8 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true }).click();
   await expect(scr.getByLabel('Source for SSN')).toHaveValue('provider.ssn_full');
   await scr.getByRole('radio', { name: 'Flatten PDF' }).check();
-  await scr.getByRole('group', { name: 'Providers to generate' }).getByLabel(/SAMPLE-Okafor/).check();
+  await scr.getByRole('button', { name: /^Providers:/ }).click();
+  await scr.getByRole('group', { name: 'Providers', exact: true }).getByLabel(/SAMPLE-Okafor/).check();
   const [one] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Generate PDF' }).click()]);
   expect(one.suggestedFilename()).toMatch(/^SAMPLE-Okafor_Daniel_Test-Form_\d{2}-\d{2}-\d{4}\.pdf$/);
   expect((await PDFDocument.load(readFileSync(await one.path()))).getForm().getFields()).toHaveLength(0);
