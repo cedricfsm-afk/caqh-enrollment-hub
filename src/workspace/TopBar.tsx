@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useUsername } from '../app/username';
 import type { Location } from '../model/types';
 import type { View } from './places';
 import { CopyButton } from '../ui/CopyButton';
 import { digitsOnly } from '../model/ssn';
+import { useTopbarHeight } from '../ui/topbar-height';
 import { Disclosure } from '../ui/Disclosure';
 import { BackIcon, DatabaseIcon, ForwardIcon, GearIcon, KeepMark, LockIcon, PlusIcon, UploadIcon } from '../ui/icons';
 
@@ -41,6 +42,7 @@ interface Props {
   onBackup: () => void;
   onAutoBackup: () => void;
   onRestore: () => void;
+  onSendStatus: () => void;
   onSettings: () => void;
   onLock: () => void;
   onEditLocation: () => void;
@@ -51,16 +53,7 @@ export function TopBar(p: Props) {
   const loc = p.locations.find((l) => l.location_id === p.locationId);
   const username = useUsername();
   const ref = useRef<HTMLElement>(null);
-  // Dialogs open below the (pinned) top bar: publish its height for the CSS.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const set = () => document.documentElement.style.setProperty('--topbar-h', `${el.offsetHeight}px`);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  useTopbarHeight(ref);
   return (
     <header className="topbar" role="banner" ref={ref}>
       <h1 className="sr-only">ProviderKeep</h1>
@@ -99,6 +92,9 @@ export function TopBar(p: Props) {
             <button type="button" onClick={p.onAutoBackup}>Automatic Backups</button>
             <button type="button" onClick={p.onBackup}>Export Encrypted Backup</button>
             <button type="button" onClick={p.onRestore}>Restore Backup</button>
+            <hr />
+            <span className="menu-head">Team</span>
+            <button type="button" onClick={p.onSendStatus}>Send Status to HQ</button>
             <hr />
             <span className="menu-head">Testing</span>
             <button type="button" onClick={p.onSample}>Load Synthetic Sample Data</button>
