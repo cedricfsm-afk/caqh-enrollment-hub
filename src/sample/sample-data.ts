@@ -1,5 +1,7 @@
 import { encryptSsn } from '../crypto/ssn-crypto';
+import { db } from '../db/db';
 import { upsert } from '../db/repo';
+import { saveLogin } from '../logins/store';
 import { addDays, todayIso } from '../model/dates';
 import { blankAssignment, blankEnrollment, blankLocation, blankProvider } from '../model/factories';
 import type { DocItem, Enrollment, Location, Provider } from '../model/types';
@@ -147,4 +149,10 @@ export async function loadSampleData(): Promise<void> {
     { ...blankEnrollment('sample-prov-3', 'sample-loc-2', 'uhc'), status: 'Denied', date_submitted: addDays(today, -90) },
   ];
   for (const e of enr) await upsert('enrollments', e, 'sample');
+  const logins = [
+    { id: 'sample-login-1', provider_id: 'sample-prov-1', site: 'CAQH', url: 'https://proview.caqh.org/Login?Type=PO', username: 'sample.arivera', code_to: 'Text to (512) 555-0199', password: 'Sample-Only-1!', notes: 'Security question: first pet. Answer: SAMPLE Biscuit' },
+    { id: 'sample-login-2', provider_id: 'sample-prov-1', site: 'Availity', url: 'https://www.availity.com/Essentials', username: 'sample_rivera_md', code_to: '', password: 'Sample-Only-2!', notes: '' },
+    { id: 'sample-login-3', provider_id: 'sample-prov-2', site: 'CAQH', url: 'https://proview.caqh.org/Login?Type=PO', username: 'sample.dokafor', code_to: 'Email to dokafor@example.invalid', password: 'Sample-Only-3!', notes: '' },
+  ];
+  for (const { id, ...l } of logins) await saveLogin(l, await db.logins.get(id), 'sample', id);
 }

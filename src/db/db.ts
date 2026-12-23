@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
+import type { ProviderLogin } from '../logins/types';
 import type {
   Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider, SheetTemplate,
 } from '../model/types';
@@ -15,6 +16,9 @@ export class HubDB extends Dexie {
   pdf_templates!: EntityTable<PdfTemplate, 'template_id'>;
   /** Blank Excel/CSV roster templates + their column mappings (no provider data). */
   sheet_templates!: EntityTable<SheetTemplate, 'template_id'>;
+
+  /** Website logins. Usernames, passwords and notes are encrypted (src/logins). */
+  logins!: EntityTable<ProviderLogin, 'login_id'>;
 
   // The app is called ProviderKeep now. This name must stay: changing it would hide everyone's saved data.
   constructor(name = 'caqh-hub') {
@@ -34,6 +38,7 @@ export class HubDB extends Dexie {
     this.version(4).stores({}).upgrade((tx) => tx.table('locations').toCollection().modify((l: Location) => {
       if (typeof l.ein_tin === 'string' && /\D/.test(l.ein_tin) && /^[\d\s-]+$/.test(l.ein_tin)) l.ein_tin = l.ein_tin.replace(/\D/g, '');
     }));
+    this.version(5).stores({ logins: 'login_id, provider_id' });
   }
 }
 

@@ -14,7 +14,7 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-const WARNING = 'If you forget this passcode, stored SSNs cannot be recovered. All other data stays available.';
+const WARNING = 'If you forget this passcode, stored SSNs and saved logins cannot be recovered. All other data stays available.';
 
 describe('first run', () => {
   it('shows passcode setup with the exact warning', async () => {

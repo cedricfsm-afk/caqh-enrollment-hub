@@ -31,7 +31,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
       <fieldset className="clear-all">
         <legend>Clear All Data</legend>
         <p className="warning">
-          Deletes everything in this browser: providers, locations, assignments, enrollments, audit log, PDF templates
+          Deletes everything in this browser: providers, locations, assignments, enrollments, logins, audit log, PDF templates
           and your passcode. The 14 payers come back on restart. Export a backup first.
         </p>
         <label>Type DELETE to confirm<input value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>

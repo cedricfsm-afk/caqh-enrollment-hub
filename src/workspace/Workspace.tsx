@@ -30,6 +30,8 @@ import { RosterSidebar } from './RosterSidebar';
 import { usePlaces, type Place } from './places';
 import { TABS, TopBar } from './TopBar';
 import { TodayView, useTodayTasks, type OpenTarget } from '../today/TodayView';
+import { LOGINS_PROVIDER, LOGINS_SEARCH, LoginsView } from '../logins/LoginsView';
+import { preset } from '../ui/remember';
 import { providerName } from '../expirations/items';
 
 const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default: m.EnrollImport })));
@@ -137,6 +139,7 @@ export function Workspace() {
         <main className="view">
           {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} />
             : view === 'expirations' ? <ExpirationsDashboard />
+            : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
             : view === 'audit' ? <AuditLogView />
             : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} />}
         </main>
@@ -147,7 +150,8 @@ export function Workspace() {
         <main className="center">
           <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onSample={() => void loadSampleData()} onImportPdfs={() => leave(() => setDialog('caqh'))}
             onAddProvider={addProvider} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
-          {provider ? <ProviderPanel provider={provider} locations={locations} readiness={readiness?.byProvider.get(provider.provider_id)} /> : <p className="empty">Select or add a provider.</p>}
+          {provider ? <ProviderPanel provider={provider} locations={locations} readiness={readiness?.byProvider.get(provider.provider_id)}
+            onLogins={() => { preset(LOGINS_PROVIDER, provider.provider_id); preset(LOGINS_SEARCH, ''); go({ view: 'logins' }, { top: true }); }} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">
           {provider && locationId ? <EnrollmentMatrix key={`${provider.provider_id}|${locationId}`} state={location?.service_state} focus={focus} who={providerName(provider)} where={location ? location.service_location_name || location.group_name : ''}

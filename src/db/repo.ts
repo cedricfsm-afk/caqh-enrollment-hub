@@ -2,15 +2,16 @@ import { db } from './db';
 import { newId } from '../model/id';
 import { maskSsn } from '../model/ssn';
 import { countEdit } from '../backup/status';
+import { LOGIN_SECRET_FIELDS, type ProviderLogin } from '../logins/types';
 import type {
   Assignment, AuditAction, AuditChange, AuditEntry, Enrollment, Location, Payer, Provider,
 } from '../model/types';
 
-export type EntityTable = 'providers' | 'locations' | 'assignments' | 'enrollments' | 'payers';
+export type EntityTable = 'providers' | 'locations' | 'assignments' | 'enrollments' | 'payers' | 'logins';
 export type Source = 'ui' | 'import' | 'sample' | 'restore' | 'revert';
-export const ENTITY_TABLES: EntityTable[] = ['providers', 'locations', 'assignments', 'enrollments', 'payers'];
+export const ENTITY_TABLES: EntityTable[] = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'logins'];
 type EntityOf<T extends EntityTable> = {
-  providers: Provider; locations: Location; assignments: Assignment; enrollments: Enrollment; payers: Payer;
+  providers: Provider; locations: Location; assignments: Assignment; enrollments: Enrollment; payers: Payer; logins: ProviderLogin;
 }[T];
 export type Key = string | [string, string] | [string, string, string];
 
@@ -19,6 +20,7 @@ export function keyOf(table: EntityTable, e: Record<string, unknown>): Key {
     case 'providers': return e.provider_id as string;
     case 'locations': return e.location_id as string;
     case 'payers': return e.payer_id as string;
+    case 'logins': return e.login_id as string;
     case 'assignments': return [e.provider_id as string, e.location_id as string];
     case 'enrollments': return [e.provider_id as string, e.location_id as string, e.payer_id as string];
   }
@@ -30,14 +32,23 @@ function labelOf(table: EntityTable, e: Record<string, unknown>): string {
   if (table === 'providers') return [e.legal_last_name, e.legal_first_name].filter(Boolean).join(', ');
   if (table === 'locations') return String(e.service_location_name || e.group_name || '');
   if (table === 'payers') return String(e.name ?? '');
+  if (table === 'logins') return String(e.site ?? '');
   return idString(keyOf(table, e));
 }
 
-/** Copy safe for the audit log: no SSN ciphertext, no full SSN. */
+/** A login is named after its site and its provider: "CAQH, Rivera, Alicia". */
+async function fullLabel(t: EntityTable, e: Record<string, unknown>): Promise<string> {
+  const p = t === 'logins' ? await db.providers.get(e.provider_id as string) : undefined;
+  return [labelOf(t, e), p && labelOf('providers', p as unknown as Record<string, unknown>)].filter(Boolean).join(', ');
+}
+/** Tables one write needs. */
+const scope = (t: EntityTable) => (t === 'logins' ? [db.logins, db.providers, db.audit_log] : [db.table(t), db.audit_log]);
+
+/** Copy safe for the audit log: no SSN ciphertext, no full SSN, nothing encrypted of a login. */
 function scrub(e: Record<string, unknown> | undefined): Record<string, unknown> | null {
   if (!e) return null;
-  const { ssn_encrypted: _drop, ...rest } = e;
-  void _drop;
+  const { ssn_encrypted: _drop, who_encrypted: _who, secret_encrypted: _secret, ...rest } = e;
+  void [_drop, _who, _secret];
   return rest;
 }
 
@@ -49,6 +60,12 @@ function diff(before: Record<string, unknown>, after: Record<string, unknown>): 
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   for (const k of keys) {
     if (k === 'ssn_encrypted' || k === 'ssn_last4') continue;
+    if ((LOGIN_SECRET_FIELDS as readonly string[]).includes(k)) {
+      // Says that it changed, never what it was or is.
+      const field = k === 'who_encrypted' ? 'username or code contact' : k === 'secret_encrypted' ? 'password or notes' : '';
+      if (field && !same(before[k], after[k])) changes.push({ field, before: before[k] ? 'Hidden' : '', after: after[k] ? 'Changed (hidden)' : '' });
+      continue;
+    }
     if (!same(before[k], after[k])) changes.push({ field: k, before: before[k], after: after[k] });
   }
   if (ssnChanged && ('ssn_last4' in after || 'ssn_encrypted' in after)) {
@@ -113,41 +130,44 @@ export async function upsert<T extends EntityTable>(
 ): Promise<void> {
   const e = entity as unknown as Record<string, unknown>;
   const key = keyOf(t, e);
-  await db.transaction('rw', db.table(t), db.audit_log, async () => {
+  await db.transaction('rw', scope(t), async () => {
     const before = (await table(t).get(key)) as Record<string, unknown> | undefined;
     if (before) {
       const changes = diff(before, e);
       if (!changes.length) return;
       await table(t).put(entity);
-      await write(action ?? 'UPDATE', t, key, labelOf(t, e), source, changes, before, false, batchId);
+      await write(action ?? 'UPDATE', t, key, await fullLabel(t, e), source, changes, before, false, batchId);
     } else {
       await table(t).put(entity);
-      await write(action ?? 'CREATE', t, key, labelOf(t, e), source, [], null, false, batchId);
+      await write(action ?? 'CREATE', t, key, await fullLabel(t, e), source, [], null, false, batchId);
     }
   });
 }
 
 /**
  * Deletes one row and logs it with a snapshot. `keepSsn` keeps the SSN ciphertext in the snapshot
- * (provider hard delete only), so undoing the delete brings the SSN back; it stays encrypted.
+ * (provider hard delete) or a login's encrypted values, so undoing the delete brings them back; they stay encrypted.
  */
 export async function remove(
   t: EntityTable, id: Key, source: Source | string, action: AuditAction = 'DELETE', keepSsn = false, batchId?: string,
 ): Promise<void> {
-  await db.transaction('rw', db.table(t), db.audit_log, async () => {
+  await db.transaction('rw', scope(t), async () => {
     const before = (await table(t).get(id)) as Record<string, unknown> | undefined;
     if (!before) return;
     await table(t).delete(id);
-    await write(action, t, id, labelOf(t, before), source, [], before, keepSsn, batchId);
+    await write(action, t, id, await fullLabel(t, before), source, [], before, keepSsn, batchId);
   });
 }
 
-/** Source on the audit entries of a provider hard delete (the provider and its assignments + enrollments). */
+/** Source on the audit entries of a provider hard delete (the provider and its assignments, enrollments and logins). */
 export const DELETE_PROVIDER_SOURCE = 'delete-provider';
 
-/** Hard delete: the provider, its assignments and enrollments, each logged so one revert brings all back. */
+/** Hard delete: the provider, its assignments, enrollments and logins, each logged so one revert brings all back. */
 export async function deleteProvider(providerId: string): Promise<void> {
-  await db.transaction('rw', [db.providers, db.assignments, db.enrollments, db.audit_log], async () => {
+  await db.transaction('rw', [db.providers, db.assignments, db.enrollments, db.logins, db.audit_log], async () => {
+    for (const l of await db.logins.where('provider_id').equals(providerId).toArray()) {
+      await remove('logins', l.login_id, DELETE_PROVIDER_SOURCE, 'DELETE', true);
+    }
     for (const e of await db.enrollments.where('provider_id').equals(providerId).toArray()) {
       await remove('enrollments', keyOf('enrollments', e as unknown as Record<string, unknown>), DELETE_PROVIDER_SOURCE);
     }
