@@ -23,19 +23,26 @@ const mockClipboard = () => {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
   return write;
 };
+/** Drops down one of the pick lists. */
+const menu = async (u: U, name: 'Statuses' | 'Payers' | 'Locations and providers') => u.click(await screen.findByRole('button', { name: new RegExp(`^${name}:`) }));
 /** Opens the panel with only these payers ticked. */
 async function open(u: U, payers: string[], noEnrollment = true) {
   render(<RosterExport onFix={() => {}} />);
+  await menu(u, 'Payers');
   await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
   for (const p of payers) await u.click(screen.getByRole('checkbox', { name: p }));
+  await menu(u, 'Statuses');
   if (!noEnrollment) await u.click(screen.getByRole('checkbox', { name: 'No enrollment' }));
 }
 const rows = () => within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('row');
 
 describe('roster export panel', () => {
   it('starts with the payers you have enrollments with, one table each', async () => {
+    const u = userEvent.setup();
     render(<RosterExport onFix={() => {}} />);
     await screen.findAllByRole('table', { name: /^Roster preview: / });
+    expect(screen.getByRole('button', { name: 'Payers: Aetna, Medicare +4' })).toBeInTheDocument();
+    await menu(u, 'Payers');
     for (const p of ['Aetna', 'Medicare', 'Superior (TX)', 'TMHP (TX)', 'UHC', 'Wellmed']) {
       expect(screen.getByRole('checkbox', { name: p })).toBeChecked();
     }
@@ -95,6 +102,7 @@ describe('roster export panel', () => {
     const write = mockClipboard();
     await open(u, ['Superior (TX)', 'TMHP (TX)'], false);
     await waitFor(() => expect(screen.getAllByRole('table', { name: /^Roster preview: / })).toHaveLength(2));
+    await menu(u, 'Locations and providers');
     const north = screen.getByRole('group', { name: 'SAMPLE Lone Star – North Austin' });
     expect(within(north).getByRole('checkbox', { name: /SAMPLE-Rivera, Alicia/ })).toBeChecked();
     expect(within(north).getByText(/no matching enrollments/)).toBeInTheDocument(); // Nguyen
@@ -111,7 +119,10 @@ describe('roster export panel', () => {
     expect(tsv).toContain('SAMPLE-Rivera');
     expect(tsv).not.toContain('SAMPLE-Okafor');
 
-    await u.click(within(north).getByRole('checkbox', { name: /SAMPLE-Rivera, Alicia/ }));
+    await menu(u, 'Locations and providers');
+    await u.type(screen.getByRole('searchbox', { name: 'Find a provider or location' }), 'rivera');
+    expect(screen.queryByRole('checkbox', { name: /SAMPLE-Nguyen/ })).toBeNull();
+    await u.click(screen.getByRole('checkbox', { name: /SAMPLE-Rivera, Alicia/ }));
     expect(await screen.findByText(/No enrollments match/)).toBeInTheDocument();
   });
 
@@ -119,6 +130,7 @@ describe('roster export panel', () => {
     const u = userEvent.setup();
     await open(u, ['Aetna'], false);
     await waitFor(() => expect(rows()).toHaveLength(2));
+    await menu(u, 'Payers');
     await u.click(screen.getByRole('button', { name: 'Edit layout: Aetna' }));
     const ed = screen.getByRole('region', { name: 'Export layout: Aetna' });
     await u.click(within(ed).getByRole('button', { name: 'Remove Update_Type' }));
@@ -135,6 +147,7 @@ describe('roster export panel', () => {
     await waitFor(() => expect(within(screen.getByRole('table', { name: 'Roster preview' })).getAllByRole('columnheader')[1])
       .toHaveTextContent('Termination_Reason'));
 
+    await menu(u, 'Payers');
     await u.click(screen.getByRole('button', { name: 'Edit layout: Aetna' }));
     await u.click(screen.getByRole('button', { name: 'Reset to template' }));
     await u.click(screen.getByRole('button', { name: 'Save layout' }));

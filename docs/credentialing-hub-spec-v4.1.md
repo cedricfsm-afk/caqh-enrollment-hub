@@ -246,5 +246,5 @@ Asked for by Cedric ("Build it all"). It widens the older "Texas license and one
 - **Enrollments** (`src/enrollments/`): follow-up log, next follow-up date, days with the payer, renewal date (entered, or estimated from the payer's cycle: 60 months for Medicare and state Medicaid, else 36), and past requests.
 - **Checklists** (`src/checklists/`): documents by provider type, editable. They count as missing only after someone sets the type.
 - **Monthly checks** (`src/checks/`): the user downloads the OIG, SAM.gov or CMS file; the app compares it on the computer. A short OIG file is refused, so a cut-off download never reads as "clear".
-- **Status Report** (`src/report/`): PDF or Excel for a client. No SSN, birth date, license, DEA or policy numbers. Notes only when ticked.
+- **Status Report** (`src/report/`): PDF or Excel for a client. No SSN, birth date, license, DEA or policy numbers. Notes only when ticked. **Email report** copies the same report, or only the items needed, as a formatted message for the user's own mail; the app sends nothing.
 - **Data:** new fields are optional on existing records, so there is no database version change and old backups still load.

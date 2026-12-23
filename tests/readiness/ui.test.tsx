@@ -65,6 +65,7 @@ describe('pre-export gate', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     const onClose = vi.fn();
     render(<RosterExport onFix={onClose} />);
+    await u.click(await screen.findByRole('button', { name: /^Payers:/ }));
     await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
     await u.click(screen.getByRole('checkbox', { name: 'Superior (TX)' }));
     await waitFor(() => expect(screen.getAllByTestId('readiness-pill').length).toBe(1));
@@ -88,6 +89,7 @@ describe('pre-export gate', () => {
     const write = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     render(<RosterExport onFix={() => {}} />);
+    await u.click(await screen.findByRole('button', { name: /^Payers:/ }));
     await u.click(await screen.findByRole('button', { name: 'Clear payers' }));
     await u.click(screen.getByRole('checkbox', { name: 'Aetna' }));
     await screen.findByTestId('readiness-pill');

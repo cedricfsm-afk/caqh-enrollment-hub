@@ -51,9 +51,12 @@ describe('Forms & Exports', () => {
     const u = userEvent.setup();
     const { rerender } = render(<FormsHub onFix={() => {}} closeSignal={0} />);
     await choose(u, 'Roster Export');
+    const payers = async () => u.click(await screen.findByRole('button', { name: /^Payers:/ }));
+    await payers();
     await u.click(await screen.findByRole('checkbox', { name: 'Cigna' }));
     await choose(u, 'PDF Forms');
     await choose(u, 'Roster Export');
+    await payers();
     expect(screen.getByRole('checkbox', { name: 'Cigna' })).toBeChecked();
 
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
@@ -64,6 +67,7 @@ describe('Forms & Exports', () => {
     expect(screen.getByRole('dialog', { name: 'Edit export layout' })).toBeInTheDocument();
     rerender(<FormsHub onFix={() => {}} closeSignal={1} />);
     expect(screen.queryByRole('dialog')).toBeNull();
+    await payers();
     expect(screen.getByRole('checkbox', { name: 'Cigna' })).toBeChecked();
   });
 });

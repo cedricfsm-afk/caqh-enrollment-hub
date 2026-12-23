@@ -707,3 +707,36 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .form-finder > .muted { margin: 0; }
 .queue td:nth-child(2), .queue td:nth-child(5) { white-space: nowrap; }
 .modal > button:last-child { justify-self: end; }
+
+/* Drop-downs of tick boxes (src/ui/PickMenu.tsx): one line closed, says what is picked */
+.pick-bar { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.pick-menu { position: relative; min-width: 0; }
+.pick-btn { max-width: 26rem; font-size: 0.8125rem; gap: var(--s2); } .pick-label { color: var(--muted); flex: none; } .pick-sum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-btn .icon { flex: none; } .pick-btn[aria-expanded=true] { border-color: var(--brand); background: var(--select-bg); }
+.pick-panel { position: absolute; top: calc(100% + var(--s1)); left: 0; z-index: 12; width: 21rem; max-width: 92vw; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15,23,32,.16); font-size: 0.8125rem; }
+.pick-menu.wide .pick-panel { width: 25rem; }
+.pick-top { display: grid; gap: var(--s1); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); } .pick-top input { min-height: 1.75rem; font-size: 0.8125rem; }
+.pick-tools { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
+.pick-panel button.link { min-height: 24px; padding: 0; border: 0; background: none; color: var(--brand); font-size: 0.75rem; }
+.pick-list { display: grid; padding: var(--s2) var(--s3); max-height: min(22rem, 50vh); overflow: auto; } .pick-list > p { margin: 0; }
+.pick-list label.inline { display: flex; align-items: center; gap: var(--s1); min-height: 1.625rem; cursor: pointer; } .pick-list .hint { font-size: 0.75rem; font-weight: 400; }
+.pick-list .payer-pick { display: flex; } .pick-list .payer-pick button.link { margin-left: auto; color: var(--muted); }
+.pick-list .scope-loc { margin: 0; background: none; min-width: 0; } .pick-list .scope-loc + .scope-loc { margin-top: var(--s2); }
+.pick-list .scope-loc legend { width: 100%; padding: 0; } .pick-list .scope-all { margin-left: auto; }
+
+/* Expirations: tiles big enough to be seen first, number and name side by side */
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s2); flex: 1 1 100%; }
+.kpi, .kpi.w-docs { min-height: 3.25rem; padding: 0 var(--s4); gap: var(--s3); border-radius: 8px; }
+.kpi::before { width: 9px; height: 9px; } .kpi .n { font-size: 1.625rem; } .kpi .l { font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Email report */
+.email-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2) var(--s5); font-size: 0.8125rem; }
+.modal .email-fields :is(label, .email-line) { display: flex; align-items: center; gap: var(--s2); color: var(--muted); min-width: 0; min-height: 1.75rem; }
+.email-fields label > :is(input, select), .email-line > input { flex: 1; min-height: 1.75rem; font-size: 0.8125rem; } .email-line .copy-value { color: var(--ink); }
+.email-line .copy { display: inline-flex; align-items: center; gap: var(--s2); }
+.email-preview { border: 1px solid var(--line); border-radius: 8px; padding: var(--s4); max-height: 46vh; overflow: auto; font: 0.875rem/1.45 Arial, Helvetica, sans-serif; display: grid; gap: var(--s3); justify-items: start; }
+.email-preview p { margin: 0; } .email-preview ul { display: block; list-style: disc; margin: 0; padding-left: 22px; font-size: inherit; } .email-preview table { width: auto; font-size: 0.8125rem; } .email-preview :is(th, td) { border: 1px solid var(--line); padding: 5px 8px; } .email-preview th { background: var(--band); }
+.email-report .row-actions { align-items: center; } .email-report .row-actions .hint { margin-right: auto; font-size: 0.8125rem; } .email-report .seg { justify-self: start; }
+@media (max-width: 760px) { .email-fields { grid-template-columns: 1fr; } }
