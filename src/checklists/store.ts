@@ -1,8 +1,10 @@
 import { db } from '../db/db';
 import { cleanState } from '../model/credentials';
 import type { Provider } from '../model/types';
+import type { Location } from '../model/types';
 import { PROVIDER_TYPES } from './catalog';
-import type { ChecklistItem, ProviderType } from './types';
+import { FACILITY_TYPES } from './facilities';
+import type { ChecklistItem, FacilityType, ProviderType } from './types';
 
 /** Edited lists live in `meta`: type id → items. Types not in it use the app's own list. */
 export const CHECKLISTS_KEY = 'checklists';
@@ -32,3 +34,13 @@ export const appliesIn = (i: ChecklistItem, state: string): boolean =>
 /** Documents this provider must have on file to practice at a location in `state`. */
 export const requiredDocs = (p: Pick<Provider, 'provider_type'>, state: string, edits: ChecklistEdits): string[] =>
   (checklistOf(p, edits)?.items ?? []).filter((i) => i.need === 'required' && appliesIn(i, state)).map((i) => i.doc);
+
+/** The facility's list, or null when it does not enroll as itself. */
+export function facilityChecklistOf(l: Pick<Location, 'facility_type'>, edits: ChecklistEdits): FacilityType | null {
+  const t = FACILITY_TYPES.find((x) => x.id === l.facility_type);
+  return t ? { ...t, items: edits[t.id] ?? t.items } : null;
+}
+
+/** Documents this facility needs on file before it can enroll as itself. */
+export const facilityDocs = (l: Pick<Location, 'facility_type' | 'service_state'>, edits: ChecklistEdits): string[] =>
+  (facilityChecklistOf(l, edits)?.items ?? []).filter((i) => i.need === 'required' && appliesIn(i, l.service_state)).map((i) => i.doc);

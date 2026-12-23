@@ -1,3 +1,4 @@
+import { FacilityChecklist } from '../checklists/FacilityChecklist';
 import { ExclusionHistory } from '../checks/ExclusionHistory';
 import { upsert } from '../db/repo';
 import { confirmLocationDefault, defaultText, isLocationDefault } from '../model/defaults';
@@ -75,6 +76,7 @@ export function FacilityDetails({ location }: { location: Location | undefined }
           ))}
         </section>
       </div>
+      <FacilityChecklist key={`list-${l.location_id}`} location={location} />
       <ExclusionHistory key={l.location_id} checks={l.exclusion_checks} />
     </section>
   );

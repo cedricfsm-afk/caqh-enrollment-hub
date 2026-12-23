@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 import { PROVIDER_TYPES } from './catalog';
+import { FACILITY_TYPES } from './facilities';
 import { saveChecklist } from './store';
 import { US_STATES } from '../formlib/states';
 import type { ChecklistItem, Need, ProviderType } from './types';
@@ -14,7 +15,7 @@ const codes = (s: string) => s.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
 /** Changes which documents one provider type needs. Applies to every provider of that type. */
 export function ChecklistEditor({ type, onClose }: { type: ProviderType; onClose: () => void }) {
   const start = toRows(type.items);
-  const own = toRows(PROVIDER_TYPES.find((t) => t.id === type.id)?.items ?? []);
+  const own = toRows([...PROVIDER_TYPES, ...FACILITY_TYPES].find((t) => t.id === type.id)?.items ?? []);
   const [rows, setRows] = useState(start);
   const [add, setAdd] = useState('');
   const same = (a: Row[], b: Row[]) => JSON.stringify(a) === JSON.stringify(b);
@@ -33,7 +34,7 @@ export function ChecklistEditor({ type, onClose }: { type: ProviderType; onClose
   return (
     <Modal label="Edit checklist" className="wide" onClose={close} onSubmit={(e) => void submit(e)}>
       <h2>{type.label} checklist</h2>
-      <p className="hint">Applies to every provider of this type. A needed document that is not on file shows under Missing Docs.</p>
+      <p className="hint">Applies to every {FACILITY_TYPES.some((t) => t.id === type.id) ? 'facility' : 'provider'} of this type. A needed document that is not on file shows under Missing Docs.</p>
       <table aria-label="Checklist">
         <thead><tr><th>Document</th><th>Needed?</th><th>Only in states (blank = all)</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{rows.map((r, i) => (

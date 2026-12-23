@@ -39,3 +39,14 @@ export function parseDate(input: string): string | null {
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
   return isoDate(dt);
 }
+
+/** Typed month → YYYY-MM. Takes MM/YYYY (also with - or .) and YYYY-MM. '' → ''. Anything else → null. */
+export function parseMonth(input: string): string | null {
+  const t = input.trim();
+  if (!t) return '';
+  const a = t.match(/^(\d{1,2})[-/.](\d{4})$/), b = t.match(/^(\d{4})-(\d{1,2})$/);
+  const [y, m] = a ? [a[2], Number(a[1])] : b ? [b[1], Number(b[2])] : ['', 0];
+  return y && m >= 1 && m <= 12 ? `${y}-${pad(m)}` : null;
+}
+/** YYYY-MM → MM/YYYY for display. */
+export const fmtMonth = (s: string): string => s.replace(/^(\d{4})-(\d{2})$/, '$2/$1');

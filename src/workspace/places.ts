@@ -55,23 +55,41 @@ function readScroll(root: HTMLElement): Scroll {
 
 const HANDS_ON = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
-/** Scrolls back once the data is on screen. Gives up after 2 seconds, or as soon as the user takes over. */
-function restoreScroll(root: HTMLElement, scroll: Scroll): () => void {
+/** How long a page must keep its height before its spot counts as reached. */
+const SETTLED_MS = 400;
+
+/**
+ * Scrolls back once the data is on screen, and holds the spot until the page stops growing: cards
+ * above that load late would push it down. Gives up after 2 seconds, or as soon as the user takes over.
+ * The answer stops it and gives the spots it was still holding, so leaving early never saves a half-loaded page.
+ */
+function restoreScroll(root: HTMLElement, scroll: Scroll): () => Scroll {
   const left = new Map(Object.entries(scroll));
   const until = performance.now() + 2000;
+  const steady = new Map<string, { height: number; since: number }>();
   let frame = 0;
-  const stop = () => {
+  const held = new Set<HTMLElement>();
+  const stop = (): Scroll => {
     cancelAnimationFrame(frame);
     HANDS_ON.forEach((e) => window.removeEventListener(e, stop, true));
+    held.forEach((el) => { el.style.overflowAnchor = ''; });
+    const rest = Object.fromEntries(left);
+    left.clear();
+    return rest;
   };
   const step = () => {
+    const now = performance.now();
     for (const [s, top] of left) {
-      const el = root.querySelector(s);
+      const el = root.querySelector<HTMLElement>(s);
       if (!el) continue;
-      el.scrollTop = top;
-      if (Math.abs(el.scrollTop - top) < 2) left.delete(s);
+      // The browser moves the page itself when something above grows. Not while the spot is held.
+      if (!held.has(el)) { held.add(el); el.style.overflowAnchor = 'none'; }
+      if (Math.abs(el.scrollTop - top) >= 2) el.scrollTop = top;
+      const last = steady.get(s);
+      if (Math.abs(el.scrollTop - top) >= 2 || last?.height !== el.scrollHeight) steady.set(s, { height: el.scrollHeight, since: now });
+      else if (now - last.since > SETTLED_MS) left.delete(s);
     }
-    if (!left.size || performance.now() > until) return stop();
+    if (!left.size || now > until) { stop(); return; }
     frame = requestAnimationFrame(step);
   };
   HANDS_ON.forEach((e) => window.addEventListener(e, stop, true));
@@ -92,14 +110,13 @@ function closeDialog(root: HTMLElement): boolean {
  */
 export function usePlaces(ref: RefObject<HTMLElement | null>, onMove: () => void) {
   const [place, setPlace] = useState<Place>(start);
-  const stopRestore = useRef<() => void>(() => undefined);
+  const stopRestore = useRef<() => Scroll>(() => ({}));
   const moved = useRef(onMove);
   useEffect(() => { moved.current = onMove; });
 
   const leaveSpot = useCallback((root: HTMLElement | null) => {
     if (!root) return;
-    stopRestore.current();
-    const scroll = readScroll(root);
+    const scroll = { ...readScroll(root), ...stopRestore.current() };
     trail[at]!.scroll = scroll;
     seen.set(screenKey(trail[at]!.place), scroll);
   }, []);
