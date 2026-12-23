@@ -268,10 +268,11 @@ export interface CaqhProfile {
   disclosure_notes?: Record<string, string>;
 }
 
-export type ProviderStatus = 'Active' | 'Terminated';
+/** Of a provider or a facility. */
+export type RecordStatus = 'Active' | 'Terminated';
 /** Nothing about CAQH is asked of this provider. */
 export const withoutCaqh = (p: Pick<Provider, 'no_caqh' | 'caqh_id'>): boolean => !!p.no_caqh && !p.caqh_id.trim();
-export const isTerminated = (p: Pick<Provider, 'status'>): boolean => p.status === 'Terminated';
+export const isTerminated = (p: { status?: RecordStatus }): boolean => p.status === 'Terminated';
 
 export interface HospitalPrivilege {
   id: string;
@@ -373,7 +374,7 @@ export interface Provider {
   /** NPPES taxonomies. The primary one is mirrored into taxonomy_primary. Missing on older records. */
   taxonomies?: Taxonomy[];
   /** Missing = Active. Terminated providers are hidden from rosters unless shown on purpose. */
-  status?: ProviderStatus;
+  status?: RecordStatus;
   termination_date?: string; // YYYY-MM-DD
   /** Default 'N/A'. Missing on older records. */
   ethnicity?: string;
@@ -388,6 +389,9 @@ export interface Provider {
 
 export interface Location {
   location_id: string;
+  /** Missing = Active. A terminated facility is left out of rosters, Today and Expirations. */
+  status?: RecordStatus;
+  termination_date?: string; // YYYY-MM-DD
   group_name: string;
   dba_name: string;
   group_npi: string;

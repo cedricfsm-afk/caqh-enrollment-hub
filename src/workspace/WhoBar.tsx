@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Assignment, Location, Provider } from '../model/types';
+import { isTerminated, type Assignment, type Location, type Provider } from '../model/types';
 import { locationName, providerName } from '../export/roster';
 import { PickMenu, pickSummary } from '../ui/PickMenu';
 import type { Picks } from './picks';
@@ -7,7 +7,7 @@ import type { Picks } from './picks';
 /** The facility, with its group when that is a different name. */
 const placeName = (l: Location) => {
   const name = locationName(l);
-  return l.group_name && l.group_name !== name ? `${name} (${l.group_name})` : name;
+  return `${l.group_name && l.group_name !== name ? `${name} (${l.group_name})` : name}${isTerminated(l) ? ' (terminated)' : ''}`;
 };
 
 /**

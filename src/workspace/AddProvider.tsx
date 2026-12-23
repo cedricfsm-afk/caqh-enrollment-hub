@@ -43,7 +43,7 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
   const [d, setD] = useState<Draft>({});
   const [noCaqh, setNoCaqh] = useState(true);
-  const [at, setAt] = useState<string[]>(locationId ? [locationId] : []);
+  const [at, setAt] = useState<string[]>(locationId && !locations.some((l) => l.location_id === locationId && isTerminated(l)) ? [locationId] : []);
   const [error, setError] = useState('');
   const [added, setAdded] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -137,7 +137,7 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
         <div className="form-section">
           <h3>Locations</h3>
           {!locations.length && <p className="hint">None yet. You can add one later.</p>}
-          {locations.map((l) => (
+          {locations.filter((l) => !isTerminated(l)).map((l) => (
             <label key={l.location_id} className="same-as"><span><input type="checkbox" checked={at.includes(l.location_id)}
               onChange={(e) => setAt((c) => (e.target.checked ? [...c, l.location_id] : c.filter((x) => x !== l.location_id)))} /> {locationLabel(l)}</span></label>
           ))}

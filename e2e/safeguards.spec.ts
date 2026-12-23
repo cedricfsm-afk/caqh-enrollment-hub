@@ -40,6 +40,6 @@ test('first-run card ticks itself off; a form lists its defaults; terminating li
   await form.getByRole('button', { name: /^Terminate SAMPLE-Rivera/ }).click();
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   await page.getByRole('button', { name: 'Roster Export', exact: true }).click();
-  await expect(page.getByText(/left out because the provider is terminated/)).toBeVisible();
+  await expect(page.getByText(/left out because the provider or facility is terminated/)).toBeVisible();
   expect(offenders).toEqual([]);
 });

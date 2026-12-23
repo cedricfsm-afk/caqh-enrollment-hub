@@ -32,7 +32,9 @@ const NEED_DAYS = 90;
 export function buildReport(d: ReportInput, scope: ReportScope, o: ReportOptions, today = todayIso()): Report {
   const loc = new Map(d.locations.map((l) => [l.location_id, l]));
   const pay = new Map(d.payers.map((p) => [p.payer_id, p]));
-  const mine = d.enrollments.filter((e) => (scope.kind === 'location' ? e.location_id === scope.id : e.provider_id === scope.id) && pay.has(e.payer_id) && loc.has(e.location_id));
+  // A terminated facility keeps only its requests to leave a payer.
+  const mine = d.enrollments.filter((e) => (scope.kind === 'location' ? e.location_id === scope.id : e.provider_id === scope.id) && pay.has(e.payer_id) && loc.has(e.location_id)
+    && (e.enrollment_action === 'Termination' || !isTerminated(loc.get(e.location_id)!)));
   const ids = new Set(mine.map((e) => e.provider_id));
   // A terminated provider stays only while a request to leave a payer is on the list.
   const people = d.providers.filter((p) => (scope.kind === 'provider' ? p.provider_id === scope.id : ids.has(p.provider_id) && (!isTerminated(p) || mine.some((e) => e.provider_id === p.provider_id && e.enrollment_action === 'Termination'))))

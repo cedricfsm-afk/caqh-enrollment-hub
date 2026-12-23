@@ -27,7 +27,8 @@ export interface RevalPlan { changes: RevalChange[]; rows: number; matched: numb
 const place = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
 /** Reads CMS's Revalidation Due Date List and finds our Medicare enrollments and groups by NPI and state. Changes nothing. */
-export async function planRevalidation(file: Blob, data: { providers: Provider[]; locations: Location[]; enrollments: Enrollment[] }, onProgress?: (d: number) => void, today = todayIso()): Promise<RevalPlan> {
+export async function planRevalidation(file: Blob, all: { providers: Provider[]; locations: Location[]; enrollments: Enrollment[] }, onProgress?: (d: number) => void, today = todayIso()): Promise<RevalPlan> {
+  const data = { ...all, locations: all.locations.filter((l) => !isTerminated(l)) };
   const prov = new Map(data.providers.filter((p) => !isTerminated(p) && p.individual_npi).map((p) => [p.provider_id, p]));
   const loc = new Map(data.locations.map((l) => [l.location_id, l]));
   const wanted = new Set([...[...prov.values()].map((p) => p.individual_npi), ...data.locations.map((l) => l.group_npi)].filter(Boolean));

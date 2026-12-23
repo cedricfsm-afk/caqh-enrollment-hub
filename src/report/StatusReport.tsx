@@ -28,7 +28,7 @@ export function StatusReport() {
   const [msg, setMsg] = useState('');
   const [emailing, setEmailing] = useState(false);
   const choices = useMemo(() => (!data ? [] : kind === 'location'
-    ? data.locations.map((l) => ({ id: l.location_id, name: locationName(l) }))
+    ? data.locations.map((l) => ({ id: l.location_id, name: `${locationName(l)}${isTerminated(l) ? ' (terminated)' : ''}` }))
     : data.providers.filter((p) => !isTerminated(p)).map((p) => ({ id: p.provider_id, name: providerName(p) }))).sort((a, b) => a.name.localeCompare(b.name)), [data, kind]);
   const id = choices.some((c) => c.id === picked) ? picked : choices[0]?.id ?? '';
   const report = useMemo(() => (data && id ? buildReport(data, { kind, id }, { needs, notes }, today) : null), [data, kind, id, needs, notes, today]);

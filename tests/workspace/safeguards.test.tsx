@@ -99,7 +99,7 @@ describe('terminating a provider', () => {
     expect(mine(withoutTerminated(s))).toHaveLength(0);
     expect(mine(withoutTerminated(s, true)).map((r) => r.enrollment?.payer_id)).toEqual(['tmhp']);
     render(<RosterExport onFix={() => undefined} />);
-    expect(await screen.findByText(/1 termination request is left out because the provider is terminated/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 termination request is left out because the provider or facility is terminated/)).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Include' }));
     expect(await screen.findByText(/Including 1 termination request/)).toBeInTheDocument();
   });
