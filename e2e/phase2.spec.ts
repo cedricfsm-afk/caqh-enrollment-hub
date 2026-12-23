@@ -30,7 +30,7 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   // One table and one file per payer.
   await expect(dlg.getByRole('table', { name: /^Roster preview: / })).toHaveCount(2);
   const superior = dlg.getByRole('table', { name: 'Roster preview: Superior (TX)' });
-  await expect(superior.locator('td.blank-required').first()).toHaveCSS('background-color', 'rgb(255, 243, 163)');
+  await expect(superior.locator('td.blank-required').first()).toHaveCSS('background-color', 'rgb(255, 248, 207)');
 
   // Phase 3: the Superior row is BLOCKED, so the pre-export gate asks first.
   await dlg.getByRole('button', { name: 'Export 2 CSVs (zip)' }).click();

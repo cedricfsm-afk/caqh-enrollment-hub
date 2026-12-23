@@ -8,7 +8,7 @@
   --ok: #146c2e; --ok-bg: #dcf5e3; --ok-line: #9fd9b0;
   --warn: #7a4b00; --warn-bg: #fff1d1; --warn-line: #f0c766;
   --bad: #a4161a; --bad-bg: #fde4e1; --bad-line: #f2a39b;
-  --info: #1d5fa8; --info-bg: #e1edfb; --select-bg: #e2efed; --chip-bg: #e9eae2; --band: #eef0e8; --blank: #fff3a3;
+  --info: #1d5fa8; --info-bg: #e1edfb; --select-bg: #e2efed; --chip-bg: #e9eae2; --band: #eef0e8; --blank: #fff8cf;
   --soon: #9a3412; --soon-bg: #ffe8d6;
   --violet: #5846ad; --violet-bg: #ebe8fb;
   --scrim: rgba(14, 36, 34, .45);
@@ -627,3 +627,83 @@ section.today { padding: var(--gutter); display: grid; grid-auto-rows: max-conte
 .matrix td button.pill-ready { color: var(--muted); } .matrix td button.pill:not(.pill-ready) { font-weight: 600; }
 .matrix td button.pill:hover { text-decoration: underline; }
 .matrix td button.quiet { min-height: 24px; padding: 0 var(--s1); font-size: 0.75rem; }
+
+/* ---------- Quiet and compact, every screen ----------
+   Status is a small dot plus plain words. A filled badge is kept for nothing but the tab count. */
+.badge:is(.ok, .warn, .bad), span.pill, .win {
+  background: none; border: 0; padding: 0; border-radius: 0; font-size: 0.75rem; font-weight: 400; letter-spacing: 0; color: var(--ink); white-space: nowrap; }
+.badge:is(.ok, .warn, .bad)::before, span.pill::before, .win::before {
+  content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--dot, var(--muted)); vertical-align: 1px; }
+.badge.ok, .pill-ready { --dot: var(--ok); } .badge.warn, .pill-warn { --dot: var(--warn-line); } .badge.bad, .pill-blocked { --dot: var(--bad); } .pill-info { --dot: var(--info); }
+.win { --dot: var(--w); } .win.w-docs { --dot: var(--muted); } .win.w-expired { color: var(--bad); font-weight: 600; }
+.badge:not(.ok, .warn, .bad) { background: none; padding: 0; color: var(--muted); }
+.roster-preview span.pill { margin-left: var(--s2); }
+
+/* Filters: label beside its box, one row. */
+.exp-filters { gap: var(--s2) var(--s4); align-items: center; }
+.exp-filters label:not(.inline), .export-controls .stack { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.exp-filters :is(select, input[type=search]), .export-controls .stack select { min-height: 1.75rem; font-size: 0.8125rem; }
+.export-controls { gap: var(--s2) var(--s4); align-items: center; } .export-controls .inline { min-height: 1.75rem; }
+/* Tick-box groups: the group name leads the row, no box around it. */
+.status-filter, .roster-panel .status-filter { border: 0; background: none; padding: 0; gap: 2px var(--s3); align-items: center; }
+.status-filter legend { float: left; padding: 0; margin-right: var(--s1); font-size: 0.75rem; color: var(--muted); line-height: 1.75rem; }
+.status-filter label.inline { font-size: 0.8125rem; }
+.view input[type=checkbox] { width: 16px; height: 16px; }
+
+/* Tables */
+.task-table, .form-finder table { font-size: 0.8125rem; }
+.task-table :is(th, td), .form-finder :is(th, td) { padding: 4px 6px; }
+.view td :is(button, .button) { min-height: 1.625rem; padding: 0 var(--s2); font-size: 0.75rem; }
+.view .queue td :is(input, select) { min-height: 1.625rem; font-size: 0.75rem; }
+
+/* Today */
+section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
+.today .card h3 { font-size: 0.9375rem; margin-bottom: var(--s2); }
+.task-table td b { font-weight: 600; } .task-table td:nth-child(3) .sub { display: inline; margin-left: var(--s1); font-size: 0.75rem; }
+.do-now .late { font-weight: 400; }
+.monthly-row { padding: var(--s1) 0; font-size: 0.8125rem; } .monthly-row > span:first-child { display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
+.monthly-row > button { min-height: 1.625rem; font-size: 0.75rem; padding: 0 var(--s2); }
+
+/* Expirations: one line of counts, a small calendar, the wide list first in weight */
+.kpis { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.kpi, .kpi.w-docs { display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s3); margin: 0; min-height: var(--control-h); border-radius: var(--radius); border-color: var(--line); background: var(--panel); }
+.kpi::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--w); } .kpi.w-docs::before { background: var(--muted); }
+.kpi .n { font-size: 0.9375rem; color: var(--ink); } .kpi .l { font-size: 0.8125rem; font-weight: 400; color: var(--muted); } .kpi.w-expired .n { color: var(--bad); }
+.exp-body { grid-template-columns: 280px minmax(0, 1fr); }
+.calendar, .queue { padding: var(--s3); border-radius: 8px; } .queue { min-width: 0; overflow-x: auto; }
+.cal-head { gap: var(--s1); } .cal-head h3 { font-size: 0.8125rem; } .cal-head button { min-height: 1.625rem; padding: 0 var(--s2); font-size: 0.75rem; }
+.cal-grid { gap: 2px; } .cal-cell { min-height: 34px; gap: 2px; padding: 2px 3px; border-color: transparent; } .cal-cell:disabled { border-color: transparent; background: none; }
+.cal-cell:not(:disabled) { border-color: var(--control-line); } .cal-cell .d { font-weight: 400; } .cal-cell:not(:disabled) .d { font-weight: 700; }
+.cal-cell .chip:not(.more) { height: 4px; padding: 0; border-radius: 2px; font-size: 0; background: var(--w); flex: none; } .chip.more { background: none; padding: 0; line-height: 1; }
+@media (max-width: 1100px) { .exp-body { grid-template-columns: 1fr; } .calendar { max-width: 320px; } }
+
+/* Forms & Exports */
+.hub-head { padding-block: var(--s2); }
+.pdf-notice { background: none; color: var(--muted); font-weight: 400; padding: 0; }
+.pdf-map { max-width: 1000px; font-size: 0.8125rem; } .pdf-map :is(th, td) { padding: 2px var(--s2); vertical-align: middle; } .pdf-map :is(th, td):last-child { width: 380px; }
+.pdf-map select { min-height: 1.625rem; font-size: 0.8125rem; }
+.roster-panel { gap: var(--s3); padding-top: var(--s3); }
+.roster-panel .scope-filter { padding: 2px var(--s3) var(--s2); gap: 0 var(--s3); font-size: 0.8125rem; }
+.roster-panel .payer-filter { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.payer-pick { border: 0; padding: 0; } .payer-pick .hint { font-size: 0.6875rem; } .payer-pick button.link { color: var(--muted); text-decoration: none; font-size: 0.6875rem; }
+.payer-pick button.link:is(:hover, :focus-visible) { color: var(--brand); text-decoration: underline; }
+.scope-loc { border: 0; padding: 0; gap: 0; margin-right: var(--s5); } .scope-loc > label.inline { padding-left: var(--s4); }
+.roster-block { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); } .roster-block > * { margin: 0; } .roster-block > .roster-preview { flex: 1 0 100%; width: 100%; }
+.roster-block .hint { font-size: 0.75rem; } .roster-section button { min-height: 1.625rem; font-size: 0.75rem; font-weight: 400; padding: 0 var(--s2); }
+.missing-note { background: none; padding: 0; }
+.status-report .card { padding: var(--s3) var(--s4); margin: 0; } .status-report .card h3 { margin-bottom: var(--s2); font-size: 0.875rem; }
+.status-report h4 { margin-top: var(--s2); font-size: 0.8125rem; } .status-report ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--s5); font-size: 0.8125rem; }
+.report-counts { gap: var(--s4); }
+
+/* Pop-ups */
+.modal { gap: var(--s2); } .imp :is(td, th) { padding-block: 2px; } .imp { font-size: 0.8125rem; } .imp select { min-height: 1.625rem; font-size: 0.8125rem; }
+.modal .grid.beside { gap: var(--s2) var(--s4); } .modal .grid.beside label { grid-template-columns: 6.25rem minmax(0, 1fr); align-items: center; font-size: 0.8125rem; color: var(--muted); }
+.clear-all { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s2); justify-items: start; }
+.expirations { gap: var(--s3); } .exp-filters .status-filter + label { margin-left: 0; }
+.exp-filters { gap: var(--s2) var(--s3); } .exp-filters :is(select, input[type=search]) { width: auto; max-width: 9rem; } .exp-filters .status-filter { gap: 2px var(--s2); }
+.exp-filters button { min-height: 1.75rem; font-size: 0.75rem; }
+.today .exp-filters button { font-size: 0.8125rem; } .today .exp-filters :is(select, input[type=search]) { max-width: 14rem; }
+.form-finder .exp-filters label:first-child input { flex: 1; max-width: none; } .form-finder .exp-filters select { max-width: 13rem; }
+.form-finder > .muted { margin: 0; }
+.queue td:nth-child(2), .queue td:nth-child(5) { white-space: nowrap; }
+.modal > button:last-child { justify-self: end; }

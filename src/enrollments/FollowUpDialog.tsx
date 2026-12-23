@@ -37,7 +37,7 @@ export function FollowUpDialog({ enrollment: e, payer, who, where, onClose }: { 
       <h2>Log follow-up</h2>
       <p className="hint">{who} · {payer.name} · {where}{payer.phone ? ` · Payer phone ${payer.phone}` : ''}</p>
       <label>What happened<textarea className="follow-note" rows={3} value={note} required onChange={(ev) => setNote(ev.target.value)} placeholder="e.g. Application received, in committee review" /></label>
-      <div className="grid">
+      <div className="grid beside">
         <label>Date<DateInput value={date} onChange={setDate} /></label>
         <label>How<select value={method} onChange={(ev) => setMethod(ev.target.value as ContactMethod)}>{CONTACT_METHODS.map((m) => <option key={m}>{m}</option>)}</select></label>
         <label>Spoke to<input value={contact} onChange={(ev) => setContact(ev.target.value)} /></label>
