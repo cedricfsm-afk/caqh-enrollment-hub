@@ -66,6 +66,7 @@ it('the banner names each problem and its button fixes it', async () => {
   await runAuto({ force: true });
   expect(await screen.findByText(/disk may be full/)).toBeInTheDocument();
   dir.failWrite = null;
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled());
   await u.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
 
@@ -73,7 +74,14 @@ it('the banner names each problem and its button fixes it', async () => {
   await runAuto({ force: true });
   const next = new FakeDir('New place');
   picker.mockResolvedValue(next.dir);
-  await u.click(await screen.findByRole('button', { name: 'Choose folder' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Choose folder' })).toBeEnabled());
+  await u.click(screen.getByRole('button', { name: 'Choose folder' }));
   await waitFor(() => expect(next.files.size).toBe(1));
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+
+  // The banner goes away before the backup is done. Once it is, the button is ready for the next problem.
+  await waitFor(async () => expect((await loadAuto())!.lastSavedAt).not.toBeNull());
+  next.access = 'prompt';
+  await runAuto({ force: true });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Allow folder' })).toBeEnabled());
 });

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
@@ -46,6 +46,18 @@ describe('enrollment matrix', () => {
     await u.tab();
     await waitFor(async () => expect(await db.enrollments.get(['sample-prov-1', 'sample-loc-1', 'aetna'])).toMatchObject({
       status: 'In Review', enrollment_action: 'Add Location', tracking_ref_no: 'AET-42', effective_date_requested: '2027-01-01',
+    }));
+  });
+
+  it('keeps both of two edits made before the first one is shown', async () => {
+    const u = userEvent.setup();
+    render(<EnrollmentMatrix providerId="sample-prov-1" locationId="sample-loc-1" />);
+    await u.click(within(await row('Aetna')).getByRole('button', { name: 'Details' }));
+    const details = await screen.findByRole('group', { name: 'Aetna enrollment details' });
+    fireEvent.change(within(details).getByLabelText('Status'), { target: { value: 'In Review' } });
+    fireEvent.change(within(details).getByLabelText('Action'), { target: { value: 'Add Location' } });
+    await waitFor(async () => expect(await db.enrollments.get(['sample-prov-1', 'sample-loc-1', 'aetna'])).toMatchObject({
+      status: 'In Review', enrollment_action: 'Add Location',
     }));
   });
 

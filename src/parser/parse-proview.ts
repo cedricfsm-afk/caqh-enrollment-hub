@@ -119,11 +119,11 @@ function blocks(ps: Pair[], start: string[]): Pair[][] {
   }
   return out;
 }
-const yes = (s?: string) => /^y/i.test(s ?? '');
+export const yes = (s?: string) => /^y/i.test(s ?? '');
 const money = (s: string) => s.replace(/[$,\s]/g, '').replace(/\.00$/, '');
-const year = (s?: string) => (s ?? '').match(/(\d{4})\s*$/)?.[1] ?? s;
+export const year = (s?: string) => (s ?? '').match(/(\d{4})\s*$/)?.[1] ?? s;
 
-const iso = (s?: string) => {
+export const iso = (s?: string) => {
   const m = (s ?? '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : (s ?? '').trim();
 };
@@ -132,26 +132,31 @@ const iso = (s?: string) => {
  * Every active license, main one first. Active = status not inactive/expired, and
  * not past its expiration date. Main = TX, not an RN/LVN base license, practicing there.
  */
-function activeLicenses(ps: Pair[], today: string): ProviderLicense[] {
-  const end = idx(ps, L.deaHave);
-  const all = blocks(end < 0 ? ps : ps.slice(0, end), L.licenseState).map((b) => ({
-    practice: yes(get(b, L.licensePractice)),
-    lic: {
-      state: (get(b, L.licenseState) ?? '').toUpperCase(), number: get(b, L.licenseNumber) ?? '',
-      type: get(b, L.licenseType) ?? '', status: get(b, L.licenseStatus) ?? '',
-      issue_date: iso(get(b, L.licenseIssue)), exp_date: iso(get(b, L.licenseExp)),
-      practicing: yn(get(b, L.licensePractice)),
-    },
-  }));
-  const active = all.filter(({ lic }) => lic.number && !L.inactiveStatus.test(lic.status)
+export function activeLicenses(all: ProviderLicense[], today: string): ProviderLicense[] {
+  const active = all.filter((lic) => lic.number && !L.inactiveStatus.test(lic.status)
     && !(/^\d{4}-\d{2}-\d{2}$/.test(lic.exp_date) && lic.exp_date < today));
-  const score = ({ lic, practice }: (typeof all)[number]) =>
-    (lic.state === 'TX' ? 8 : 0) + (/^(RN|LVN|LPN)$/i.test(lic.type) ? 0 : 4) + (practice ? 2 : 0) + (/^active$/i.test(lic.status) ? 1 : 0);
-  return active.sort((a, b) => score(b) - score(a)).map((x) => x.lic);
+  const score = (lic: ProviderLicense) =>
+    (lic.state === 'TX' ? 8 : 0) + (/^(RN|LVN|LPN)$/i.test(lic.type) ? 0 : 4) + (lic.practicing === 'Yes' ? 2 : 0) + (/^active$/i.test(lic.status) ? 1 : 0);
+  return active.sort((a, b) => score(b) - score(a));
+}
+
+function parseLicenses(ps: Pair[]): ProviderLicense[] {
+  const end = idx(ps, L.deaHave);
+  return blocks(end < 0 ? ps : ps.slice(0, end), L.licenseState).map((b) => ({
+    state: (get(b, L.licenseState) ?? '').toUpperCase(), number: get(b, L.licenseNumber) ?? '',
+    type: get(b, L.licenseType) ?? '', status: get(b, L.licenseStatus) ?? '',
+    issue_date: iso(get(b, L.licenseIssue)), exp_date: iso(get(b, L.licenseExp)),
+    practicing: yn(get(b, L.licensePractice)),
+  }));
 }
 
 /** Latest policy (by current expiration date), then the one before it. */
-function latestPolicies(ins: Pair[]): MalpracticePolicy[] {
+export const latestPolicies = (all: MalpracticePolicy[]): MalpracticePolicy[] => [...all]
+  .sort((a, b) => b.exp_date.localeCompare(a.exp_date) || b.effective_date.localeCompare(a.effective_date))
+  .slice(0, 2)
+  .map((m) => ({ ...m, per_claim: money(m.per_claim), aggregate: money(m.aggregate) }));
+
+function parsePolicies(ins: Pair[]): MalpracticePolicy[] {
   return blocks(ins, L.policyNumber)
     .map((b) => ({
       carrier: get(b, L.carrier) ?? '', policy_no: get(b, L.policyNumber) ?? '',
@@ -162,13 +167,11 @@ function latestPolicies(ins: Pair[]): MalpracticePolicy[] {
       state: (get(b, L.locState) ?? '').toUpperCase(), zip: get(b, L.locZip) ?? '', phone: get(b, ['Phone Number']) ?? '',
       coverage_type: get(b, ['Type of coverage']) ?? '', individual: yn(get(b, ['Individual Coverage'])),
       self_insured: yn(get(b, ['Self-Insured?', 'Self-Insured'])),
-    }))
-    .sort((a, b) => b.exp_date.localeCompare(a.exp_date) || b.effective_date.localeCompare(a.effective_date))
-    .slice(0, 2);
+    }));
 }
 
 /** MM/YYYY (or MM/DD/YYYY) to YYYY-MM. */
-const ym = (s?: string) => {
+export const ym = (s?: string) => {
   const m = (s ?? '').trim().match(/^(\d{1,2})\/(?:\d{1,2}\/)?(\d{4})$/);
   return m ? `${m[2]}-${m[1].padStart(2, '0')}` : (s ?? '').trim();
 };
@@ -195,13 +198,17 @@ function parseWork(es: Entry[] = []): Array<Omit<WorkHistoryItem, 'id'>> {
     state: (get(b, L.locState) ?? '').toUpperCase(), zip: get(b, L.locZip) ?? '',
     phone: get(b, ['Phone Number']) ?? '', fax: get(b, ['Fax Number']) ?? '', reason_left: get(b, L.jobLeftWhy) ?? '',
   }));
-  if (gapPairs.length && jobs.length) {
-    // Gap records repeat Start Date / End Date / Gap Explanation.
-    const gaps = blocks(gapPairs, L.jobStart);
-    for (const gp of gaps) {
-      const why = get(gp, L.gapExplain) ?? '';
+  // Gap records repeat Start Date / End Date / Gap Explanation.
+  return attachGaps(jobs, blocks(gapPairs, L.jobStart).map((gp) => ({
+    start: ym(get(gp, L.jobStart)), end: ym(get(gp, L.jobEnd)), explanation: get(gp, L.gapExplain) ?? '',
+  })));
+}
+
+/** Put each gap explanation on the job that ended last before the gap (else the job after it). Changes and returns `jobs`. */
+export function attachGaps(jobs: Array<Omit<WorkHistoryItem, 'id'>>, gaps: CaqhProfile['gaps']): Array<Omit<WorkHistoryItem, 'id'>> {
+  if (jobs.length) {
+    for (const { start: from, end: to, explanation: why } of gaps) {
       if (!why) continue;
-      const from = ym(get(gp, L.jobStart)), to = ym(get(gp, L.jobEnd));
       const before = jobs.filter((j) => j.end_date !== 'Present' && j.end_date <= from).sort((x, y) => y.end_date.localeCompare(x.end_date))[0];
       const after = jobs.filter((j) => j.start_date >= to).sort((x, y) => x.start_date.localeCompare(y.start_date))[0];
       const job = before ?? after ?? jobs[0];
@@ -221,7 +228,7 @@ const LOC_SUBS = [
 ].map(key);
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const TIME = /^(\d{1,2}:\d{2}\s*[AP]M|none|closed)$/i;
-const yn = (s?: string): YesNo => (s === undefined || !s.trim() ? '' : yes(s) ? 'Yes' : /^n/i.test(s) ? 'No' : '');
+export const yn = (s?: string): YesNo => (s === undefined || !s.trim() ? '' : yes(s) ? 'Yes' : /^n/i.test(s) ? 'No' : '');
 
 /** Text of a heading-like entry: a heading, or a label with no value. */
 const headText = (e: Entry) => key(e.kind === 'head' ? e.text : e.kind === 'pair' && !e.value ? e.label : '');
@@ -481,7 +488,7 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
   const P = (s: ProviewSection) => pairsOf(sec.get(s));
   const personal = P('personal'), ids = P('ids'), edu = P('education'), spec = P('specialty'), ins = P('insurance');
   const all = [...sec.values()].flatMap(pairsOf);
-  const raw: Partial<Record<keyof Provider | 'ssn', string>> = {};
+  const raw: RawFields = {};
   const forced: Partial<Record<string, Confidence>> = {};
 
   raw.legal_first_name = get(personal, L.firstName);
@@ -515,14 +522,7 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
     raw.board_cert_exp = get(board, L.boardExp);
   }
 
-  const licenses = activeLicenses(ids, today);
-  const lic = licenses[0];
-  if (lic) {
-    raw.primary_license_state = lic.state;
-    raw.primary_license_number = lic.number;
-    raw.primary_license_effective = lic.issue_date;
-    raw.primary_license_exp = lic.exp_date;
-  }
+  const licenses = activeLicenses(parseLicenses(ids), today);
   const dIdx = idx(ids, L.deaHave);
   if (dIdx >= 0) {
     const cds = idx(ids, L.deaEnd, dIdx);
@@ -542,19 +542,28 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
   const res = get([...P('training'), ...edu], L.residencyEnd);
   raw.residency_completion_year = res === undefined ? undefined : year(res);
 
-  const malpracticePolicies = latestPolicies(ins);
-  const pol = malpracticePolicies[0];
-  if (pol) {
-    raw.malpractice_policy_no = pol.policy_no;
-    raw.malpractice_carrier = pol.carrier;
-    raw.malpractice_per_claim = pol.per_claim;
-    raw.malpractice_aggregate = pol.aggregate;
-    raw.malpractice_exp = pol.exp_date;
-  }
-
+  const malpracticePolicies = latestPolicies(parsePolicies(ins));
   const answers = P('disclosures').filter((p) => /^\d+\./.test(p.label) && p.value);
   if (answers.length) raw.adverse_action_disclosed = answers.some((p) => yes(p.value)) ? 'Yes' : 'No';
 
+  return {
+    ok: true, ...buildProvider(raw, licenses, malpracticePolicies, forced), profile: parseProfile(sec, ids, spec),
+    practiceLocations: parseLocations(sec.get('locations')), workHistory: parseWork(sec.get('work')), licenses, malpracticePolicies,
+  };
+}
+
+export type RawFields = Partial<Record<keyof Provider | 'ssn', string>>;
+
+/**
+ * Provider fields from the raw printed answers plus the main license and latest policy, checked by
+ * CAQH_FIELD_MAP. An undefined raw value means its label was not found. The SSN comes back apart.
+ */
+export function buildProvider(fields: RawFields, [lic]: ProviderLicense[], [pol]: MalpracticePolicy[], forced: Partial<Record<string, Confidence>> = {}) {
+  const raw: RawFields = {
+    ...fields,
+    ...(lic && { primary_license_state: lic.state, primary_license_number: lic.number, primary_license_effective: lic.issue_date, primary_license_exp: lic.exp_date }),
+    ...(pol && { malpractice_policy_no: pol.policy_no, malpractice_carrier: pol.carrier, malpractice_per_claim: pol.per_claim, malpractice_aggregate: pol.aggregate, malpractice_exp: pol.exp_date }),
+  };
   const provider: Partial<Provider> = {};
   const confidence: Record<string, Confidence> = {};
   let ssnPlain: string | undefined;
@@ -575,6 +584,5 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
       confidence[rule.field] = conf;
     }
   }
-  return { ok: true, provider, confidence, profile: parseProfile(sec, ids, spec), practiceLocations: parseLocations(sec.get('locations')), workHistory: parseWork(sec.get('work')),
-    licenses, malpracticePolicies: malpracticePolicies.map((m) => ({ ...m, per_claim: money(m.per_claim), aggregate: money(m.aggregate) })), ssnPlain };
+  return { provider, confidence, ssnPlain };
 }
