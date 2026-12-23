@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { db } from '../db/db';
 import { providerName } from '../expirations/items';
 import { fmtDate } from '../model/dates';
@@ -22,7 +22,6 @@ const COLUMNS = 6;
 function LoginRow({ login, who, onEdit }: Opened & { onEdit: () => void }) {
   const [shown, setShown] = useState<LoginSecret | null>(null);
   const [bad, setBad] = useState(who === null);
-  const text = useRef<HTMLElement>(null);
   // A saved change closes what was open.
   useEffect(() => { setShown(null); setBad(who === null); }, [login, who]);
   useEffect(() => {
@@ -35,37 +34,37 @@ function LoginRow({ login, who, onEdit }: Opened & { onEdit: () => void }) {
     if (s) setShown(s); else setBad(true);
   };
   const url = cleanUrl(login.url);
-  const any = login.has_password || login.has_notes;
+  /** Dots until Show is pressed. Copy works either way. */
+  const hidden = (what: string, has: boolean, open: ReactNode, load: () => Promise<string>) => (!has ? <span className="muted">None</span> : (
+    <span className="login-value">
+      {open || <span className="dots" role="img" aria-label="Hidden">••••••••</span>}
+      <CopyButton label={`${login.site} ${what}`} value="hidden" load={load} onBlocked={() => void reveal()} />
+    </span>
+  ));
   return (
     <>
       <tr>
         <th scope="row">{url ? <a href={url} target="_blank" rel="noopener noreferrer" title="Opens the site in a new tab">{login.site} <ExternalIcon /></a> : login.site}</th>
         {bad ? <td colSpan={2} className="warning">Locked on another computer. Edit to type it again.</td> : (
           <>
-            <td>{who?.username ? <CopyButton label={`${login.site} username`} value={who.username} /> : <span className="muted">None</span>}</td>
-            <td>
-              <span className="login-pass">
-                {login.has_password
-                  ? shown ? <code ref={text}>{shown.password}</code> : <span className="dots" aria-label="Hidden">••••••••</span>
-                  : <span className="muted">None</span>}
-                {login.has_password && <CopyButton label={`${login.site} password`} value="hidden" onBlocked={() => void reveal()}
-                  load={async () => { const s = shown ?? await openSecret(login); if (!s) throw new Error('unreadable'); return s.password; }} />}
-                {any && <button type="button" className="quiet" aria-expanded={!!shown} aria-label={`${shown ? 'Hide' : 'Show'} ${login.site} ${login.has_password ? 'password' : 'notes'}`}
-                  onClick={() => (shown ? setShown(null) : void reveal())}>{shown ? 'Hide' : login.has_password ? login.has_notes ? 'Show with notes' : 'Show' : 'Show notes'}</button>}
-              </span>
-            </td>
+            <td>{hidden('username', !!who?.username, shown && <span className="copy-value">{who?.username}</span>, async () => who!.username)}</td>
+            <td>{hidden('password', login.has_password, shown && <code>{shown.password}</code>, async () => { const s = shown ?? await openSecret(login); if (!s) throw new Error('unreadable'); return s.password; })}</td>
           </>
         )}
         <td>{who?.code_to}</td>
-        <td>{login.password_set_on && fmtDate(login.password_set_on)}</td>
-        <td className="end"><button type="button" aria-label={`Edit ${login.site} login`} onClick={onEdit}>Edit</button></td>
+        <td className="saved">{login.password_set_on && fmtDate(login.password_set_on)}</td>
+        <td className="end">
+          {!bad && <button type="button" className="quiet" aria-expanded={!!shown} aria-label={`${shown ? 'Hide' : 'Show'} ${login.site} login`}
+            onClick={() => (shown ? setShown(null) : void reveal())}>{shown ? 'Hide' : login.has_notes ? 'Show with notes' : 'Show'}</button>}
+          <button type="button" aria-label={`Edit ${login.site} login`} onClick={onEdit}>Edit</button>
+        </td>
       </tr>
       {shown?.notes && <tr className="login-notes"><td /><td colSpan={COLUMNS - 1}><b>Notes</b> {shown.notes}</td></tr>}
     </>
   );
 }
 
-/** Saved website logins, grouped by provider. Passwords are opened one at a time and hide again by themselves. */
+/** Saved website logins, grouped by provider. Usernames and passwords are shown one login at a time and hide again by themselves. */
 export function LoginsView({ onOpenProvider }: { onOpenProvider: (providerId: string) => void }) {
   const providers = useLiveQuery(async () => (await db.providers.toArray()).sort((a, b) => providerName(a).localeCompare(providerName(b))), []);
   const rows = useLiveQuery(() => db.logins.toArray(), []);
@@ -118,7 +117,7 @@ export function LoginsView({ onOpenProvider }: { onOpenProvider: (providerId: st
         <h2>Logins</h2>
         {providers.length > 0 && <div className="actions">{addButton}</div>}
       </header>
-      <p className="hint logins-note">Encrypted with your passcode, and kept only in this browser and your encrypted backups. A shown password hides after 30 seconds. A copied one stays on your clipboard until you copy something else.</p>
+      <p className="hint logins-note">Encrypted with your passcode, and kept only in this browser and your encrypted backups. Usernames and passwords stay hidden until you press Show, and hide again after 30 seconds. A copied one stays on your clipboard until you copy something else.</p>
       {opened.length > 0 && (
         <div className="exp-filters">
           <label>Provider
@@ -141,7 +140,7 @@ export function LoginsView({ onOpenProvider }: { onOpenProvider: (providerId: st
         ) : (
           <div className="login-table">
             <table aria-label="Saved logins">
-              <thead><tr><th scope="col">Site</th><th scope="col">Username</th><th scope="col">Password</th><th scope="col">Sign-in code goes to</th><th scope="col">Password saved</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th scope="col">Site</th><th scope="col">Username</th><th scope="col">Password</th><th scope="col">Sign-in code goes to</th><th scope="col" className="saved">Password saved</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               {groups.map(({ provider: p, items }) => (
                 <tbody key={p?.provider_id ?? 'none'}>
                   <tr className="login-group">

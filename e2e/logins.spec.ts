@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('logins: save, find from the provider, show, copy, edit, delete and undo', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.clock.install();
   await page.goto('/');
   await page.getByLabel('New passcode').fill('logins pass');
   await page.getByLabel('Confirm passcode').fill('logins pass');
@@ -12,8 +13,9 @@ test('logins: save, find from the provider, show, copy, edit, delete and undo', 
   await page.getByRole('region', { name: 'Provider details' }).getByRole('button', { name: 'Logins' }).click();
 
   const view = page.getByRole('region', { name: 'Logins' });
-  await expect(view.getByText('sample.dokafor')).toBeVisible();
-  await expect(view.getByText('sample.arivera')).toHaveCount(0);
+  const edit = view.getByRole('button', { name: /^Edit .* login$/ });
+  await expect(edit).toHaveCount(1);
+  await expect(view.getByText('sample.dokafor')).toHaveCount(0);
   await expect(view.getByText('Sample-Only-3!')).toHaveCount(0);
 
   await view.getByRole('button', { name: 'Add login', exact: true }).click();
@@ -30,19 +32,26 @@ test('logins: save, find from the provider, show, copy, edit, delete and undo', 
   await view.getByRole('button', { name: 'Copy pecos password' }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Sample-Only-9!');
   await expect(view.getByText('Sample-Only-9!')).toHaveCount(0);
-  await view.getByRole('button', { name: 'Show pecos password' }).click();
+  await view.getByRole('button', { name: 'Copy pecos username' }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('sample.surrogate');
+  await expect(view.getByText('sample.surrogate')).toHaveCount(0);
+  await view.getByRole('button', { name: 'Show pecos login' }).click();
+  await expect(view.getByText('sample.surrogate')).toBeVisible();
   await expect(view.getByText('Sample-Only-9!')).toBeVisible();
   await expect(view.getByText('PIN 0000')).toBeVisible();
+  await page.clock.runFor(31_000);
+  await expect(view.getByText('sample.surrogate')).toHaveCount(0);
+  await expect(view.getByText('Sample-Only-9!')).toHaveCount(0);
 
   await view.getByRole('button', { name: 'Edit pecos login' }).click();
   await page.getByRole('button', { name: 'Delete login' }).click();
   await page.getByRole('alertdialog', { name: 'Confirm delete' }).getByRole('button', { name: 'Delete' }).click();
-  await expect(view.getByText('sample.surrogate')).toHaveCount(0);
+  await expect(edit).toHaveCount(1);
 
   await view.getByRole('button', { name: 'Show all' }).click();
   await view.getByLabel('Search').fill('rivera avail');
-  await expect(view.getByText('sample_rivera_md')).toBeVisible();
-  await expect(view.getByText('sample.arivera')).toHaveCount(0);
+  await expect(edit).toHaveCount(1);
+  await expect(view.getByRole('button', { name: 'Edit Availity login' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Audit Log' }).click();
@@ -53,5 +62,6 @@ test('logins: save, find from the provider, show, copy, edit, delete and undo', 
   await page.keyboard.press('Enter');
   await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Logins' }).click();
   await view.getByLabel('Search').fill('surrogate');
-  await expect(view.getByText('sample.surrogate')).toBeVisible();
+  await expect(view.getByRole('button', { name: 'Edit pecos login' })).toBeVisible();
+  await expect(edit).toHaveCount(1);
 });
