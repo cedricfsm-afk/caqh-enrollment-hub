@@ -639,6 +639,8 @@ export interface PdfTemplate {
   name: string;
   file_name: string;
   pdf_bytes: Uint8Array;
+  /** 'facility' = filled with no provider. Missing on templates saved before this choice existed. */
+  fill_for?: 'provider' | 'facility';
   /** PDF field name → source key (e.g. 'provider.individual_npi'); '' = leave blank. */
   mapping: Record<string, string>;
   /** Fields the app matched and nobody has checked yet. */
@@ -664,6 +666,8 @@ export interface SheetTemplate {
   first_data_row: number;
   /** One row per provider, or one per provider at each picked location. */
   row_mode: 'provider' | 'provider_location';
+  /** Same as on PdfTemplate. 'facility' = one row per picked location, whatever row_mode says. */
+  fill_for?: 'provider' | 'facility';
   /** Column letter (A, B, …, AB) → source key; '' = leave blank. */
   mapping: Record<string, string>;
   /** Same as on PdfTemplate, by column letter. */

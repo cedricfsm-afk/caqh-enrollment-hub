@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { db } from '../db/db';
 import type { PdfTemplate } from '../model/types';
 import { logPdfGeneration } from '../audit/audit';
-import { generateFiles, packageFiles, usesFullSsn } from './batch';
+import { generateFacilityFiles, generateFiles, packageFiles, usesFullSsn } from './batch';
 import { autoMatch, noMatches, savedMatches, setMatch, type Matches } from './auto-match';
+import { flipSide, worksWithoutProvider, type TwoSided } from './facility-only';
+import { locationName, providerName } from '../export/roster';
 import { AutoMatchedNote, AutoTag } from './AutoMatched';
 import { inspectPdf, type PdfFieldInfo } from './pdf';
 import { SAMPLE_FORM_FILE, makeSampleForm } from './sample-form';
@@ -17,9 +19,7 @@ import { usePicks, type Picks } from '../workspace/picks';
 import { WhoBar } from '../workspace/WhoBar';
 import { EmptyState } from '../ui/topics';
 
-interface Draft extends Matches {
-  template_id?: string;
-  name: string;
+interface Draft extends TwoSided {
   file_name: string;
   bytes: Uint8Array;
   fields: PdfFieldInfo[];
@@ -31,9 +31,10 @@ const GROUPS = ['Provider', 'CAQH details', 'Location', 'Assignment', 'Other'] a
  * Source picker. Long forms (over 150 fields) can have 1,000+ rows, so there the full option list is only built once the box is used.
  * Values with a condition ("…=Female") or fixed text show as one extra option.
  */
-function SourceSelect({ field, value, onChange, eager }: { field: string; value: string; onChange: (v: string) => void; eager: boolean }) {
+function SourceSelect({ field, value, onChange, eager, facilityOnly }: { field: string; value: string; onChange: (v: string) => void; eager: boolean; facilityOnly: boolean }) {
   const [used, setOpen] = useState(false);
   const open = eager || used;
+  const groups = GROUPS.map((g) => ({ g, list: SOURCES.filter((s) => s.group === g && (!facilityOnly || worksWithoutProvider(s.key))) })).filter((x) => x.list.length);
   const custom = value && (!sourceByKey(value) || value.includes('=') || value.startsWith('const:'));
   return (
     <select aria-label={`Source for ${field}`} value={value} onChange={(e) => onChange(e.target.value)}
@@ -41,9 +42,9 @@ function SourceSelect({ field, value, onChange, eager }: { field: string; value:
       <option value="">(leave blank)</option>
       {custom && <option value={value}>{describeKey(value)}</option>}
       {!open && value && !custom && <option value={value}>{describeKey(value)}</option>}
-      {open && GROUPS.map((g) => (
+      {open && groups.map(({ g, list }) => (
         <optgroup key={g} label={g}>
-          {SOURCES.filter((s) => s.group === g).map((s) => (
+          {list.map((s) => (
             <option key={s.key} value={s.key}>{s.key === SSN_FULL ? '⚠ ' : ''}{s.label} ({s.key})</option>
           ))}
         </optgroup>
@@ -65,6 +66,7 @@ function download(blob: Blob, name: string) {
   URL.revokeObjectURL(a.href);
 }
 
+const rematch = (fields: PdfFieldInfo[]) => (m: Matches, facilityOnly: boolean): Matches => autoMatch(m, (current) => suggestMapping(fields, current, facilityOnly));
 const baseName = (f: string) => f.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
 
 export function PdfFormFiller({ picks }: { picks?: Picks }) {
@@ -82,9 +84,18 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
   const [msg, setMsg] = useState('');
   const [editable, setEditable] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [facilityOnly, setFacilityOnly] = useState(false);
+  const chosen = facilityOnly ? locationIds.filter((id) => locations.some((l) => l.location_id === id)) : picked;
 
   const say = (m: string) => { setMsg(m); setError(''); };
   const fail = (m: string) => { setError(m); setMsg(''); };
+
+  const switchMode = (on: boolean) => {
+    setFacilityOnly(on);
+    if (!draft || draft.facilityOnly === on) return;
+    setDraft(flipSide(draft, rematch(draft.fields)));
+    setMsg('');
+  };
 
   const open = async (bytes: Uint8Array, file_name: string, saved?: PdfTemplate) => {
     const r = await inspectPdf(bytes);
@@ -92,13 +103,19 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
     // Every form is matched as it opens, a saved one too: it gains the matches the app has learned since.
     // Boxes set by hand stay as they are, and the full SSN is never matched.
     const before = saved ? savedMatches(saved) : { ...noMatches, mapping: Object.fromEntries(r.fields.map((f) => [f.name, ''])) };
-    const now = autoMatch(before, (current) => suggestMapping(r.fields, current));
-    setDraft({
-      template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, bytes, fields: r.fields, ...now,
-    });
+    // A saved form opens the way it was saved. One from before this choice existed follows the switch.
+    const forFacility = saved?.fill_for ? saved.fill_for === 'facility' : facilityOnly;
+    const flip = forFacility && !!saved && !saved.fill_for;
+    const now = rematch(r.fields)(before, forFacility && !flip);
+    const next: Draft = {
+      template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, bytes, fields: r.fields, facilityOnly: forFacility && !flip, ...now,
+    };
+    setDraft(flip ? flipSide(next, rematch(r.fields)) : next);
+    setFacilityOnly(forFacility);
+    if (flip) { say(`Opened "${saved.name}" for a group or facility. Check the matches, then save it as its own template.`); return; }
     const added = now.auto.length - before.auto.length;
     const known = isTsca(r.fields) ? `Recognized the ${TSCA_NAME}. The SSN box is left for you to map by hand. ` : '';
-    say(saved ? `Opened "${saved.name}".${added ? ` Matched ${added} more field${added === 1 ? '' : 's'}. Save to keep them.` : ''}`
+    say(saved ? `Opened "${saved.name}".${added ? ` Matched ${added} more field${added === 1 ? '' : 's'}. Save to keep them.` : ''}${forFacility !== facilityOnly ? ` It is set up for ${forFacility ? 'a group or facility only' : 'providers'}.` : ''}`
       : `${known}Found ${r.fields.length} fillable fields and auto-matched ${added}. Check them, then save.`);
   };
 
@@ -114,25 +131,26 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
 
   const save = async () => {
     if (!draft) return;
-    const id = await saveTemplate({ template_id: draft.template_id, name: draft.name, file_name: draft.file_name, pdf_bytes: draft.bytes, mapping: draft.mapping, auto_matched: draft.auto, left_blank: draft.left_blank });
+    const id = await saveTemplate({ template_id: draft.template_id, name: draft.name, file_name: draft.file_name, pdf_bytes: draft.bytes, mapping: draft.mapping, auto_matched: draft.auto, left_blank: draft.left_blank, fill_for: draft.facilityOnly ? 'facility' : 'provider' });
     setDraft({ ...draft, template_id: id });
     say(`Saved template "${draft.name.trim() || 'Untitled form'}".`);
   };
 
   const generate = async () => {
-    if (!draft || !picked.length) return;
+    if (!draft || !chosen.length) return;
     setBusy(true);
     try {
       const t: PdfTemplate = {
         template_id: draft.template_id ?? '', name: draft.name.trim() || 'Untitled form', file_name: draft.file_name,
         pdf_bytes: draft.bytes, mapping: draft.mapping, created_at: '', updated_at: '',
       };
-      const files = await generateFiles(t, { providerIds: picked, locationId, flatten: !editable });
+      const files = facilityOnly ? await generateFacilityFiles(t, { locationIds, flatten: !editable })
+        : await generateFiles(t, { providerIds: picked, locationId, flatten: !editable });
       const out = await packageFiles(files, t.name);
       download(out.blob, out.name);
-      const names = picked.map((id) => providers.find((p) => p.provider_id === id)).filter((p) => !!p)
-        .map((p) => [p.legal_last_name, p.legal_first_name].filter(Boolean).join(', '));
-      await logPdfGeneration(t.name, names.slice(0, files.length), usesFullSsn(t));
+      const names = facilityOnly ? locationIds.flatMap((id) => locations.filter((l) => l.location_id === id).map(locationName))
+        : picked.flatMap((id) => providers.filter((p) => p.provider_id === id).map(providerName));
+      await logPdfGeneration(t.name, names.slice(0, files.length), usesFullSsn(t), facilityOnly ? 'facilities' : 'providers');
       say(`Generated ${files.length} PDF${files.length === 1 ? '' : 's'}: ${out.name}`);
     } catch (e) {
       fail(`Could not generate: ${e instanceof Error ? e.message : String(e)}`);
@@ -143,15 +161,15 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
 
   return (
     <section className="expirations pdf-filler" aria-label="PDF form filler">
-      <WhoBar picks={who} providers={providers} locations={locations} assignments={assignments} oneLocation>
+      <WhoBar picks={who} providers={providers} locations={locations} assignments={assignments} oneLocation facilityOnly={facilityOnly} onFacilityOnly={switchMode}>
         {draft && (
           <>
             <div role="radiogroup" aria-label="Output">
               <label className="inline"><input type="radio" name="pdf-out" checked={editable} onChange={() => setEditable(true)} />Keep Fields Editable</label>
               <label className="inline"><input type="radio" name="pdf-out" checked={!editable} onChange={() => setEditable(false)} />Flatten PDF</label>
             </div>
-            <button type="button" className="primary" disabled={!picked.length || busy} onClick={() => void generate()}>
-              {busy ? 'Generating…' : picked.length > 1 ? `Generate ${picked.length} PDFs (.zip)` : 'Generate PDF'}
+            <button type="button" className="primary" disabled={!chosen.length || busy} onClick={() => void generate()}>
+              {busy ? 'Generating…' : chosen.length > 1 ? `Generate ${chosen.length} PDFs (.zip)` : 'Generate PDF'}
             </button>
           </>
         )}
@@ -160,7 +178,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
       </WhoBar>
       {draft && (
         <DefaultsUsed keys={Object.values(draft.mapping).map((k) => splitKey(k).base)}
-          rows={providers.filter((p) => picked.includes(p.provider_id)).map((provider) => ({ provider, location: locations.find((l) => l.location_id === locationId) ?? null }))} />
+          rows={facilityOnly ? locations.filter((l) => locationIds.includes(l.location_id)).map((location) => ({ provider: null, location })) : providers.filter((p) => picked.includes(p.provider_id)).map((provider) => ({ provider, location: locations.find((l) => l.location_id === locationId) ?? null }))} />
       )}
       {ssnMapped && (
         <p role="note" className="pdf-warn">A field is mapped to the FULL SSN. Generated PDFs will contain it unmasked. Handle and send them securely.</p>
@@ -192,7 +210,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
           </span>
         ))}
       </div>
-      {!templates.length && !draft && <EmptyState icon="file" title="Fill your first form">Upload the payer&apos;s blank PDF, match its boxes once, and save it as a template. After that, you only pick the provider.</EmptyState>}
+      {!templates.length && !draft && <EmptyState icon="file" title="Fill your first form">Upload the payer&apos;s blank PDF, match its boxes once, and save it as a template. After that, you only pick the provider or the facility.</EmptyState>}
 
       {draft && (
         <>
@@ -209,7 +227,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
                 <tr key={f.name}>
                   <td><code>{f.name}</code> <span className="muted">{f.type}{f.options.length ? `: ${f.options.join(' / ')}` : ''}</span></td>
                   <td>
-                    <SourceSelect field={f.name} value={draft.mapping[f.name] ?? ''} onChange={(v) => setMap(f.name, v)} eager={draft.fields.length <= 150} />
+                    <SourceSelect field={f.name} value={draft.mapping[f.name] ?? ''} onChange={(v) => setMap(f.name, v)} eager={draft.fields.length <= 150} facilityOnly={facilityOnly} />
                     {auto.has(f.name) && <AutoTag />}
                   </td>
                 </tr>

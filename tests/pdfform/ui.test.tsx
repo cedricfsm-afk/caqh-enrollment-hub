@@ -94,4 +94,33 @@ describe('PDF form filler screen', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Generated 2 PDFs: Batch_2_SAMPLE-Test-Form_.*\.zip/));
     expect(created.at(-1)?.type).toBe('application/zip');
   });
+
+  it('fills a form for a facility with no provider, and opens it that way next time', async () => {
+    const u = userEvent.setup();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(<PdfFormFiller />);
+    await u.upload(uploadInput(), pdfFile(await makeSampleForm(), 'SAMPLE_Test_Form.pdf'));
+    await screen.findByRole('table', { name: 'Field mapper' });
+    await u.click(screen.getByRole('button', { name: 'Group / Facility only' }));
+    expect(screen.queryByRole('button', { name: /^Providers:/ })).toBeNull();
+    expect(screen.getByLabelText('Source for Provider Last Name')).toHaveValue('');
+    expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');
+    expect(within(screen.getByLabelText('Source for SSN')).queryByRole('option', { name: /SSN \(FULL/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Generate PDF' })).toBeDisabled();
+    await u.click(screen.getByRole('button', { name: 'Groups / Facilities: None' }));
+    await u.click(await screen.findByRole('checkbox', { name: /North Austin/ }));
+    await u.click(screen.getByRole('button', { name: 'Generate PDF' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Generated 1 PDF: SAMPLE-.*North-Austin_SAMPLE-Test-Form_/));
+    expect((await db.audit_log.toArray()).find((e) => e.action_type === 'PDF_FORM_GENERATE')?.changes[0]).toMatchObject({ field: 'facilities' });
+    await u.click(screen.getByRole('button', { name: 'Save Template' }));
+    const saved = await within(screen.getByRole('group', { name: 'Saved templates' })).findByRole('button', { name: 'SAMPLE Test Form' });
+    expect((await db.pdf_templates.toArray())[0].fill_for).toBe('facility');
+    await u.click(screen.getByRole('button', { name: 'Providers' }));
+    expect(screen.getByLabelText('Source for Provider Last Name')).toHaveValue('provider.legal_last_name');
+    await u.click(saved);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('It is set up for a group or facility only.'));
+    expect(screen.getByRole('button', { name: 'Group / Facility only' })).toHaveAttribute('aria-pressed', 'true');
+  });
 });

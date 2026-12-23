@@ -14,24 +14,35 @@ const placeName = (l: Location) => {
  * Who a form is for. Stays pinned at the top of the form screens, with the button that makes the file (`children`),
  * so a long field list never has to be scrolled.
  */
-export function WhoBar({ picks, providers, locations, assignments, oneLocation = false, children }: {
+export function WhoBar({ picks, providers, locations, assignments, oneLocation = false, facilityOnly, onFacilityOnly, children }: {
   picks: Picks;
   providers: Provider[];
   locations: Location[];
   assignments: Assignment[];
   /** A PDF covers one location: the first one ticked. */
   oneLocation?: boolean;
+  /** The form is for the facility or group alone: no provider to pick, and one file or row per facility. */
+  facilityOnly: boolean;
+  onFacilityOnly: (on: boolean) => void;
   children?: ReactNode;
 }) {
   const { providerIds, setProviderIds, setLocationIds } = picks;
-  const locationIds = oneLocation ? picks.locationIds.slice(0, 1) : picks.locationIds;
+  const single = oneLocation && !facilityOnly;
+  const locationIds = single ? picks.locationIds.slice(0, 1) : picks.locationIds;
   const here = new Set(assignments.filter((a) => locationIds.includes(a.location_id)).map((a) => a.provider_id));
   const flip = (id: string, on: boolean) => (cur: string[]) => (on ? [...cur, id] : cur.filter((x) => x !== id));
   const names = providers.filter((p) => providerIds.includes(p.provider_id)).map(providerName);
   const places = locations.filter((l) => locationIds.includes(l.location_id)).map(locationName);
   return (
     <div className="who-bar" role="group" aria-label="Who this form is for">
-      {oneLocation ? (
+      <div className="who-mode">
+        <span aria-hidden="true">Form is for</span>
+        <div className="seg" role="group" aria-label="Form is for">
+          <button type="button" aria-pressed={!facilityOnly} onClick={() => onFacilityOnly(false)}>Providers</button>
+          <button type="button" aria-pressed={facilityOnly} onClick={() => onFacilityOnly(true)}>Group / Facility only</button>
+        </div>
+      </div>
+      {single ? (
         <label className="who-place">Group / Facility
           <select value={locationIds[0] ?? ''} onChange={(e) => { const id = e.target.value; setLocationIds(() => (id ? [id] : [])); }}>
             <option value="">(none)</option>
@@ -51,7 +62,7 @@ export function WhoBar({ picks, providers, locations, assignments, oneLocation =
           }}
         </PickMenu>
       )}
-      <PickMenu label="Providers" className="wide" search="Find a provider" summary={pickSummary(names, providers.length)}
+      {!facilityOnly && <PickMenu label="Providers" className="wide" search="Find a provider" summary={pickSummary(names, providers.length)}
         tools={providers.length > 0 && (
           <>
             <label className="inline"><input type="checkbox" checked={names.length === providers.length}
@@ -73,7 +84,7 @@ export function WhoBar({ picks, providers, locations, assignments, oneLocation =
             </label>
           )) : <p className="hint">{providers.length ? 'No provider matches.' : 'No providers yet. Add one in Provider Info first.'}</p>;
         }}
-      </PickMenu>
+      </PickMenu>}
       {children}
     </div>
   );

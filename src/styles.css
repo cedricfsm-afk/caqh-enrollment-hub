@@ -839,5 +839,6 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .who-bar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) 0; padding: var(--s3) var(--s5); background: var(--panel); border-bottom: 1px solid var(--line); }
 .who-place { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; color: var(--muted); font-size: 0.8125rem; } .who-place select { min-width: 0; max-width: 26rem; font-size: 0.8125rem; }
 .who-bar > [role=radiogroup] { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-left: auto; font-size: 0.8125rem; } .who-bar > button.primary:not([role=radiogroup] + *) { margin-left: auto; }
+.who-mode { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); font-size: 0.8125rem; } .who-mode button { font-size: 0.8125rem; white-space: nowrap; }
 .who-bar label.inline { display: inline-flex; align-items: center; gap: var(--s1); }
 .who-bar > p { flex: 1 0 100%; } .pdf-filler { overflow: visible; } .pdf-map select { scroll-margin-top: 8rem; }

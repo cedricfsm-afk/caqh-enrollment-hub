@@ -210,12 +210,12 @@ export const auditCsvFileName = (d: Date): string => {
 };
 
 /** Phase 5 hand-off: a filled-PDF batch is logged with counts and names only, never field values. */
-export async function logPdfGeneration(templateName: string, providerLabels: string[], fullSsn: boolean): Promise<void> {
+export async function logPdfGeneration(templateName: string, labels: string[], fullSsn: boolean, who: 'providers' | 'facilities' = 'providers'): Promise<void> {
   await logAction({
     action_type: 'PDF_FORM_GENERATE', entity_type: 'pdf_form', entity_id: templateName,
-    entity_label: `${templateName}: ${providerLabels.length} PDF${providerLabels.length === 1 ? '' : 's'}`, source: 'ui',
+    entity_label: `${templateName}: ${labels.length} PDF${labels.length === 1 ? '' : 's'}`, source: 'ui',
     changes: [
-      { field: 'providers', before: null, after: providerLabels.join('; ') },
+      { field: who, before: null, after: labels.join('; ') },
       { field: 'full_ssn_filled', before: null, after: fullSsn ? 'Yes' : 'No' },
     ],
     snapshot_before: null, reverted: false,

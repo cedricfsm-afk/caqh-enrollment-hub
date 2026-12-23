@@ -34,7 +34,7 @@ const SAME_AS: Record<string, string> = { 'location.ada': 'location.handicap_acc
 export interface UsedDefault { key: string; value: string; who: string[] }
 
 /** The unconfirmed defaults a form or export would print, each with the providers or locations it stands for. */
-export function defaultsUsed(keys: Iterable<string>, rows: Array<{ provider: Provider; location: Location | null }>,
+export function defaultsUsed(keys: Iterable<string>, rows: Array<{ provider: Provider | null; location: Location | null }>,
   names: { provider: (p: Provider) => string; location: (l: Location) => string }): UsedDefault[] {
   const out = new Map<string, Set<string>>();
   for (const key of new Set([...keys].map((k) => SAME_AS[k] ?? k))) {
@@ -42,7 +42,7 @@ export function defaultsUsed(keys: Iterable<string>, rows: Array<{ provider: Pro
     const field = key.slice(key.indexOf('.') + 1);
     for (const { provider, location } of rows) {
       const who = key.startsWith('provider.')
-        ? isProviderDefault(provider, field) && names.provider(provider)
+        ? !!provider && isProviderDefault(provider, field) && names.provider(provider)
         : !!location && isLocationDefault(location, field) && names.location(location);
       if (who) out.set(key, (out.get(key) ?? new Set()).add(who));
     }

@@ -39,7 +39,7 @@ describe('planRows', () => {
     expect(one.skipped).toEqual(['SAMPLE-Rivera, Alicia']);
     await db.assignments.put({ ...blankAssignment('sample-prov-1', 'sample-loc-2'), is_primary_location: false });
     const { rows, skipped } = await planRows('provider_location', { providerIds: ALL, locationIds: LOCS });
-    expect(rows.map((r) => [r.provider.provider_id, r.location?.location_id])).toEqual([
+    expect(rows.map((r) => [r.provider!.provider_id, r.location?.location_id])).toEqual([
       ['sample-prov-3', 'sample-loc-1'], ['sample-prov-1', 'sample-loc-1'],
       ['sample-prov-3', 'sample-loc-2'], ['sample-prov-2', 'sample-loc-2'], ['sample-prov-1', 'sample-loc-2'],
     ]);
@@ -49,7 +49,7 @@ describe('planRows', () => {
   it('provider: one row each, primary picked location first', async () => {
     await db.assignments.put({ ...blankAssignment('sample-prov-1', 'sample-loc-2'), is_primary_location: false });
     const { rows } = await planRows('provider', { providerIds: ['sample-prov-1', 'sample-prov-2'], locationIds: ['sample-loc-2', 'sample-loc-1'] });
-    expect(rows.map((r) => [r.provider.provider_id, r.location?.location_id, !!r.assignment])).toEqual([
+    expect(rows.map((r) => [r.provider!.provider_id, r.location?.location_id, !!r.assignment])).toEqual([
       ['sample-prov-2', 'sample-loc-2', true], ['sample-prov-1', 'sample-loc-1', true],
     ]);
     const none = await planRows('provider', { providerIds: ['sample-prov-1'], locationIds: [] });

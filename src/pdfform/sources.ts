@@ -1,7 +1,7 @@
 import { fmtDate } from '../model/dates';
 import { forState } from '../model/credentials';
 import { digitsOnly } from '../model/ssn';
-import { FILL_DEFAULTS } from '../model/factories';
+import { FILL_DEFAULTS, blankProvider } from '../model/factories';
 import type { Assignment, CaqhPracticeLocation, Location, Provider } from '../model/types';
 import { EXTRA_BY_KEY, EXTRA_SOURCES } from './caqh-sources';
 import { LOCATION_FIELDS, PROVIDER_CARDS, type FieldKind } from '../workspace/fields';
@@ -61,7 +61,8 @@ export function describeKey(k: string): string {
 }
 
 export interface FillContext {
-  provider: Provider;
+  /** null = a form for the facility or group alone. */
+  provider: Provider | null;
   location: Location | null;
   assignment: Assignment | null;
   /** The provider's CAQH practice location matching `location` (see matchCaqhLocation). */
@@ -74,8 +75,10 @@ export interface FillContext {
 
 function raw(key: string, c: FillContext): unknown {
   if (key.startsWith('const:')) return key.slice(6);
+  // No provider: their boxes stay blank, defaults and clean-record answers included.
+  if (!c.provider && /^(provider|caqh|assignment)\./.test(key)) return '';
   // License and DEA fields follow the location's state.
-  const p = forState(c.provider, c.location?.service_state);
+  const p = forState(c.provider ?? blankProvider(''), c.location?.service_state);
   const extra = EXTRA_BY_KEY.get(key);
   if (extra) return extra.get({ provider: p, location: c.location, assignment: c.assignment, caqhLocation: c.caqhLocation ?? null });
   const l = c.location;
