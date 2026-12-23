@@ -28,7 +28,6 @@ test('first-run card ticks itself off; a form lists its defaults; terminating li
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   const scr = page.getByRole('region', { name: 'PDF form filler' });
   await scr.locator('input[type=file]').setInputFiles(TSCA);
-  await scr.getByRole('button', { name: 'Auto-Suggest Matches' }).click();
   await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await scr.getByRole('group', { name: 'Providers to generate' }).getByRole('checkbox').nth(1).check();
   await expect(scr.getByRole('note', { name: 'Defaults used' })).toContainText('SAMPLE Lone Star – North Austin');

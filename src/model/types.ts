@@ -635,6 +635,10 @@ export interface PdfTemplate {
   pdf_bytes: Uint8Array;
   /** PDF field name → source key (e.g. 'provider.individual_npi'); '' = leave blank. */
   mapping: Record<string, string>;
+  /** Fields the app matched and nobody has checked yet. */
+  auto_matched?: string[];
+  /** Fields the user set to blank by hand: never matched again. */
+  left_blank?: string[];
   created_at: string; // ISO
   updated_at: string; // ISO
 }
@@ -656,6 +660,9 @@ export interface SheetTemplate {
   row_mode: 'provider' | 'provider_location';
   /** Column letter (A, B, …, AB) → source key; '' = leave blank. */
   mapping: Record<string, string>;
+  /** Same as on PdfTemplate, by column letter. */
+  auto_matched?: string[];
+  left_blank?: string[];
   created_at: string; // ISO
   updated_at: string; // ISO
 }

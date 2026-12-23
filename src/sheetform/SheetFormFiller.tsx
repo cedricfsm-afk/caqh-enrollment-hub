@@ -4,6 +4,8 @@ import { db } from '../db/db';
 import { logAction } from '../db/repo';
 import type { SheetTemplate } from '../model/types';
 import { SSN_FULL } from '../pdfform/sources';
+import { autoMatch, dropAuto, noMatches, savedMatches, setMatch, type Matches } from '../pdfform/auto-match';
+import { AutoMatchedNote, AutoTag } from '../pdfform/AutoMatched';
 import { parseCsv } from './csv';
 import { columnsOf, detectFirstDataRow, detectHeaderRow } from './detect';
 import { generateSheet, planRows, usesFullSsnSheet } from './fill';
@@ -15,7 +17,7 @@ import { usePicks, type Picks } from '../workspace/picks';
 import { HEAD_ROWS, colLetter, inspectXlsx, type SheetInfo } from './xlsx';
 import { EmptyState } from '../ui/topics';
 
-interface Draft {
+interface Draft extends Matches {
   template_id?: string;
   name: string;
   file_name: string;
@@ -27,7 +29,6 @@ interface Draft {
   header_row: number;
   first_data_row: number;
   row_mode: SheetTemplate['row_mode'];
-  mapping: Record<string, string>;
 }
 
 const GROUPS = ['Provider', 'Location', 'Assignment', 'Other'] as const;
@@ -43,6 +44,7 @@ function download(blob: Blob, name: string) {
 const baseName = (f: string) => f.replace(/\.(xlsx|xlsm|csv)$/i, '').replace(/[_-]+/g, ' ').trim();
 const kindOf = (name: string): SheetTemplate['kind'] | 'xls' | null =>
   /\.(xlsx|xlsm)$/i.test(name) ? 'xlsx' : /\.csv$/i.test(name) ? 'csv' : /\.xls$/i.test(name) ? 'xls' : null;
+const matchHead = (s: SheetInfo, header_row: number, m: Matches): Matches => autoMatch(m, (current) => suggestColumns(columnsOf(s.head, header_row, colLetter), current));
 const filledCount = (s: SheetInfo) => Math.max(0, ...s.head.map((r) => r.filter((v) => v.trim()).length));
 
 /** The visible sheet with the widest header row (payer templates often start with a Read Me tab). */
@@ -104,15 +106,18 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
     const header_row = saved?.header_row ?? detectHeaderRow(s.head);
     const first_data_row = saved?.first_data_row ?? detectFirstDataRow(s.head, header_row);
     const cols = columnsOf(s.head, header_row, colLetter);
-    const mapping = saved?.mapping ?? suggestColumns(cols);
-    const hasLocation = Object.values(mapping).some((k) => k.startsWith('location.') || k.startsWith('assignment.'));
+    // Matched as it opens, a saved one too. Columns set by hand stay as they are.
+    const before = saved ? savedMatches(saved) : noMatches;
+    const now = matchHead(s, header_row, before);
+    const added = now.auto.length - before.auto.length;
+    const hasLocation = Object.values(now.mapping).some((k) => k.startsWith('location.') || k.startsWith('assignment.'));
     setDraft({
       template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, kind, bytes, sheets,
-      sheet_name: s.name, header_row, first_data_row, mapping,
+      sheet_name: s.name, header_row, first_data_row, ...now,
       row_mode: saved?.row_mode ?? (hasLocation ? 'provider_location' : 'provider'),
     });
-    say(saved ? `Opened "${saved.name}".`
-      : `Found ${cols.length} columns${s.name ? ` on sheet "${s.name}"` : ''}. Suggested ${Object.values(mapping).filter(Boolean).length} matches. Check them, then save.`);
+    say(saved ? `Opened "${saved.name}".${added ? ` Matched ${added} more column${added === 1 ? '' : 's'}. Save to keep them.` : ''}`
+      : `Found ${cols.length} columns${s.name ? ` on sheet "${s.name}"` : ''}. Auto-matched ${added}. Check them, then save.`);
   };
 
   const upload = async (file: File | undefined) => {
@@ -121,20 +126,20 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
   };
 
   const patch = (p: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...p } : d));
-  const setMap = (letter: string, key: string) => setDraft((d) => (d ? { ...d, mapping: { ...d.mapping, [letter]: key } } : d));
+  const setMap = (letter: string, key: string) => setDraft((d) => (d ? { ...d, ...setMatch(d, letter, key) } : d));
 
   const pickSheet = (name: string) => {
     if (!draft) return;
     const s = draft.sheets.find((x) => x.name === name);
     if (!s) return;
     const header_row = detectHeaderRow(s.head);
-    patch({ sheet_name: name, header_row, first_data_row: detectFirstDataRow(s.head, header_row), mapping: suggestColumns(columnsOf(s.head, header_row, colLetter)) });
+    patch({ sheet_name: name, header_row, first_data_row: detectFirstDataRow(s.head, header_row), ...matchHead(s, header_row, noMatches) });
   };
 
   const toTemplate = (d: Draft): SheetTemplate => ({
     template_id: d.template_id ?? '', name: d.name.trim() || 'Untitled roster', file_name: d.file_name, kind: d.kind,
     file_bytes: d.bytes, sheet_name: d.sheet_name, header_row: d.header_row, first_data_row: d.first_data_row,
-    row_mode: d.row_mode, mapping: Object.fromEntries(Object.entries(d.mapping).filter(([, v]) => v)), created_at: '', updated_at: '',
+    row_mode: d.row_mode, mapping: Object.fromEntries(Object.entries(d.mapping).filter(([, v]) => v)), auto_matched: d.auto, left_blank: d.left_blank, created_at: '', updated_at: '',
   });
 
   const save = async () => {
@@ -219,7 +224,7 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
             )}
             <label>Header row
               <input type="number" min={1} max={HEAD_ROWS} value={draft.header_row}
-                onChange={(e) => { const n = Math.max(1, Number(e.target.value) || 1); patch({ header_row: n, first_data_row: Math.max(draft.first_data_row, n + 1) }); }} />
+                onChange={(e) => { const n = Math.max(1, Number(e.target.value) || 1); patch({ header_row: n, first_data_row: Math.max(draft.first_data_row, n + 1), ...matchHead(sheet, n, dropAuto(draft)) }); }} />
             </label>
             <label>First row to fill
               <input type="number" min={draft.header_row + 1} value={draft.first_data_row}
@@ -231,12 +236,10 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
             <label className="inline"><input type="radio" name="sheet-rows" checked={draft.row_mode === 'provider'} onChange={() => patch({ row_mode: 'provider' })} />One row per provider</label>
           </div>
           <div className="exp-filters">
-            <button type="button" onClick={() => { patch({ mapping: suggestColumns(columns, draft.mapping) }); say('Suggested matches filled in for blank columns. Check each one.'); }}>
-              Auto-Suggest Matches
-            </button>
             <button type="button" onClick={() => void save()}>Save Template</button>
             <span className="muted">{mappedCount} of {columns.length} columns mapped. Unmapped columns stay blank.</span>
           </div>
+          <AutoMatchedNote count={draft.auto.length} what="column" onChecked={() => patch({ auto: [] })} />
           {ssnMapped && (
             <p role="note" className="pdf-warn">A column is mapped to the FULL SSN. The filled file will contain it unmasked. Handle and send it securely.</p>
           )}
@@ -259,6 +262,7 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
                         </optgroup>
                       ))}
                     </select>
+                    {draft.auto.includes(c.letter) && <AutoTag />}
                   </td>
                 </tr>
               ))}

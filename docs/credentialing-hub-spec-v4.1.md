@@ -107,7 +107,7 @@ Keep the picked location and providers when switching.
 
 ### PDF Forms
 
-- Field mapping, Auto-Suggest, saved templates, Texas (TSCA) preset, Keep Fields Editable on by default, optional Flatten, `.zip` for several, sample test PDF. `[Built]`
+- Field mapping, matched automatically on open and marked Auto until checked, saved templates, Texas (TSCA) preset, Keep Fields Editable on by default, optional Flatten, `.zip` for several, sample test PDF. `[Built]`
 - Notice by the upload button: `[Built]`
   > Use the original fillable PDF from the payer. A scanned, faxed or flattened copy has no fields to fill.
 - Flat, locked and unreadable PDFs each get their own error. `[Built]`

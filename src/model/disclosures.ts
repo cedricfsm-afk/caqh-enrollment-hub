@@ -53,6 +53,13 @@ export const DISCLOSURE_GROUPS: Array<{ title: string; questions: Array<[no: str
 export const QUESTION_NOS = DISCLOSURE_GROUPS.flatMap((g) => g.questions.map(([no]) => no));
 
 type Answers = Partial<Pick<CaqhProfile, 'disclosures' | 'disclosure_notes'>>;
+
+/** The clean-record answer. Every question asks about a problem, so it is No for all 23. */
+export const CLEAN_ANSWER: YesNo = 'No';
+/** What forms print: the answer on file, or the clean-record default. A default is never stored, so it always shows as one. */
+export const answerFor = (p: Answers, no: string): YesNo => p.disclosures?.[no] || CLEAN_ANSWER;
+/** Questions still on the default: nobody answered or confirmed them. */
+export const defaultAnswers = (p: Answers): string[] => QUESTION_NOS.filter((no) => !p.disclosures?.[no]);
 const yesNos = (p: Answers) => QUESTION_NOS.filter((no) => p.disclosures?.[no] === 'Yes');
 
 export const answeredCount = (p: Answers): number => QUESTION_NOS.filter((no) => p.disclosures?.[no]).length;
@@ -61,7 +68,7 @@ export const unexplained = (p: Answers): string[] => yesNos(p).filter((no) => no
 export const explained = (p: Answers): Array<{ no: string; note: string }> =>
   yesNos(p).filter((no) => no !== CLAIMS_QUESTION && p.disclosure_notes?.[no]?.trim()).map((no) => ({ no, note: p.disclosure_notes![no].replace(/\s+/g, ' ').trim() }));
 
-/** What the one-line "adverse action" field becomes: Yes with any Yes, No once all are No, else not known. */
+/** What the one-line "adverse action" field becomes, from confirmed answers only: Yes with any Yes, No once all are No, else not known. */
 export function adverseAction(p: Answers): YesNo {
   return yesNos(p).length ? 'Yes' : answeredCount(p) === QUESTION_NOS.length ? 'No' : '';
 }

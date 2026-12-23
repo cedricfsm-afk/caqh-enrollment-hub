@@ -4,7 +4,9 @@ import { db } from '../db/db';
 import type { PdfTemplate } from '../model/types';
 import { logPdfGeneration } from '../audit/audit';
 import { generateFiles, packageFiles, usesFullSsn } from './batch';
-import { inspectPdf, type Mapping, type PdfFieldInfo } from './pdf';
+import { autoMatch, noMatches, savedMatches, setMatch, type Matches } from './auto-match';
+import { AutoMatchedNote, AutoTag } from './AutoMatched';
+import { inspectPdf, type PdfFieldInfo } from './pdf';
 import { SAMPLE_FORM_FILE, makeSampleForm } from './sample-form';
 import { describeKey, SOURCES, SSN_FULL, sourceByKey, splitKey } from './sources';
 import { isTsca, TSCA_NAME } from './presets/tsca';
@@ -14,13 +16,12 @@ import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
 import { EmptyState } from '../ui/topics';
 
-interface Draft {
+interface Draft extends Matches {
   template_id?: string;
   name: string;
   file_name: string;
   bytes: Uint8Array;
   fields: PdfFieldInfo[];
-  mapping: Mapping;
 }
 
 const GROUPS = ['Provider', 'CAQH details', 'Location', 'Assignment', 'Other'] as const;
@@ -86,13 +87,17 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
   const open = async (bytes: Uint8Array, file_name: string, saved?: PdfTemplate) => {
     const r = await inspectPdf(bytes);
     if (!r.ok) { fail(REASON[r.reason]); if (!saved) setDraft(null); return; }
-    // A new form is auto-matched by default (blank fields stay blank; the full SSN is never auto-mapped).
-    const mapping = saved?.mapping ?? suggestMapping(r.fields, Object.fromEntries(r.fields.map((f) => [f.name, ''])));
+    // Every form is matched as it opens, a saved one too: it gains the matches the app has learned since.
+    // Boxes set by hand stay as they are, and the full SSN is never matched.
+    const before = saved ? savedMatches(saved) : { ...noMatches, mapping: Object.fromEntries(r.fields.map((f) => [f.name, ''])) };
+    const now = autoMatch(before, (current) => suggestMapping(r.fields, current));
     setDraft({
-      template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, bytes, fields: r.fields, mapping,
+      template_id: saved?.template_id, name: saved?.name ?? baseName(file_name), file_name, bytes, fields: r.fields, ...now,
     });
-    const matched = Object.values(mapping).filter(Boolean).length;
-    say(saved ? `Opened "${saved.name}".` : `Found ${r.fields.length} fillable fields and auto-matched ${matched}. Check them, then save.`);
+    const added = now.auto.length - before.auto.length;
+    const known = isTsca(r.fields) ? `Recognized the ${TSCA_NAME}. The SSN box is left for you to map by hand. ` : '';
+    say(saved ? `Opened "${saved.name}".${added ? ` Matched ${added} more field${added === 1 ? '' : 's'}. Save to keep them.` : ''}`
+      : `${known}Found ${r.fields.length} fillable fields and auto-matched ${added}. Check them, then save.`);
   };
 
   const upload = async (file: File | undefined) => {
@@ -100,14 +105,15 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
     await open(new Uint8Array(await file.arrayBuffer()), file.name);
   };
 
-  const setMap = (field: string, key: string) => setDraft((d) => (d ? { ...d, mapping: { ...d.mapping, [field]: key } } : d));
+  const setMap = (field: string, key: string) => setDraft((d) => (d ? { ...d, ...setMatch(d, field, key) } : d));
   const mappedCount = draft ? Object.values(draft.mapping).filter(Boolean).length : 0;
   const ssnMapped = draft ? usesFullSsn(draft) : false;
+  const auto = new Set(draft?.auto);
   const atLocation = new Set(assignments.filter((a) => a.location_id === locationId).map((a) => a.provider_id));
 
   const save = async () => {
     if (!draft) return;
-    const id = await saveTemplate({ template_id: draft.template_id, name: draft.name, file_name: draft.file_name, pdf_bytes: draft.bytes, mapping: draft.mapping });
+    const id = await saveTemplate({ template_id: draft.template_id, name: draft.name, file_name: draft.file_name, pdf_bytes: draft.bytes, mapping: draft.mapping, auto_matched: draft.auto, left_blank: draft.left_blank });
     setDraft({ ...draft, template_id: id });
     say(`Saved template "${draft.name.trim() || 'Untitled form'}".`);
   };
@@ -171,19 +177,10 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
         <>
           <div className="exp-filters">
             <label>Template name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-            <button type="button" onClick={() => {
-              const mapping = suggestMapping(draft.fields, draft.mapping);
-              setDraft({ ...draft, mapping });
-              const n = Object.values(mapping).filter(Boolean).length;
-              say(isTsca(draft.fields)
-                ? `Recognized the ${TSCA_NAME}: ${n} fields mapped from CAQH data. The SSN box is left for you to map by hand. Check before sending.`
-                : 'Suggested matches filled in for blank fields. Check each one.');
-            }}>
-              Auto-Suggest Matches
-            </button>
             <button type="button" onClick={() => void save()}>Save Template</button>
             <span className="muted">{mappedCount} of {draft.fields.length} fields mapped</span>
           </div>
+          <AutoMatchedNote count={draft.auto.length} what="field" onChecked={() => setDraft({ ...draft, auto: [] })} />
           {ssnMapped && (
             <p role="note" className="pdf-warn">A field is mapped to the FULL SSN. Generated PDFs will contain it unmasked. Handle and send them securely.</p>
           )}
@@ -195,6 +192,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
                   <td><code>{f.name}</code> <span className="muted">{f.type}{f.options.length ? `: ${f.options.join(' / ')}` : ''}</span></td>
                   <td>
                     <SourceSelect field={f.name} value={draft.mapping[f.name] ?? ''} onChange={(v) => setMap(f.name, v)} eager={draft.fields.length <= 150} />
+                    {auto.has(f.name) && <AutoTag />}
                   </td>
                 </tr>
               ))}

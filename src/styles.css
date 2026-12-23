@@ -785,3 +785,6 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .disclosures .form-foot { align-items: center; } .disclosures .form-foot .hint { margin-right: auto; }
 .facility .card > p { margin: 0 0 var(--s2); }
 .facility-list .detail-row, .facility .card > .detail-row { align-items: center; } .facility .card .detail-row label { display: inline-flex; align-items: center; gap: var(--s2); font-size: 0.8125rem; }
+.ask-state { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); min-width: 9rem; } .provider .card > p.ask-open { font-size: 0.8125rem; }
+.auto-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s2); font-size: 0.8125rem; } .auto-note b { font-weight: 600; } .auto-note button { min-height: var(--control-sm); font-size: 0.75rem; }
+.pdf-map td:has(> .auto-tag) { white-space: nowrap; } .pdf-map td:has(> .auto-tag) select { width: calc(100% - 3.5rem); } .auto-tag { margin-left: var(--s2); }

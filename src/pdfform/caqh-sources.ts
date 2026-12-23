@@ -2,7 +2,7 @@ import { fmtDate } from '../model/dates';
 import type {
   Assignment, CaqhAddress, CaqhPracticeLocation, CaqhProfile, Location, MalpracticePolicy, PostgradTraining, Provider, ProviderLicense, WorkHistoryItem,
 } from '../model/types';
-import { EXPLAIN_LINES, explainLines, explained } from '../model/disclosures';
+import { EXPLAIN_LINES, QUESTION_NOS, answerFor, explainLines, explained } from '../model/disclosures';
 import { normalizeAddress } from '../readiness/hygiene';
 import { formatSchedule } from '../model/schedule';
 import { digitsOnly, maskSsn } from '../model/ssn';
@@ -312,11 +312,8 @@ export const EXTRA_SOURCES: ExtraSource[] = [
     S(`caqh.ins.${i}.individual`, `Malpractice ${i ? 'previous' : 'current'} individual coverage (Yes/No)`, (c) => pol(c, i).individual ?? ''),
   ]),
   // ---- disclosure answers 1..23 ----
-  ...Array.from({ length: 23 }, (_, i) => S(`caqh.q.${i + 1}`, `Disclosure question ${i + 1} (Yes/No)`, (c) => prof(c).disclosures?.[String(i + 1)] ?? '')),
-  S('caqh.q.any_yes', 'Any disclosure answered Yes', (c) => {
-    const d = prof(c).disclosures;
-    return d && Object.keys(d).length ? yesIf(Object.values(d).includes('Yes')) : '';
-  }),
+  ...Array.from({ length: 23 }, (_, i) => S(`caqh.q.${i + 1}`, `Disclosure question ${i + 1} (Yes/No)`, (c) => answerFor(prof(c), String(i + 1)))),
+  S('caqh.q.any_yes', 'Any disclosure answered Yes', (c) => yesIf(QUESTION_NOS.some((no) => answerFor(prof(c), no) === 'Yes'))),
   S('caqh.why.all', 'Explanations of Yes answers (all)', (c) => explained(prof(c)).map((x) => `${x.no}: ${x.note}`).join(' ')),
   ...Array.from({ length: EXPLAIN_LINES }, (_, i) => [
     S(`caqh.why.${i}.no`, `Explanation line ${i + 1}: question number`, (c) => explainLines(prof(c))[i]?.no ?? ''),

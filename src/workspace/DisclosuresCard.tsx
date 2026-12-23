@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CLAIMS_QUESTION, DISCLOSURE_GROUPS, QUESTION_NOS, adverseAction, answeredCount, unexplained } from '../model/disclosures';
+import { CLAIMS_QUESTION, CLEAN_ANSWER, DISCLOSURE_GROUPS, QUESTION_NOS, adverseAction, answerFor, answeredCount, defaultAnswers, unexplained } from '../model/disclosures';
 import type { CaqhProfile, Provider, YesNo } from '../model/types';
 import { Modal } from '../ui/Modal';
 import { CardTitle } from '../ui/topics';
@@ -28,26 +28,29 @@ function DisclosuresDialog({ provider: p, onClose }: { provider: Provider; onClo
     });
     onClose();
   }
-  const done = answeredCount({ disclosures: a });
+  const waiting = defaultAnswers({ disclosures: a });
+  const confirm = (nos: string[]) => setA((c) => ({ ...c, ...Object.fromEntries(nos.map((no) => [no, CLEAN_ANSWER])) }));
   return (
     <Modal label="Disclosure questions" onClose={close} className="wide form-modal disclosures" onSubmit={(e) => void submit(e)}>
       <header className="jump-head">
         <h2>Disclosure questions</h2>
-        <p className="hint">Enter what the provider told you. Do not guess: they sign for these answers. Wording and numbers follow the Texas standard application. Match the wording on another form before you rely on the number.</p>
+        <p className="hint">Each question starts on &quot;{CLEAN_ANSWER}&quot;, the clean-record answer, and is marked Default until you confirm or change it. The provider signs for these, so check with them. Wording and numbers follow the Texas standard application. Match the wording on another form before you rely on the number.</p>
       </header>
       {DISCLOSURE_GROUPS.map((g) => (
         <section key={g.title} aria-label={g.title}>
           <h3>{g.title}</h3>
           {g.questions.map(([no, text]) => (
-            <fieldset key={no} className="ask">
+            <fieldset key={no} className={a[no] ? 'ask' : 'ask is-default'}>
               <legend className="sr-only">Question {no}</legend>
               <span className="ask-no" aria-hidden="true">{no}</span>
               <p id={`ask-${no}`}>{text}</p>
               <span className="ask-pick">
                 {(['Yes', 'No'] as const).map((v) => (
-                  <label key={v} className="inline"><input type="radio" name={`ask-${no}`} aria-describedby={`ask-${no}`} checked={a[no] === v} onChange={() => answer(no, v)} />{v}</label>
+                  <label key={v} className="inline"><input type="radio" name={`ask-${no}`} aria-describedby={`ask-${no}`} checked={answerFor({ disclosures: a }, no) === v} onChange={() => answer(no, v)} />{v}</label>
                 ))}
-                <button type="button" className="quiet" aria-label={`Clear question ${no}`} style={{ visibility: a[no] ? 'visible' : 'hidden' }} onClick={() => answer(no, '')}>Clear</button>
+                <span className="ask-state">{a[no]
+                  ? <button type="button" className="quiet" aria-label={`Reset question ${no}`} onClick={() => answer(no, '')}>Reset</button>
+                  : <><span className="badge warn">Default</span><button type="button" className="quiet" aria-label={`Confirm question ${no}`} onClick={() => confirm([no])}>Confirm</button></>}</span>
               </span>
               {a[no] === 'Yes' && (no === CLAIMS_QUESTION
                 ? <p className="hint ask-why">Forms ask for the details of each claim on a separate page. Fill that page in by hand.</p>
@@ -57,7 +60,8 @@ function DisclosuresDialog({ provider: p, onClose }: { provider: Provider; onClo
         </section>
       ))}
       <div className="row-actions form-foot">
-        <span className="hint" role="status">{done} of {QUESTION_NOS.length} answered</span>
+        <span className="hint" role="status">{waiting.length ? `${waiting.length} of ${QUESTION_NOS.length} still on the default` : `All ${QUESTION_NOS.length} reviewed`}</span>
+        {waiting.length > 0 && <button type="button" onClick={() => confirm(waiting)}>Confirm all defaults</button>}
         <button type="button" onClick={close}>Cancel</button>
         <button type="submit" className="primary">Save answers</button>
       </div>
@@ -75,10 +79,11 @@ export function DisclosuresCard({ provider: p }: { provider: Provider }) {
   return (
     <section className="card" aria-label="Disclosure questions">
       <CardTitle title="Disclosure questions" />
-      <p className="hint">{!done ? `Malpractice claims, license actions, criminal history and similar. ${QUESTION_NOS.length} yes/no questions, none answered yet.`
-        : `${left ? `${done} of ${QUESTION_NOS.length} answered.` : `All ${QUESTION_NOS.length} answered.`} ${yes.length ? `Yes to question${yes.length > 1 ? 's' : ''} ${list(yes)}.` : 'No Yes answers.'}`}</p>
+      <p className="hint">{!done ? `Malpractice claims, license actions, criminal history and similar. ${QUESTION_NOS.length} yes/no questions, all set to ${CLEAN_ANSWER} by default.`
+        : `${left ? `${done} of ${QUESTION_NOS.length} reviewed.` : `All ${QUESTION_NOS.length} reviewed.`} ${yes.length ? `Yes to question${yes.length > 1 ? 's' : ''} ${list(yes)}.` : 'No Yes answers.'}`}</p>
+      {left > 0 && <p className="ask-open"><span className="badge warn">{left} default &quot;{CLEAN_ANSWER}&quot; answer{left === 1 ? '' : 's'} not reviewed</span> Forms will print {left === 1 ? 'it' : 'them'}.</p>}
       {todo.length > 0 && <p className="warning">Question{todo.length > 1 ? 's' : ''} {list(todo)} still need{todo.length > 1 ? '' : 's'} an explanation.</p>}
-      <button type="button" onClick={() => setOpen(true)}>{done ? 'Edit answers' : 'Answer the questions'}</button>
+      <button type="button" onClick={() => setOpen(true)}>{left ? 'Review answers' : 'Edit answers'}</button>
       {open && <DisclosuresDialog provider={p} onClose={() => setOpen(false)} />}
     </section>
   );

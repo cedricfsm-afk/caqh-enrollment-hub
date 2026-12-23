@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../src/db/db';
 import { blankProvider } from '../../src/model/factories';
+import { DefaultsUsed } from '../../src/workspace/DefaultsUsed';
 import { DisclosuresCard } from '../../src/workspace/DisclosuresCard';
 import { EducationCard, ReferencesCard } from '../../src/workspace/ApplicationLists';
 
@@ -54,21 +55,39 @@ describe('typed-in application sections', () => {
     await waitFor(async () => expect(await saved()).toMatchObject({ medical_school: 'SAMPLE State', graduation_year: '2009', residency_completion_year: '2012' }));
   });
 
-  it('saves answers in one step, asks for an explanation, and sets adverse action', async () => {
+  it('starts on the clean-record default, marks it until confirmed, asks for an explanation, and sets adverse action', async () => {
     const u = userEvent.setup();
     render(<Live of={DisclosuresCard} />);
-    await u.click(await screen.findByRole('button', { name: 'Answer the questions' }));
+    await u.click(await screen.findByRole('button', { name: 'Review answers' }));
     const q = (n: number) => within(screen.getByRole('group', { name: `Question ${n}` }));
-    await u.click(q(1).getByLabelText('No'));
+    expect(q(1).getByLabelText('No')).toBeChecked();
+    expect(q(1).getByText('Default')).toBeInTheDocument();
+    await u.click(q(1).getByRole('button', { name: 'Confirm question 1' }));
+    expect(q(1).queryByText('Default')).toBeNull();
     await u.click(q(2).getByLabelText('Yes'));
-    expect(screen.getByRole('status')).toHaveTextContent('2 of 23');
+    expect(screen.getByRole('status')).toHaveTextContent('21 of 23 still on the default');
     await u.click(screen.getByRole('button', { name: 'Save answers' }));
     expect(await screen.findByText(/Question 2 still needs an explanation/)).toBeInTheDocument();
+    expect(await screen.findByText(/21 default "No" answers not reviewed/)).toBeInTheDocument();
+    expect(Object.keys((await saved()).caqh_profile!.disclosures)).toHaveLength(2); // defaults are never stored as answers
     expect(await saved()).toMatchObject({ adverse_action_disclosed: 'Yes', caqh_profile: { disclosures: { 1: 'No', 2: 'Yes' } } });
     expect(await db.audit_log.count()).toBe(1);
-    await u.click(screen.getByRole('button', { name: 'Edit answers' }));
-    await u.click(q(2).getByRole('button', { name: 'Clear question 2' }));
+    await u.click(screen.getByRole('button', { name: 'Review answers' }));
+    await u.click(q(2).getByRole('button', { name: 'Reset question 2' }));
     await u.click(screen.getByRole('button', { name: 'Save answers' }));
     await waitFor(async () => expect((await saved()).adverse_action_disclosed).toBe(''));
+    await u.click(screen.getByRole('button', { name: 'Review answers' }));
+    await u.click(screen.getByRole('button', { name: 'Confirm all defaults' }));
+    await u.click(screen.getByRole('button', { name: 'Save answers' }));
+    expect(await screen.findByText(/All 23 reviewed\. No Yes answers/)).toBeInTheDocument();
+    expect((await saved()).adverse_action_disclosed).toBe('No');
+  });
+
+  it('a form that prints default answers says whose they are', () => {
+    const p = { ...blankProvider('q'), legal_last_name: 'SAMPLE-New' };
+    const { rerender } = render(<DefaultsUsed keys={['caqh.q.1', 'caqh.q.2']} rows={[{ provider: p, location: null }]} />);
+    expect(screen.getByRole('note')).toHaveTextContent(/Disclosure questions: No \(SAMPLE-New.*2 not reviewed\)/);
+    rerender(<DefaultsUsed keys={['provider.legal_last_name']} rows={[{ provider: p, location: null }]} />);
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });

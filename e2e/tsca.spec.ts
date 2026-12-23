@@ -19,11 +19,11 @@ test('TSCA: recognized, mapped from CAQH data, SSN left unmapped, fills', async 
   const scr = page.getByRole('region', { name: 'PDF form filler' });
   await scr.locator('input[type=file]').setInputFiles(TSCA);
   await expect(scr.getByRole('status')).toContainText('fillable fields');
-  await scr.getByRole('button', { name: 'Auto-Suggest Matches' }).click();
   await expect(scr.getByRole('status')).toContainText('Texas Standardized Credentialing Application');
   await expect(scr.getByLabel('Source for LAST NAME_1')).toHaveValue('provider.legal_last_name');
   await expect(scr.getByLabel('Source for SOCIAL SECURITY NUMBER_1')).toHaveValue('');
-  await expect(scr.getByRole('note')).toHaveCount(0);
+  await expect(scr.getByRole('note', { name: 'Auto-suggested matches' })).toContainText('matched automatically');
+  await expect(scr.getByText('FULL SSN')).toHaveCount(0);
 
   await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await scr.getByRole('group', { name: 'Providers to generate' }).getByRole('checkbox').nth(1).check();

@@ -28,12 +28,25 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await scr.locator('input[type=file]').setInputFiles(await sample.path());
   await expect(scr.getByRole('status')).toContainText('Found 23 fillable fields');
 
-  await scr.getByRole('button', { name: 'Auto-Suggest Matches' }).click();
   await expect(scr.getByLabel('Source for Individual NPI')).toHaveValue('provider.individual_npi');
   await scr.getByLabel('Source for SSN').selectOption('provider.ssn_full');
   await scr.getByLabel('Template name').fill('Test Form');
   await scr.getByRole('button', { name: 'Save Template' }).click();
   await expect(scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true })).toBeVisible();
+
+  // Reopened: a box blanked by hand stays blank, and the automatic matches still say so until checked.
+  const template = scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true });
+  const box = scr.getByLabel('Source for City');
+  await expect(box).toHaveValue('location.service_city');
+  await box.selectOption('');
+  await scr.getByRole('button', { name: 'Save Template' }).click();
+  await expect(scr.getByRole('status')).toContainText('Saved template');
+  await template.click();
+  await expect(scr.getByRole('status')).toHaveText('Opened "Test Form".');
+  await expect(box).toHaveValue('');
+  await expect(scr.getByText('Auto', { exact: true }).first()).toBeVisible();
+  await scr.getByRole('button', { name: 'Mark all as checked' }).click();
+  await expect(scr.getByText('Auto', { exact: true })).toHaveCount(0);
 
   await scr.getByLabel('Location (for location / assignment fields)').selectOption({ label: 'SAMPLE Lone Star – North Austin' });
   await scr.getByLabel('Select all').check();
