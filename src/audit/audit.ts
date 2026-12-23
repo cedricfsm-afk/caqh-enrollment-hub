@@ -1,6 +1,7 @@
 import { db } from '../db/db';
-import { DELETE_PROVIDER_SOURCE, ENTITY_TABLES, logAction, parseKey, remove, upsert, type EntityTable } from '../db/repo';
+import { BATCH_ENTITY, DELETE_PROVIDER_SOURCE, ENTITY_TABLES, logAction, logBatch, parseKey, remove, upsert, type EntityTable } from '../db/repo';
 import { toCsv } from '../export/format';
+import { newId } from '../model/id';
 import { maskSsn } from '../model/ssn';
 import type { AuditAction, AuditEntry, EncryptedValue } from '../model/types';
 import { decryptSsn } from '../crypto/ssn-crypto';
@@ -14,9 +15,15 @@ const DAY_MS = 86_400_000;
 const REVERTIBLE: ReadonlySet<AuditAction> = new Set(['CREATE', 'UPDATE', 'DELETE', 'PDF_IMPORT_OVERWRITE', 'MERGE']);
 const isEntityTable = (t: string): t is EntityTable => (ENTITY_TABLES as string[]).includes(t);
 
+/** The one entry that stands for a whole bulk import. */
+export const isBatchImport = (e: AuditEntry): boolean => e.entity_type === BATCH_ENTITY && (e.action_type === 'BULK_ENROLLMENT_IMPORT' || e.action_type === 'BULK_PAYER_IMPORT');
+/** An entry that belongs to a batch, listed under the batch's own entry. */
+export const isBatchPart = (e: AuditEntry): boolean => !!e.batch_id && e.entity_type !== BATCH_ENTITY;
+
 /** Why an entry can't be reverted, or null when it can. */
 export function revertBlocker(e: AuditEntry): string | null {
   if (e.reverted) return 'Already reverted.';
+  if (isBatchImport(e)) return null;
   if (!REVERTIBLE.has(e.action_type) || !isEntityTable(e.entity_type)) return 'This kind of entry has nothing to restore.';
   if (e.action_type !== 'CREATE' && !e.snapshot_before) return 'No snapshot was saved for this entry.';
   return null;
@@ -38,6 +45,7 @@ export type RevertResult =
 export async function revertEntry(logId: string): Promise<RevertResult> {
   const entry = await db.audit_log.get(logId);
   if (!entry) return { ok: false, error: 'Entry not found.' };
+  if (isBatchImport(entry)) return { ok: false, error: 'Undo the whole import instead.' };
   const blocked = revertBlocker(entry);
   if (blocked) return { ok: false, error: blocked };
   const t = entry.entity_type as EntityTable;
@@ -87,10 +95,62 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   return { ok: true, changed, ssnKept, readiness };
 }
 
+const recordKey = (e: AuditEntry) => `${e.entity_type}:${e.entity_id}`;
+
+/** How many records a bulk import wrote were changed again afterwards. Undoing the import undoes those changes too. */
+export function changedSinceBatch(batchId: string, all: AuditEntry[]): number {
+  const parts = new Map(all.filter((e) => e.batch_id === batchId && isBatchPart(e) && !e.reverted).map((e) => [recordKey(e), e.timestamp]));
+  const later = all.filter((e) => e.batch_id !== batchId && !e.reverted && e.timestamp > (parts.get(recordKey(e)) ?? '\uffff'));
+  return new Set(later.map(recordKey)).size;
+}
+
+export type RevertBatchResult = { ok: true; undone: number; kept: number } | { ok: false; error: string };
+
+/**
+ * Undoes a whole bulk import in one transaction: added rows go, updated rows get their old values back.
+ * Left alone (`kept`): a location assignment or payer that other enrollments now depend on, and rows whose
+ * provider or location was deleted since.
+ */
+export async function revertBatch(logId: string): Promise<RevertBatchResult> {
+  return db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.audit_log], async (): Promise<RevertBatchResult> => {
+    const head = await db.audit_log.get(logId);
+    if (!head || !isBatchImport(head)) return { ok: false, error: 'Entry not found.' };
+    if (head.reverted) return { ok: false, error: 'Already reverted.' };
+    const parts = (await db.audit_log.where('timestamp').belowOrEqual(head.timestamp).toArray())
+      .filter((e) => e.batch_id === head.batch_id && isBatchPart(e) && !e.reverted)
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    const undoId = newId();
+    let undone = 0;
+    let kept = 0;
+    // Enrollments first, so an assignment can be checked for what still uses it.
+    for (const e of [...parts.filter((x) => x.entity_type === 'enrollments'), ...parts.filter((x) => x.entity_type !== 'enrollments')]) {
+      const t = e.entity_type as EntityTable;
+      const [provider_id, location_id] = e.entity_id.split('|');
+      if (e.action_type === 'CREATE') {
+        if (t === 'assignments' && await db.enrollments.where({ provider_id, location_id }).count()) { kept++; continue; }
+        if (t === 'payers' && await db.enrollments.where('payer_id').equals(e.entity_id).count()) { kept++; continue; }
+        await remove(t, parseKey(t, e.entity_id), 'revert', 'REVERT', false, undoId);
+      } else {
+        if (!(await db.providers.get(provider_id)) || !(await db.locations.get(location_id))) { kept++; continue; }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await upsert(t, e.snapshot_before as any, 'revert', 'REVERT', undoId);
+      }
+      await db.audit_log.update(e.log_id, { reverted: true });
+      undone++;
+    }
+    await logBatch('REVERT', undoId, `Undid import: ${head.entity_label}`, 'revert', []);
+    await db.audit_log.update(logId, { reverted: true });
+    return { ok: true, undone, kept };
+  });
+}
+
+const pruneCutoff = (days: number, now: Date) => new Date(now.getTime() - days * DAY_MS).toISOString();
+/** How many entries a prune would delete. */
+export const countOlderThan = (days = PRUNE_DAYS, now = new Date()): Promise<number> => db.audit_log.where('timestamp').below(pruneCutoff(days, now)).count();
+
 /** Deletes entries older than `days`. Returns how many went. */
 export async function pruneOlderThan(days = PRUNE_DAYS, now = new Date()): Promise<number> {
-  const cutoff = new Date(now.getTime() - days * DAY_MS).toISOString();
-  return db.audit_log.where('timestamp').below(cutoff).delete();
+  return db.audit_log.where('timestamp').below(pruneCutoff(days, now)).delete();
 }
 
 const SSN_DIGITS = /\b(\d{3})-?(\d{2})-?(\d{4})\b/g;

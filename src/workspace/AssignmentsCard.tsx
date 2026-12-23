@@ -15,7 +15,11 @@ export function AssignmentsCard({ provider, locations }: { provider: Provider; l
   async function toggle(l: Location, on: boolean) {
     setError('');
     if (on) {
-      await upsert('assignments', { ...blankAssignment(pid, l.location_id), is_primary_location: assignments.length === 0 }, 'ui');
+      // The first location is primary. Count stored rows: the rendered list may still be loading.
+      await db.transaction('rw', db.assignments, db.audit_log, async () => {
+        const first = (await db.assignments.where('provider_id').equals(pid).count()) === 0;
+        await upsert('assignments', { ...blankAssignment(pid, l.location_id), is_primary_location: first }, 'ui');
+      });
       return;
     }
     const n = await db.enrollments.where({ provider_id: pid, location_id: l.location_id }).count();

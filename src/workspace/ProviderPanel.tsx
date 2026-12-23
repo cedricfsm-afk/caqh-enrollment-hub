@@ -1,9 +1,12 @@
 import { upsert } from '../db/repo';
-import { DOC_TYPES, GROUP_DOC_TYPES, type Location, type Provider } from '../model/types';
+import type { Location, Provider } from '../model/types';
+import { defaultText, isProviderDefault, providerDefaultValue } from '../model/defaults';
 import { AssignmentsCard } from './AssignmentsCard';
 import { CaqhCredentialsCard } from './CaqhCredentialsCard';
 import { CaqhLocationsCard } from './CaqhLocationsCard';
-import { DocumentsChecklist } from './DocumentsChecklist';
+import { ProviderDocuments } from '../checklists/ProviderDocuments';
+import { ExclusionHistory } from '../checks/ExclusionHistory';
+import { StateLicenses } from './StateLicenses';
 import { FieldCard } from './FieldCard';
 import { PROVIDER_CARDS } from './fields';
 import { flaggedFields } from './missing';
@@ -16,15 +19,15 @@ import { ExternalIcon } from '../ui/icons';
 /** NPPES search page. Opened only when the user clicks; nothing is sent (no NPI in the link). */
 export const NPI_REGISTRY_URL = 'https://npiregistry.cms.hhs.gov/search';
 
-const PROVIDER_DOC_TYPES = DOC_TYPES.filter((t) => !(GROUP_DOC_TYPES as readonly string[]).includes(t));
-
 export function ProviderPanel({ provider, locations }: { provider: Provider; locations: Location[] }) {
   const flagged = flaggedFields(provider);
   const save = (field: string, value: unknown) => void upsert('providers', {
     ...provider, [field]: value, field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
   }, 'ui');
   const confirm = (field: string) => void upsert('providers', {
-    ...provider, field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
+    ...provider,
+    // A blank default takes the value forms already print for it.
+    ...(isProviderDefault(provider, field) && !String(provider[field] ?? '') ? { [field]: providerDefaultValue(field) } : {}), field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
   }, 'ui');
 
   return (
@@ -40,7 +43,8 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
             {card.fields.map((def) => (
               <div key={def.field} className="field-wrap">
                 <FieldCard def={def} value={provider[def.field]} flagged={flagged.has(def.field)}
-                  onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)} />
+                  onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)}
+                  defaultValue={isProviderDefault(provider, def.field) ? defaultText(`provider.${def.field}`) : undefined} />
                 {def.field === 'individual_npi' && (
                   <a className="npi-lookup" href={NPI_REGISTRY_URL} target="_blank" rel="noopener noreferrer"
                     title="Opens the CMS NPI Registry in a new tab. Nothing is sent from this app: copy the NPI and paste it there.">
@@ -53,14 +57,15 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
           </section>
         ))}
       </div>
+      <AssignmentsCard provider={provider} locations={locations} />
+      <StateLicenses key={`lic-${provider.provider_id}`} provider={provider} />
+      <ProviderDocuments key={`doc-${provider.provider_id}`} provider={provider} />
+      <CaqhCredentialsCard provider={provider} />
+      <WorkHistoryEditor provider={provider} />
       <TaxonomiesEditor provider={provider} />
       <HospitalPrivilegesEditor provider={provider} />
-      <CaqhCredentialsCard provider={provider} />
-      <AssignmentsCard provider={provider} locations={locations} />
       <CaqhLocationsCard provider={provider} locations={locations} />
-      <WorkHistoryEditor provider={provider} />
-      <DocumentsChecklist title="Provider documents" types={PROVIDER_DOC_TYPES} docs={provider.documents}
-        onChange={(documents) => void upsert('providers', { ...provider, documents }, 'ui')} />
+      <ExclusionHistory checks={provider.exclusion_checks} />
     </section>
   );
 }

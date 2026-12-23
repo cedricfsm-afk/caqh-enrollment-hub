@@ -39,6 +39,14 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
   await dash.getByRole('button', { name: 'Reset filters' }).click();
   await expect(queue.getByLabel(/Okafor.* CAQH Attestation renewal status/)).toHaveValue('Updated');
 
+  // Missing Docs: no dates, so they are listed but never reach the calendar file.
+  await kpis.getByRole('button', { name: /Missing Docs/ }).click();
+  await expect(queue).toContainText('Not on file');
+  await expect(dash.getByRole('button', { name: 'Export .ics (no PHI)' })).toBeDisabled();
+  await queue.getByRole('button', { name: /^Mark EFT \/ Voided Check on file/ }).click();
+  await expect(dash.getByRole('status')).toContainText('Marked EFT / Voided Check on file');
+  await dash.getByRole('button', { name: 'Reset filters' }).click();
+
   const [csv] = await Promise.all([page.waitForEvent('download'), dash.getByRole('button', { name: 'Export Renewal CSV' }).click()]);
   expect(csv.suggestedFilename()).toMatch(/^renewals-\d{4}-\d{2}-\d{2}\.csv$/);
   expect(readFileSync(await csv.path(), 'utf8')).toContain('Renewal_Status');

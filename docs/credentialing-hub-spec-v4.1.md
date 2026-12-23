@@ -1,6 +1,6 @@
-# Credentialing Hub: Master Specification (v4.1)
+# ProviderKeep: Master Specification (v4.1)
 
-Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it on 12-22-2026, and it replaces v4. Step 1 of the build order is built. The appendix lists every change from v4.
+Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it on 12-22-2026, and it replaces v4. Steps 1 and 2 of the build order are built. The appendix lists every change from v4.
 
 **Tags:** `[Built]` is live, so keep it as is. `[Change]` is live but needs an edit. `[New]` is not built yet.
 
@@ -37,7 +37,7 @@ Tabs: **Facility Info | Provider Info | Expirations | Forms & Exports**
 
 ### Import menu
 
-One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enrollments** `[New]`, **Payers** `[New]` (add many at once). Dropping CAQH PDFs on the page still works.
+One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enrollments** `[Built]`, **Payers** `[Built]` (add many at once). Dropping CAQH PDFs on the page still works.
 
 ### Data menu `[Built]`
 
@@ -51,25 +51,25 @@ The Data button is highlighted while Audit Log is open. "Import Backup" is renam
 
 Clear All Data stays in Settings, behind typing DELETE. `[Built]`
 
-### Facility Info `[Change]`
+### Facility Info `[Built]`
 
 - View with a Copy button per field, and Edit. `[Built]`
 - Holds type, signer, credentialing contact, weekly schedule, license, liability insurance and owners. `[Built]`
 - The location bar (picker, Group NPI, Tax ID, Billing) stays on Facility Info and Provider Info. `[Built]`
-- When a group-level field changes (license, liability, signer, owners) and other locations share the Tax ID, offer **Copy to the other N locations**, with a preview of what will change. `[New]`
+- When a group-level field changes (license, liability, signer, owners) and other locations share the Tax ID, offer **Copy to the other N locations**, with a preview of what will change. `[Built]`
 
 ### Provider Info `[Built]`
 
 - Sidebar grouped by location with counts, quick-copy cards, and the enrollment matrix with 14 payers plus custom ones.
 - A provider at two locations is listed under both. Providers with no location sit under "No location assigned".
 - **Terminate** hides the provider from rosters and Expirations until shown. **Delete** asks first, and one Revert restores everything.
-- When a provider is terminated, list their live enrollments and offer to set each one's action to `Termination`. `[New]`
+- When a provider is terminated, list their live enrollments and offer to set each one's action to `Termination`. `[Built]`
 
-### Defaults `[Change]`
+### Defaults `[Built]`
 
 - Language `English`, ADA accessible `Yes`, limitations `None`, ethnicity `N/A`. `[Built]`
 - Contracting Contact fields fill from the Credentialing Contact. `[Built]`
-- Show a small "Default" tag on a defaulted value until someone confirms or edits it. The form review lists the defaults it used, because ADA access and limitations are statements made to a payer. `[New]`
+- Show a small "Default" tag on a defaulted value until someone confirms or edits it. The form review lists the defaults it used, because ADA access and limitations are statements made to a payer. `[Built]`
 
 ## 2. Data model
 
@@ -91,15 +91,16 @@ Keep as they are:
 
 **Pre-loaded payers:** Aetna, Amerigroup (Wellpoint), BCBS, BSW (First Care), Cigna, Medicare, Molina, Multiplan, Superior, TMHP, Tricare, Triwest Healthcare Alliance, UHC, Wellmed.
 
-## 3. Forms & Exports `[Change]`
+## 3. Forms & Exports `[Built]`
 
-One screen with a three-way switcher. The choices do different jobs, so keep all three.
+One screen with a four-way switcher. The choices do different jobs, so keep all four.
 
 | Choice | Use it when |
 |---|---|
 | **PDF Forms** | The payer sent a fillable PDF |
 | **Payer Spreadsheets** | The payer sent their own Excel or CSV file to fill in |
 | **Roster Export** | You need a roster built from your data |
+| **Find a Form** | You need the payer's own join form. Search by payer, state, individual or group/facility, specialty and file type. Rows link to the payer's site; nothing is copied or fetched. The list is `src/formlib/catalog.ts` |
 
 Keep the picked location and providers when switching.
 
@@ -119,7 +120,7 @@ Keep the picked location and providers when switching.
 
 - **One editable layout per payer:** add, remove and reorder columns, and mark columns required. The Commercial, Texas Medicaid and Medicare lists are only starting templates.
 - Location, provider and payer pickers, "No enrollment" rows, one CSV per payer (zipped), Copy for Sheets, and yellow for blank required cells.
-- When `Termination` enrollments are left out because the provider is terminated, say how many and offer to include them. `[New]`
+- When `Termination` enrollments are left out because the provider is terminated, say how many and offer to include them. `[Built]`
 
 ## 4. Validator and readiness `[Built]`
 
@@ -138,25 +139,26 @@ DEA rules skip `Exempt` and `N/A`. Payer rules for TMHP and the Texas Medicaid p
 
 **Pre-export gate:** lists `BLOCKED` rows, then Fix First or Export Anyway (Flagged). The flag goes in the audit log, never in the file sent to the payer.
 
-## 5. Expirations and missing documents `[Change]`
+## 5. Expirations and missing documents `[Built]`
 
 - Cards for Expired, 0–30d, 31–60d, 61–90d and 90+d, calendar, sortable queue with inline date and status edits, CSV, and `.ics` with no PHI. `[Built]`
 - Terminated providers are left out. `[Built]`
-- Add **group license** and **group liability insurance** expirations. The fields exist but are not tracked. `[New]`
-- Add an **Affected payers** column. `[New]`
-- Add a **Missing Docs** card, set apart from the date cards. `[New]`
+- Add **group license** and **group liability insurance** expirations. `[Built]`
+- **Affected payers** column: the payers a provider (or anyone at a location) is enrolled with. Termination requests do not count. `[Built]`
+- Add a **Missing Docs** card, set apart from the date cards. `[Built]`
   - Count a document only when a payer the provider is enrolled with requires it, using the readiness rules.
   - One row per missing document, not per payer. A group document counts once per location.
+  - A document on file but past its date counts as Expired, not missing. **Mark on file** clears a row.
   - These rows have no date, so they show in the queue but not in the calendar or `.ics`.
 
 ## 6. Onboarding, imports and backup
 
-### First-run card `[New]`
+### First-run card `[Built]`
 
 - Shows in the empty workspace after the passcode is set. Steps: 1. Add a Facility/Group, or load sample data. 2. Import CAQH PDFs. 3. Import existing enrollments (optional). 4. Add more payers (optional).
 - Steps tick themselves off from real data. It can be dismissed, and reopened from Settings.
 
-### Import Existing Enrollments `[New]`
+### Import Existing Enrollments `[Built]`
 
 1. **Source:** `.csv`, `.xlsx` or pasted rows. A template can be downloaded.
 2. **Map columns.** Auto-matched, then editable. Status and action words that are not recognized get mapped here.
@@ -169,7 +171,7 @@ One Revert undoes the whole import. If a row was edited later, warn before undoi
 
 Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Facility_Group_Name, Group_NPI, Payer_Name, Enrollment_Action, Status, Date_Submitted, Effective_Date_Requested, Effective_Date_Actual, Tracking_Ref_No, Submission_Channel, Owner_Analyst, Missing_Items_Note`
 
-### Bulk Add Payers `[New]`
+### Bulk Add Payers `[Built]`
 
 - Paste a list or use a CSV: `Payer_Name, Category, Payer_Type, State, Aliases, Portal_URL, Submission_Channel, Notes`.
 - Preview each row as Add, Skip (already there) or Check (looks similar). The user decides on Check rows.
@@ -179,7 +181,7 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 ### Audit log `[Built]`
 
 - Filter, before/after view, one-click Revert, prune over 90 days, CSV with masked SSNs.
-- Warn before pruning that pruned changes can no longer be reverted. `[New]`
+- Warn before pruning that pruned changes can no longer be reverted. `[Built]`
 - Show dates as `MM-DD-YYYY` and left-align the page title. `[Built]`
 
 ### Backup `[Built]`
@@ -194,10 +196,10 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 | Step | Work | Done when |
 |---|---|---|
 | 1 (built) | Tabs, Import and Data menus, Forms & Exports screen, PDF notice and file name | Every old screen is one click away, or two for Audit Log and imports; there is one tab row, and saved templates still open |
-| 2 | Missing Docs, group license and liability dates, Affected payers | A provider with no enrollments shows 0 missing documents, and a group license expiring in 20 days shows in 0–30d |
-| 3 | Import Existing Enrollments with preview and batch undo | A mixed test file sorts into all five row types, and one Revert restores the exact prior data |
-| 4 | Bulk Add Payers with aliases | Importing "Wellpoint" adds no duplicate of Amerigroup (Wellpoint) |
-| 5 | Default tags, copy to other locations, termination prompts, first-run card, prune warning | Defaults used on a form are listed before saving, and terminating a provider lists their live enrollments |
+| 2 (built) | Missing Docs, group license and liability dates, Affected payers | A provider with no enrollments shows 0 missing documents, and a group license expiring in 20 days shows in 0–30d |
+| 3 (built) | Import Existing Enrollments with preview and batch undo | A mixed test file sorts into all five row types, and one Revert restores the exact prior data |
+| 4 (built) | Bulk Add Payers with aliases | Importing "Wellpoint" adds no duplicate of Amerigroup (Wellpoint) |
+| 5 (built) | Default tags, copy to other locations, termination prompts, first-run card, prune warning | Defaults used on a form are listed before saving, and terminating a provider lists their live enrollments |
 
 Every step: unit and end-to-end tests pass, no network calls, and an old backup still restores.
 
@@ -231,3 +233,16 @@ Every step: unit and end-to-end tests pass, no network calls, and an old backup 
 18. UI, accessibility, empty-state and error rules, plus a "done when" for each step.
 19. Clear All Data kept away from everyday menu items.
 20. The build order rebuilt finished phases. It now lists only what is left.
+
+## Added 12-23-2026: every state, every specialty
+
+Asked for by Cedric ("Build it all"). It widens the older "Texas license and one DEA" rule.
+
+- **Tabs:** Today | Facility Info | Provider Info (home) | Expirations | Forms & Exports.
+- **Today** (`src/today/`): one list of what needs a person: exclusion matches, follow-ups, denials, packets ready to send, payer renewals (120 days ahead), expiring credentials (30 days ahead) and unfinished records. At most one line per enrollment. Monthly checks sit below it.
+- **Any state** (`src/model/credentials.ts`): readiness, rosters and forms use the license, DEA and state drug permit of the location's state. Texas Medicaid rules run only in Texas. Payers of other states are tucked away.
+- **Enrollments** (`src/enrollments/`): follow-up log, next follow-up date, days with the payer, renewal date (entered, or estimated from the payer's cycle: 60 months for Medicare and state Medicaid, else 36), and past requests.
+- **Checklists** (`src/checklists/`): documents by provider type, editable. They count as missing only after someone sets the type.
+- **Monthly checks** (`src/checks/`): the user downloads the OIG, SAM.gov or CMS file; the app compares it on the computer. A short OIG file is refused, so a cut-off download never reads as "clear".
+- **Status Report** (`src/report/`): PDF or Excel for a client. No SSN, birth date, license, DEA or policy numbers. Notes only when ticked.
+- **Data:** new fields are optional on existing records, so there is no database version change and old backups still load.

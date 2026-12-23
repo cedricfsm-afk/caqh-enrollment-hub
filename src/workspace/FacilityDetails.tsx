@@ -1,8 +1,12 @@
+import { ExclusionHistory } from '../checks/ExclusionHistory';
+import { upsert } from '../db/repo';
+import { confirmLocationDefault, defaultText, isLocationDefault } from '../model/defaults';
 import { fmtDate } from '../model/dates';
 import { digitsOnly, maskSsn } from '../model/ssn';
 import { formatSchedule, to12h } from '../model/schedule';
 import { WEEK_DAYS, type Location } from '../model/types';
 import { CopyButton } from '../ui/CopyButton';
+import { DefaultTag } from '../ui/DefaultTag';
 import { applySameAsService } from './caqh-fill';
 import { LOCATION_FIELDS, LOCATION_SECTIONS } from './fields';
 
@@ -31,7 +35,11 @@ export function FacilityDetails({ location }: { location: Location | undefined }
                 return (
                   <div key={f} className="copy-row" data-testid={`facility-${f}`}>
                     <dt>{name}</dt>
-                    <dd><CopyButton label={name} value={kind.get(f) === 'date' ? fmtDate(text(l[f])) : f === 'ein_tin' ? digitsOnly(text(l[f])) : text(l[f])} /></dd>
+                    <dd><CopyButton label={name} value={kind.get(f) === 'date' ? fmtDate(text(l[f])) : f === 'ein_tin' ? digitsOnly(text(l[f])) : text(l[f])} />
+                      {isLocationDefault(location, f) && (
+                        <DefaultTag label={name} value={defaultText(`location.${f}`)} blank={!text(l[f])}
+                          onConfirm={() => void upsert('locations', confirmLocationDefault(location, f), 'ui')} />
+                      )}</dd>
                   </div>
                 );
               })}
@@ -64,6 +72,7 @@ export function FacilityDetails({ location }: { location: Location | undefined }
           ))}
         </section>
       </div>
+      <ExclusionHistory key={l.location_id} checks={l.exclusion_checks} />
     </section>
   );
 }

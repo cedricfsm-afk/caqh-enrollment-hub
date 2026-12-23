@@ -2,6 +2,7 @@ import { db } from '../db/db';
 import { todayIso } from '../model/dates';
 import type { Snapshot } from '../export/roster';
 import { loadSnapshot } from '../export/roster';
+import { loadChecklistEdits, requiredDocs, type ChecklistEdits } from '../checklists/store';
 import { duplicateFindings, findDuplicates, type DuplicatePair } from './duplicates';
 import { evaluateReadiness } from './engine';
 import { worst, type Readiness, type ReadinessStatus } from './types';
@@ -19,7 +20,7 @@ export interface ReadinessIndex {
 
 export const enrollmentKey = (pid: string, lid: string, payerId: string) => `${pid}|${lid}|${payerId}`;
 
-export function indexReadiness(s: Snapshot, ignored: Set<string> = new Set(), today = todayIso()): ReadinessIndex {
+export function indexReadiness(s: Snapshot, ignored: Set<string> = new Set(), today = todayIso(), checklists: ChecklistEdits = {}): ReadinessIndex {
   const duplicates = findDuplicates(s.providers);
   const prov = new Map(s.providers.map((p) => [p.provider_id, p]));
   const loc = new Map(s.locations.map((l) => [l.location_id, l]));
@@ -31,7 +32,7 @@ export function indexReadiness(s: Snapshot, ignored: Set<string> = new Set(), to
     const p = prov.get(e.provider_id), l = loc.get(e.location_id), y = pay.get(e.payer_id);
     if (!p || !l || !y) continue;
     if (!dupCache.has(p.provider_id)) dupCache.set(p.provider_id, duplicateFindings(p.provider_id, duplicates, ignored));
-    const r = evaluateReadiness(p, l, y, { today, enrollment: e, extra: dupCache.get(p.provider_id) });
+    const r = evaluateReadiness(p, l, y, { today, enrollment: e, extra: dupCache.get(p.provider_id), checklistDocs: requiredDocs(p, l.service_state, checklists) });
     byEnrollment.set(enrollmentKey(p.provider_id, l.location_id, y.payer_id), r);
     statuses.set(p.provider_id, [...(statuses.get(p.provider_id) ?? []), r.status]);
   }
@@ -45,8 +46,8 @@ export async function loadIgnored(): Promise<Set<string>> {
 }
 
 export async function loadReadinessIndex(): Promise<ReadinessIndex> {
-  const [s, ignored] = await Promise.all([loadSnapshot(), loadIgnored()]);
-  return indexReadiness(s, ignored);
+  const [s, ignored, checklists] = await Promise.all([loadSnapshot(), loadIgnored(), loadChecklistEdits()]);
+  return indexReadiness(s, ignored, todayIso(), checklists);
 }
 
 /** "Not a duplicate" for a near pair. Exact pairs can't be ignored. */

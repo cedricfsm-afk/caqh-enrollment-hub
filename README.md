@@ -1,10 +1,10 @@
-# CAQH Enrollment Hub
+# ProviderKeep
 
 A local-only, offline-capable web app for managing multi-provider CAQH credentialing data, clinic locations and payer enrollments. **All provider data stays in your browser (IndexedDB).** The hosted page serves code only.
 
 - Supported browser: **Chrome on macOS**. Install it from Chrome's address bar ("Install app") after the first visit.
 - Spec: `docs/credentialing-hub-spec-v4.1.md` (current). `docs/caqh_enrollment_hub_plan.md` is the original phase plan. Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
-- **Screens**: Facility Info, Provider Info (home), Expirations, and Forms & Exports (PDF Forms, Payer Spreadsheets, Roster Export). The Import menu adds data; the Data menu has the Audit Log, backups and sample data.
+- **Screens**: Today (what needs you, monthly checks), Facility Info, Provider Info (home), Expirations, and Forms & Exports (PDF Forms, Payer Spreadsheets, Roster Export, Find a Form, Status Report). The Import menu adds data; the Data menu has the Audit Log, backups and sample data.
 - **Roster Export**: one editable column layout per payer, one row per provider × location × payer enrollment. Export CSV or Copy for Sheets (TSV). Yellow cells = required but blank. Column getters, required columns and action codes live in `src/export/presets.ts`.
 - **Readiness checks** (Phase 3): READY / WARN / BLOCKED pills per provider × location × payer (sidebar shows the worst). Click a pill for issues + fixes. Rules in `src/readiness/` (hygiene, global, TMHP/MCO, Medicare, TriWest/Tricare, WellMed). Duplicate finder with a Merge / Resolve window. Exports with BLOCKED rows ask Fix First or Export Anyway (Flagged).
 

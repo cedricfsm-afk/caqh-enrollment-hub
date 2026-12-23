@@ -89,7 +89,7 @@ export function caqhAddressFindings(p: Provider, l: Location): Finding[] {
 export function dateFindings(p: Provider, today: string): Finding[] {
   const out: Finding[] = [];
   if (p.primary_license_effective && p.primary_license_exp && p.primary_license_effective > p.primary_license_exp) {
-    out.push(W('date.license.inverted', 'License effective date is after its expiration date.', 'Fix the license dates in TX license & DEA.'));
+    out.push(W('date.license.inverted', 'License effective date is after its expiration date.', 'Fix the license dates in Main license & DEA.'));
   }
   if (p.dob && p.dob > today) out.push(W('date.dob.future', 'Date of birth is in the future.', 'Fix the date of birth in Identity.'));
   for (const w of p.work_history) {

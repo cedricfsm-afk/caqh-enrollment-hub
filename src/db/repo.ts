@@ -86,19 +86,30 @@ function nextTimestamp(): string {
 
 async function write(
   action: AuditAction, t: EntityTable, id: Key, label: string, source: string,
-  changes: AuditChange[], before: Record<string, unknown> | null, keepSsn = false,
+  changes: AuditChange[], before: Record<string, unknown> | null, keepSsn = false, batchId?: string,
 ) {
   await db.audit_log.add({
     log_id: newId(), timestamp: nextTimestamp(), action_type: action, entity_type: t,
     entity_id: idString(id), entity_label: label, source, changes,
     snapshot_before: keepSsn ? before : scrub(before ?? undefined),
-    reverted: false,
+    reverted: false, ...(batchId ? { batch_id: batchId } : {}),
   });
   countEdit();
 }
 
+/** Entity type of the one entry that stands for a whole batch; its entity_id is the batch_id. */
+export const BATCH_ENTITY = 'import_batch';
+
+/** The entry the Audit Log shows for a batch. Write it after the batch's own entries, in the same transaction. */
+export async function logBatch(action: AuditAction, batchId: string, label: string, source: Source, changes: AuditChange[]): Promise<void> {
+  await db.audit_log.add({
+    log_id: newId(), timestamp: nextTimestamp(), action_type: action, entity_type: BATCH_ENTITY, entity_id: batchId,
+    entity_label: label, source, changes, snapshot_before: null, reverted: false, batch_id: batchId,
+  });
+}
+
 export async function upsert<T extends EntityTable>(
-  t: T, entity: EntityOf<T>, source: Source, action?: AuditAction,
+  t: T, entity: EntityOf<T>, source: Source, action?: AuditAction, batchId?: string,
 ): Promise<void> {
   const e = entity as unknown as Record<string, unknown>;
   const key = keyOf(t, e);
@@ -108,10 +119,10 @@ export async function upsert<T extends EntityTable>(
       const changes = diff(before, e);
       if (!changes.length) return;
       await table(t).put(entity);
-      await write(action ?? 'UPDATE', t, key, labelOf(t, e), source, changes, before);
+      await write(action ?? 'UPDATE', t, key, labelOf(t, e), source, changes, before, false, batchId);
     } else {
       await table(t).put(entity);
-      await write(action ?? 'CREATE', t, key, labelOf(t, e), source, [], null);
+      await write(action ?? 'CREATE', t, key, labelOf(t, e), source, [], null, false, batchId);
     }
   });
 }
@@ -121,13 +132,13 @@ export async function upsert<T extends EntityTable>(
  * (provider hard delete only), so undoing the delete brings the SSN back; it stays encrypted.
  */
 export async function remove(
-  t: EntityTable, id: Key, source: Source | string, action: AuditAction = 'DELETE', keepSsn = false,
+  t: EntityTable, id: Key, source: Source | string, action: AuditAction = 'DELETE', keepSsn = false, batchId?: string,
 ): Promise<void> {
   await db.transaction('rw', db.table(t), db.audit_log, async () => {
     const before = (await table(t).get(id)) as Record<string, unknown> | undefined;
     if (!before) return;
     await table(t).delete(id);
-    await write(action, t, id, labelOf(t, before), source, [], before, keepSsn);
+    await write(action, t, id, labelOf(t, before), source, [], before, keepSsn, batchId);
   });
 }
 

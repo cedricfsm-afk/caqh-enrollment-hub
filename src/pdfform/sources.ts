@@ -1,4 +1,5 @@
 import { fmtDate } from '../model/dates';
+import { forState } from '../model/credentials';
 import { digitsOnly } from '../model/ssn';
 import { FILL_DEFAULTS } from '../model/factories';
 import type { Assignment, CaqhPracticeLocation, Location, Provider } from '../model/types';
@@ -73,9 +74,10 @@ export interface FillContext {
 
 function raw(key: string, c: FillContext): unknown {
   if (key.startsWith('const:')) return key.slice(6);
+  // License and DEA fields follow the location's state.
+  const p = forState(c.provider, c.location?.service_state);
   const extra = EXTRA_BY_KEY.get(key);
-  if (extra) return extra.get({ provider: c.provider, location: c.location, assignment: c.assignment, caqhLocation: c.caqhLocation ?? null });
-  const p = c.provider;
+  if (extra) return extra.get({ provider: p, location: c.location, assignment: c.assignment, caqhLocation: c.caqhLocation ?? null });
   const l = c.location;
   switch (key) {
     case TODAY: return c.today;

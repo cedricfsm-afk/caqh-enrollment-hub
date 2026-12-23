@@ -119,18 +119,22 @@ async function sharedStrings(zip: JSZip, wbPart: string): Promise<string[]> {
   return [...xml.matchAll(new RegExp(`<${p}si\\b[^>]*?(?:/>|>([\\s\\S]*?)</${p}si>)`, 'g'))].map((m) => textOf(m[1] ?? '', p));
 }
 
-function cellText(attrs: string, body: string, p: string, sst: string[]): string {
-  if (new RegExp(`<${p}f\\b`).test(body)) return '';
+function cellText(attrs: string, body: string, p: string, sst: string[], results = false): string {
+  if (!results && new RegExp(`<${p}f\\b`).test(body)) return '';
   const t = attr(attrs, 't');
   if (t === 'inlineStr') return textOf(body, p);
   const v = body.match(new RegExp(`<${p}v>([\\s\\S]*?)</${p}v>`))?.[1];
   if (v === undefined) return '';
   if (t === 's') return sst[Number(v)] ?? '';
   if (t === 'b') return v === '1' ? 'TRUE' : 'FALSE';
+  if (t === 'e') return results ? '' : decode(v);
+  // Long whole numbers can be stored as 1.234567893E9.
+  if (results && t !== 'str' && /e/i.test(v) && Number.isSafeInteger(Number(v))) return String(Number(v));
   return decode(v);
 }
 
-function readHead(xml: string, sst: string[], maxRows = HEAD_ROWS): string[][] {
+/** First rows as text. `results` also reads the saved result of formula cells. */
+function readHead(xml: string, sst: string[], maxRows = HEAD_ROWS, results = false): string[][] {
   const p = prefixOf(xml, 'worksheet');
   const data = xml.match(new RegExp(`<${p}sheetData\\b[^>]*>([\\s\\S]*?)</${p}sheetData>`))?.[1] ?? '';
   const out: string[][] = [];
@@ -145,7 +149,7 @@ function readHead(xml: string, sst: string[], maxRows = HEAD_ROWS): string[][] {
       const ca = c[1] ?? c[2];
       const ref = attr(ca, 'r');
       col = ref ? (splitRef(ref)?.col ?? col + 1) : col + 1;
-      const text = cellText(ca, c[3] ?? '', p, sst);
+      const text = cellText(ca, c[3] ?? '', p, sst, results);
       if (text !== '') cells[col] = text;
     }
     out[rowNo - 1] = Array.from(cells, (v) => v ?? '');
@@ -153,8 +157,9 @@ function readHead(xml: string, sst: string[], maxRows = HEAD_ROWS): string[][] {
   return Array.from(out, (r) => r ?? []);
 }
 
-/** Lists the workbook's sheets with their first rows. */
-export async function inspectXlsx(bytes: Uint8Array): Promise<XlsxInspection> {
+interface OpenBook { wb: string; sst: string[]; sheets: Array<{ name: string; path: string; hidden: boolean; xml: string }> }
+
+async function openBook(bytes: Uint8Array): Promise<({ ok: true } & OpenBook) | { ok: false; reason: 'not_xlsx' | 'encrypted' }> {
   const zip = await loadZip(bytes);
   if (!zip) {
     // Password-protected workbooks are an OLE container, not a zip.
@@ -167,18 +172,37 @@ export async function inspectXlsx(bytes: Uint8Array): Promise<XlsxInspection> {
   if (!wb) return { ok: false, reason: 'not_xlsx' };
   const rels = await readRels(zip, wbPart);
   const sst = await sharedStrings(zip, wbPart);
-  const sheets: SheetInfo[] = [];
+  const sheets: OpenBook['sheets'] = [];
   for (const m of wb.matchAll(/<(?:\w+:)?sheet\b([^>]*)\/?>/g)) {
     const name = attr(m[1], 'name') ?? '';
     const rid = m[1].match(/\br:id="([^"]+)"|\b\w+:id="([^"]+)"/);
-    const path = rels.get(rid?.[1] ?? rid?.[2] ?? '')?.target;
-    if (!path || !rels.get(rid?.[1] ?? rid?.[2] ?? '')!.type.endsWith('/worksheet')) continue; // chart sheets etc.
-    const xml = await zip.file(path)?.async('string');
+    const rel = rels.get(rid?.[1] ?? rid?.[2] ?? '');
+    if (!rel?.type.endsWith('/worksheet')) continue; // chart sheets etc.
+    const xml = await zip.file(rel.target)?.async('string');
     if (xml === undefined) continue;
     const state = attr(m[1], 'state');
-    sheets.push({ name, path, hidden: state === 'hidden' || state === 'veryHidden', head: readHead(xml, sst) });
+    sheets.push({ name, path: rel.target, hidden: state === 'hidden' || state === 'veryHidden', xml });
   }
-  return sheets.length ? { ok: true, sheets } : { ok: false, reason: 'not_xlsx' };
+  return sheets.length ? { ok: true, wb, sst, sheets } : { ok: false, reason: 'not_xlsx' };
+}
+
+/** Lists the workbook's sheets with their first rows. */
+export async function inspectXlsx(bytes: Uint8Array): Promise<XlsxInspection> {
+  const b = await openBook(bytes);
+  if (!b.ok) return b;
+  return { ok: true, sheets: b.sheets.map(({ xml, ...s }) => ({ ...s, head: readHead(xml, b.sst) })) };
+}
+
+/** Every row of the visible sheets as text, with formula results. Dates come back as Excel day numbers. */
+export async function readXlsxRows(bytes: Uint8Array): Promise<
+  { ok: true; date1904: boolean; sheets: Array<{ name: string; rows: string[][] }> } | { ok: false; reason: 'not_xlsx' | 'encrypted' }> {
+  const b = await openBook(bytes);
+  if (!b.ok) return b;
+  return {
+    ok: true,
+    date1904: /<(?:\w+:)?workbookPr\b[^>]*\bdate1904="(1|true)"/.test(b.wb),
+    sheets: b.sheets.filter((s) => !s.hidden).map((s) => ({ name: s.name, rows: readHead(s.xml, b.sst, Infinity, true) })),
+  };
 }
 
 /** Row number (1-based) → column index (0-based) → text to write. Blank text leaves the cell alone. */

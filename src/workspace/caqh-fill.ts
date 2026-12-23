@@ -59,7 +59,7 @@ export function locationPatch(c: CaqhPracticeLocation): Patch {
   return p;
 }
 
-/** Address groups: while a group's street line is blank, its other fields (state 'TX', "same" flags) are only defaults. */
+/** Address groups: while a group's street line is blank, its other fields ("same" flags) are only defaults. */
 const GROUPS: Array<{ street: keyof Location; fields: Array<keyof Location> }> = [
   { street: 'service_address_1', fields: ['service_address_2', 'service_city', 'service_state', 'service_zip', 'service_county'] },
   { street: 'billing_address_1', fields: ['billing_address_same', 'billing_city', 'billing_state', 'billing_zip'] },

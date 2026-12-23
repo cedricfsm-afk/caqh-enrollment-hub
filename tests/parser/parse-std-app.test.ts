@@ -25,7 +25,7 @@ describe('parseCaqh on the CAQH Provider Application form', () => {
       gender: 'Female', dob: '1975-04-09', individual_npi: '1234567893', caqh_id: '90008888', caqh_last_attest_date: '2026-10-15',
       primary_specialty: 'Dentist, General Practice', board_certified: 'No', board_name: '',
       primary_license_state: 'NY', primary_license_number: '099001', primary_license_effective: '2003-07-14', primary_license_exp: '2031-11-30',
-      dea_number: 'FC1234563', dea_exp: '2031-07-31',
+      dea_number: 'FC1234563', dea_state: 'NY', dea_exp: '2031-07-31',
       medical_school: 'Sample State University School of Dentistry', graduation_year: '2000', residency_completion_year: '2002',
       malpractice_carrier: 'SAMPLE Dental Insurers', malpractice_policy_no: 'SDI-0001', malpractice_per_claim: '1100000',
       malpractice_aggregate: '3000000', malpractice_exp: '2027-05-15', adverse_action_disclosed: 'No', ssn_last4: '4321',

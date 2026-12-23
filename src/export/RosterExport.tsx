@@ -6,17 +6,23 @@ import { ReadinessPill } from '../readiness/ReadinessPill';
 import { LayoutEditor } from './LayoutEditor';
 import { TEMPLATE_LABELS, payerDef } from './presets';
 import {
-  ALL_STATUSES, DEFAULT_STATUSES, buildPayerRoster, loadSnapshot, locationName, logRosterExport,
+  ALL_STATUSES, DEFAULT_STATUSES, buildPayerRoster, leftOutTerminations, loadSnapshot, locationName, logRosterExport,
   packageRosterCsv, providerName, rosterTsv, scopeOptions, withoutTerminated, type RosterTable,
 } from './roster';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard } from '../ui/unsaved';
+import { DefaultsUsed } from '../workspace/DefaultsUsed';
 
 type Action = 'CSV' | 'TSV';
 const QUICK: PayerPreset[] = ['commercial', 'tx_medicaid', 'medicare'];
 const payerLabel = (p: Payer) => (p.state ? `${p.name} (${p.state})` : p.name);
 /** Status filter entry for providers assigned to a location with no enrollment for the chosen payers. */
 const NO_ENROLLMENT = 'No enrollment';
+
+/** Roster columns that print a defaulted field. */
+const DEFAULT_COLUMNS: Record<string, string> = {
+  Languages_Spoken: 'provider.languages', Provider_Ethnicity: 'provider.ethnicity', Handicap_Accessible_YN: 'location.handicap_accessible',
+};
 
 const flip = (set: Set<string>, k: string) => { const n = new Set(set); if (n.has(k)) n.delete(k); else n.add(k); return n; };
 const setMany = (set: Set<string>, keys: string[], off: boolean) => {
@@ -39,9 +45,10 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
   const [offLocs, setOffLocs] = useState<Set<string>>(new Set());
   const [offPairs, setOffPairs] = useState<Set<string>>(new Set());
   const [showTerminated, setShowTerminated] = useState(false);
+  const [withTerminations, setWithTerminations] = useState(false);
   useEffect(() => setEditing(null), [closeSignal]);
   const fullSnapshot = useLiveQuery(loadSnapshot, []);
-  const snapshot = useMemo(() => (fullSnapshot && !showTerminated ? withoutTerminated(fullSnapshot) : fullSnapshot), [fullSnapshot, showTerminated]);
+  const snapshot = useMemo(() => (fullSnapshot && !showTerminated ? withoutTerminated(fullSnapshot, withTerminations) : fullSnapshot), [fullSnapshot, showTerminated, withTerminations]);
   const readiness = useLiveQuery(loadReadinessIndex, []);
   const [gate, setGate] = useState<{ action: Action; tables: RosterTable[] } | null>(null);
 
@@ -52,6 +59,10 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
     setPicked(setMany(new Set(chosen), ids, on)); // setMany adds the keys when its flag is true
     setMsg('');
   };
+  /** Termination requests the current payer and status picks would show if their provider were not terminated. */
+  const terminations = useMemo(() => (fullSnapshot && !showTerminated
+    ? leftOutTerminations(fullSnapshot).filter((e) => statuses.includes(e.status) && (!picked || picked.has(e.payer_id))).length
+    : 0), [fullSnapshot, showTerminated, statuses, picked]);
   const chosenPayers = useMemo(() => allPayers.filter((p) => chosen.has(p.payer_id)), [allPayers, chosen]);
 
   const scope = useMemo(() => (snapshot ? scopeOptions(snapshot) : []), [snapshot]);
@@ -119,6 +130,12 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
   }
 
   const visible = tables;
+  const defaultKeys = [...new Set(visible.flatMap((t) => t.headers.flatMap((h) => (DEFAULT_COLUMNS[h] ? [DEFAULT_COLUMNS[h]] : []))))];
+  const defaultRows = [...new Set(visible.flatMap((t) => t.rows.map((r) => r.key.split('|').slice(0, 2).join('|'))))].flatMap((k) => {
+    const [pid, lid] = k.split('|');
+    const provider = snapshot?.providers.find((p) => p.provider_id === pid);
+    return provider ? [{ provider, location: snapshot?.locations.find((l) => l.location_id === lid) ?? null }] : [];
+  });
   const empty = rowCount(visible) === 0;
   const multi = visible.length > 1;
   return (
@@ -145,6 +162,14 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
           </label>
         </fieldset>
       </div>
+      {terminations > 0 && (
+        <p role="note" className="pdf-warn">
+          {withTerminations
+            ? `Including ${terminations} termination request${terminations === 1 ? '' : 's'} for terminated providers. `
+            : `${terminations} termination request${terminations === 1 ? ' is' : 's are'} left out because the provider is terminated. `}
+          <button type="button" onClick={() => { setWithTerminations((v) => !v); setMsg(''); }}>{withTerminations ? 'Leave out' : 'Include'}</button>
+        </p>
+      )}
       <fieldset className="scope-filter payer-filter" aria-label="Payers">
         <legend>Payers (one file each)
           <span className="scope-all">
@@ -269,6 +294,7 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
           }}>Export Anyway (Flagged)</button>
         </div>
       )}
+      {!empty && <DefaultsUsed keys={defaultKeys} rows={defaultRows} />}
       {msg && <p role="status">{msg}</p>}
       <div className="row-actions">
         <button type="button" disabled={empty || multi} title={multi ? 'Each payer has its own columns: use "Copy this payer" above.' : undefined}

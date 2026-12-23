@@ -294,8 +294,14 @@ export function parseStdApp(lines: TextLine[], today = todayIso()): ParseResult 
     disclosures: {},
   };
 
+  const built = buildProvider(raw, licenses, malpracticePolicies);
+  const deaState = (dea.above(L.deaState) ?? '').toUpperCase();
+  if (deas.length && deaState) {
+    built.provider.dea_state = deaState;
+    built.confidence.dea_state = 'parsed';
+  }
   return {
-    ok: true, ...buildProvider(raw, licenses, malpracticePolicies), profile, licenses, malpracticePolicies,
+    ok: true, ...built, profile, licenses, malpracticePolicies,
     practiceLocations: locationNos.flatMap((no) => parseLocation(S(4, all.filter((s) => s.location === no)), no, digitsOnly(raw.ssn ?? ''))),
     workHistory: attachGaps(parseJobs(work), gaps),
   };

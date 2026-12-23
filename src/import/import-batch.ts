@@ -3,6 +3,7 @@ import { upsert } from '../db/repo';
 import { encryptSsn } from '../crypto/ssn-crypto';
 import { newId } from '../model/id';
 import { blankProvider } from '../model/factories';
+import { withCaqhCds } from '../model/credentials';
 import { maskSsn } from '../model/ssn';
 import type { Provider } from '../model/types';
 import { extractLines, type PdfjsLike } from '../parser/extract';
@@ -118,7 +119,16 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
       next.field_confidence[d.field] = parsed.confidence[d.field] ?? 'parsed';
     }
     next.caqh_practice_locations = parsed.practiceLocations;
-    next.licenses = parsed.licenses;
+    // Keep what CAQH does not know: licenses added by hand and the compact mark.
+    const old = current.licenses ?? [];
+    const lic = (l: { state: string; number: string }) => `${l.state}|${l.number.trim().toUpperCase()}`;
+    const got = new Set(parsed.licenses.map(lic));
+    next.licenses = [
+      ...parsed.licenses.map((l) => { const was = old.find((o) => lic(o) === lic(l)); return was?.compact ? { ...l, compact: was.compact } : l; }),
+      ...old.filter((o) => o.manual && !got.has(lic(o))),
+    ];
+    next.cds_registrations = withCaqhCds(current.cds_registrations, parsed.profile?.cds ?? null, newId());
+    if (!next.cds_registrations) delete next.cds_registrations;
     next.malpractice_policies = parsed.malpracticePolicies;
     if (parsed.profile) next.caqh_profile = parsed.profile;
     // Add CAQH jobs not already listed; never drop or change what the user has (only blank address details are filled in).

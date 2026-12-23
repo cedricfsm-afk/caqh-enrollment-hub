@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { clearAllData } from '../backup/backup';
 import { db } from '../db/db';
 import { APP_VERSION } from '../version';
+import { setSetupCard } from './SetupCard';
 import { requestPersistence } from './storage';
 import { Modal } from '../ui/Modal';
 
@@ -26,6 +27,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={() => void requestPersistence()}>Ask again</button>
         </p>
       )}
+      <p><button type="button" onClick={() => void setSetupCard('open').then(onClose)}>Show setup steps</button></p>
       <fieldset className="clear-all">
         <legend>Clear All Data</legend>
         <p className="warning">
