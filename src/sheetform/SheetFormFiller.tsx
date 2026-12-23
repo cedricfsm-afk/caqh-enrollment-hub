@@ -14,6 +14,7 @@ import { deleteSheetTemplate, listSheetTemplates, saveSheetTemplate } from './st
 import { suggestColumns } from './suggest';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
+import { WhoBar } from '../workspace/WhoBar';
 import { HEAD_ROWS, colLetter, inspectXlsx, type SheetInfo } from './xlsx';
 import { EmptyState } from '../ui/topics';
 
@@ -77,7 +78,8 @@ async function logSheetGeneration(name: string, providers: string[], rows: numbe
 
 export function SheetFormFiller({ picks }: { picks?: Picks }) {
   const own = usePicks();
-  const { providerIds: picked, setProviderIds: setPicked, locationIds: locIds, setLocationIds: setLocIds } = picks ?? own;
+  const who = picks ?? own;
+  const { providerIds: picked, locationIds: locIds } = who;
   const templates = useLiveQuery(listSheetTemplates, []) ?? [];
   const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
@@ -175,14 +177,22 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
 
   const mappedCount = draft ? columns.filter((c) => draft.mapping[c.letter]).length : 0;
   const ssnMapped = draft ? Object.values(draft.mapping).includes(SSN_FULL) : false;
-  const atPicked = new Set(assignments.filter((a) => locIds.includes(a.location_id)).map((a) => a.provider_id));
-  const locName = (id: string) => {
-    const l = locations.find((x) => x.location_id === id);
-    return l ? l.service_location_name || l.group_name || 'Untitled location' : '';
-  };
 
   return (
     <section className="expirations pdf-filler" aria-label="Excel and CSV form filler">
+      <WhoBar picks={who} providers={providers} locations={locations} assignments={assignments}>
+        {draft && (
+          <button type="button" className="primary" disabled={!picked.length || busy} onClick={() => void generate()}>
+            {busy ? 'Filling…' : `Download filled ${draft.kind === 'csv' ? 'CSV' : 'Excel file'}`}
+          </button>
+        )}
+        {error && <p role="alert" className="pdf-error">{error}</p>}
+        {msg && <p role="status" className="exp-msg">{msg}</p>}
+      </WhoBar>
+      {draft && <DefaultsUsed keys={Object.values(draft.mapping)} rows={planned} />}
+      {ssnMapped && (
+        <p role="note" className="pdf-warn">A column is mapped to the FULL SSN. The filled file will contain it unmasked. Handle and send it securely.</p>
+      )}
       <header className="exp-head">
         <h2 className="sr-only">Payer Spreadsheets</h2>
         <div className="actions">
@@ -193,8 +203,6 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
           </label>
         </div>
       </header>
-      {error && <p role="alert" className="pdf-error">{error}</p>}
-      {msg && <p role="status" className="exp-msg">{msg}</p>}
 
       <div className="pdf-templates" role="group" aria-label="Saved spreadsheet templates">
         <b>Saved templates:</b>
@@ -240,9 +248,6 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
             <span className="muted">{mappedCount} of {columns.length} columns mapped. Unmapped columns stay blank.</span>
           </div>
           <AutoMatchedNote count={draft.auto.length} what="column" onChecked={() => patch({ auto: [] })} />
-          {ssnMapped && (
-            <p role="note" className="pdf-warn">A column is mapped to the FULL SSN. The filled file will contain it unmasked. Handle and send it securely.</p>
-          )}
           {!columns.length && <p className="muted">Row {draft.header_row} has no headers. Pick the row that holds the column names.</p>}
           <table className="pdf-map" aria-label="Column mapper">
             <thead><tr><th>Column</th><th>Header</th><th>Fill with</th></tr></thead>
@@ -268,42 +273,6 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
               ))}
             </tbody>
           </table>
-
-          <fieldset className="pdf-generate">
-            <legend>Fill</legend>
-            <div role="group" aria-label="Locations to fill">
-              <b>Locations:</b>
-              {!locations.length && <span className="muted">No locations yet.</span>}
-              {locations.map((l) => (
-                <label key={l.location_id} className="inline">
-                  <input type="checkbox" checked={locIds.includes(l.location_id)}
-                    onChange={({ target }) => setLocIds((c) => (target.checked ? [...c, l.location_id] : c.filter((x) => x !== l.location_id)))} />
-                  {locName(l.location_id)}
-                </label>
-              ))}
-            </div>
-            <div role="group" aria-label="Providers to fill">
-              <label className="inline"><input type="checkbox" checked={!!providers.length && picked.length === providers.length}
-                onChange={(e) => { const on = e.target.checked; setPicked(() => (on ? providers.map((p) => p.provider_id) : [])); }} />Select all</label>
-              {locIds.length > 0 && (
-                <button type="button" onClick={() => setPicked(() => providers.filter((p) => atPicked.has(p.provider_id)).map((p) => p.provider_id))}>
-                  Pick providers at these locations
-                </button>
-              )}
-              {providers.map((p) => (
-                <label key={p.provider_id} className="inline">
-                  <input type="checkbox" checked={picked.includes(p.provider_id)}
-                    onChange={({ target }) => setPicked((c) => (target.checked ? [...c, p.provider_id] : c.filter((x) => x !== p.provider_id)))} />
-                  {p.legal_last_name || '(no last name)'}, {p.legal_first_name}
-                  {locIds.length > 0 && !atPicked.has(p.provider_id) && <span className="muted"> (not at picked locations)</span>}
-                </label>
-              ))}
-            </div>
-            <DefaultsUsed keys={Object.values(draft.mapping)} rows={planned} />
-            <button type="button" disabled={!picked.length || busy} onClick={() => void generate()}>
-              {busy ? 'Filling…' : `Download filled ${draft.kind === 'csv' ? 'CSV' : 'Excel file'}`}
-            </button>
-          </fieldset>
         </>
       )}
     </section>

@@ -29,9 +29,11 @@ test('Excel/CSV forms: synthetic payer workbook → map → save → filled xlsx
   await scr.getByRole('button', { name: 'Save Template' }).click();
   await expect(scr.getByRole('group', { name: 'Saved spreadsheet templates' }).getByRole('button', { name: 'SAMPLE Roster', exact: true })).toBeVisible();
 
-  const locs = scr.getByRole('group', { name: 'Locations to fill' });
+  await scr.getByRole('button', { name: /^Groups/ }).click();
+  const locs = scr.getByRole('group', { name: 'Groups / Facilities', exact: true });
   await locs.getByLabel(/North Austin/).check();
   await locs.getByLabel(/Houston/).check();
+  await scr.getByRole('button', { name: /^Providers:/ }).click();
   await scr.getByLabel('Select all').check();
   const [dl] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Download filled Excel file' }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^SAMPLE-Roster_\d{4}-\d{2}-\d{2}\.xlsx$/);
