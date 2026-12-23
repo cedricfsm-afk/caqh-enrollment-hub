@@ -181,7 +181,7 @@ button.pill { cursor: pointer; }
 .pdf-error { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
 .pdf-warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-weight: 600; }
 .pdf-map { border-collapse: collapse; width: 100%; } .pdf-map th, .pdf-map td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.pdf-map select { max-width: 520px; width: 100%; }
+.pdf-map .search-select { max-width: 520px; width: 100%; }
 .muted { color: var(--muted); font-size: 0.75rem; }
 
 /* Phase 6: backup reminder, audit log, restore preview */
@@ -678,7 +678,13 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .hub-head { padding-block: var(--s2); }
 .pdf-notice { background: none; color: var(--muted); font-weight: 400; padding: 0; }
 .pdf-map { max-width: 1000px; font-size: 0.8125rem; } .pdf-map :is(th, td) { padding: 2px var(--s2); vertical-align: middle; } .pdf-map :is(th, td):last-child { width: 380px; }
-.pdf-map select { min-height: 1.625rem; font-size: 0.8125rem; }
+/* A drop-down to type in (src/ui/SearchSelect.tsx). */
+.search-select { position: relative; display: inline-block; vertical-align: middle; font-size: 0.8125rem; }
+.search-select input { width: 100%; min-height: 1.625rem; padding-right: 1.75rem; font-size: 0.8125rem; text-overflow: ellipsis; cursor: pointer; } .search-select input:focus { cursor: text; } .search-select input.blank:not(:focus) { color: var(--muted); }
+.search-select > .icon { position: absolute; right: var(--s2); top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.search-list { position: absolute; top: calc(100% + 2px); left: 0; z-index: 5; width: max(100%, 25rem); max-width: 92vw; max-height: 18rem; overflow: auto; padding: var(--s1) 0; white-space: normal; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(15 30 60 / 0.16); } .search-list.up { top: auto; bottom: calc(100% + 2px); }
+.search-list [role=option] { padding: var(--s1) var(--s3); cursor: pointer; } .search-list [data-active] { background: var(--select-bg); } .search-list [aria-selected=true] { font-weight: 600; }
+.search-group { padding: var(--s2) var(--s3) 2px; color: var(--muted); font-size: 0.75rem; font-weight: 600; } .search-list > p { margin: 0; padding: var(--s2) var(--s3); }
 .roster-panel { gap: var(--s3); padding-top: var(--s3); }
 .roster-panel .scope-filter { padding: 2px var(--s3) var(--s2); gap: 0 var(--s3); font-size: 0.8125rem; }
 .roster-panel .payer-filter { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
@@ -784,7 +790,7 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .facility-list .detail-row, .facility .card > .detail-row { align-items: center; } .facility .card .detail-row label { display: inline-flex; align-items: center; gap: var(--s2); font-size: 0.8125rem; }
 .ask-state { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); min-width: 9rem; } .provider .card > p.ask-open { font-size: 0.8125rem; }
 .auto-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s2); font-size: 0.8125rem; } .auto-note b { font-weight: 600; } .auto-note button { min-height: var(--control-sm); font-size: 0.75rem; }
-.pdf-map td:has(> .auto-tag) { white-space: nowrap; } .pdf-map td:has(> .auto-tag) select { width: calc(100% - 3.5rem); } .auto-tag { margin-left: var(--s2); }
+.pdf-map td:has(> .auto-tag) { white-space: nowrap; } .pdf-map td:has(> .auto-tag) .search-select { width: calc(100% - 3.5rem); } .auto-tag { margin-left: var(--s2); }
 
 /* Username, forgotten passcode, recovery code */
 .gate button.link { background: none; border-color: transparent; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
@@ -839,5 +845,6 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .who-bar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) 0; padding: var(--s3) var(--s5); background: var(--panel); border-bottom: 1px solid var(--line); }
 .who-place { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; color: var(--muted); font-size: 0.8125rem; } .who-place select { min-width: 0; max-width: 26rem; font-size: 0.8125rem; }
 .who-bar > [role=radiogroup] { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-left: auto; font-size: 0.8125rem; } .who-bar > button.primary:not([role=radiogroup] + *) { margin-left: auto; }
+.who-mode { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); font-size: 0.8125rem; } .who-mode button { font-size: 0.8125rem; white-space: nowrap; }
 .who-bar label.inline { display: inline-flex; align-items: center; gap: var(--s1); }
-.who-bar > p { flex: 1 0 100%; } .pdf-filler { overflow: visible; } .pdf-map select { scroll-margin-top: 8rem; }
+.who-bar > p { flex: 1 0 100%; } .pdf-filler { overflow: visible; } .pdf-map input { scroll-margin-top: 8rem; }

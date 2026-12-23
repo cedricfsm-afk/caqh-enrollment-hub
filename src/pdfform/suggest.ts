@@ -1,6 +1,10 @@
 import { SOURCES, SSN_FULL, TODAY } from './sources';
 import type { Mapping, PdfFieldInfo } from './pdf';
 import { isTsca, tscaMapping } from './presets/tsca';
+import { facilityKey, worksWithoutProvider } from './facility-only';
+import { normalize } from './normalize';
+
+export { normalize };
 
 /** Ordered: the first rule whose pattern matches the normalized field name wins. */
 const RULES: Array<[RegExp, string]> = [
@@ -76,27 +80,23 @@ function referenceKey(n: string): string | undefined {
   return no && part ? `caqh.ref.${Number(no) - 1}.${part}` : '';
 }
 
-/** Splits camelCase, snake_case, dotted names into lower-case words. */
-export const normalize = (name: string): string =>
-  name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za-z0-9]+/g, ' ').trim().toLowerCase();
-
 const KNOWN = new Set(SOURCES.map((s) => s.key));
 const KIND = new Map(SOURCES.map((s) => [s.key, s.kind]));
 
 /**
  * Suggests a source per field. Never suggests the full SSN: that one must be picked by hand,
- * so an unmasked SSN only lands in a PDF on purpose.
+ * so an unmasked SSN only lands in a PDF on purpose. `facilityOnly`: no provider is picked, so only the facility's own data is offered.
  */
-export function suggestMapping(fields: PdfFieldInfo[], current: Mapping = {}): Mapping {
+export function suggestMapping(fields: PdfFieldInfo[], current: Mapping = {}, facilityOnly = false): Mapping {
   const out: Mapping = { ...current };
   // A known form: use its built-in mapping for blank fields first.
   // Its other fields have no CAQH answer, so name guessing is skipped there (it would only add wrong matches).
   const tsca = isTsca(fields);
-  if (tsca) for (const [k, v] of Object.entries(tscaMapping(fields))) if (!out[k]) out[k] = v;
+  if (tsca) for (const [k, v] of Object.entries(tscaMapping(fields))) if (!out[k] && (!facilityOnly || worksWithoutProvider(v))) out[k] = v;
   for (const f of tsca ? [] : fields) {
     if (out[f.name]) continue;
     const n = normalize(f.name);
-    const hit = referenceKey(n) ?? RULES.find(([re]) => re.test(n))?.[1];
+    const hit = facilityOnly ? facilityKey(f.name) : referenceKey(n) ?? RULES.find(([re]) => re.test(n))?.[1];
     // A tick box only takes a Yes/No source.
     const box = f.type === 'checkbox' || f.type === 'radio';
     if (hit && hit !== SSN_FULL && KNOWN.has(hit) && (!box || KIND.get(hit) === 'yesno')) out[f.name] = hit;

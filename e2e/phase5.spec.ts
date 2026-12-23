@@ -27,22 +27,25 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await scr.locator('input[type=file]').setInputFiles(await sample.path());
   await expect(scr.getByRole('status')).toContainText('Found 23 fillable fields');
 
-  await expect(scr.getByLabel('Source for Individual NPI')).toHaveValue('provider.individual_npi');
-  await scr.getByLabel('Source for SSN').selectOption('provider.ssn_full');
+  await expect(scr.getByLabel('Source for Individual NPI')).toHaveAttribute('data-value', 'provider.individual_npi');
+  await scr.getByLabel('Source for SSN').click();
+  await page.keyboard.type('ssn unmasked');
+  await scr.getByRole('option', { name: /SSN \(FULL/ }).click();
   await scr.getByLabel('Template name').fill('Test Form');
   await scr.getByRole('button', { name: 'Save Template' }).click();
   await expect(scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true })).toBeVisible();
 
   // Reopened: a box blanked by hand stays blank, and the automatic matches still say so until checked.
   const template = scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true });
-  const box = scr.getByLabel('Source for City');
-  await expect(box).toHaveValue('location.service_city');
-  await box.selectOption('');
+  const box = scr.getByRole('combobox', { name: 'Source for City' });
+  await expect(box).toHaveAttribute('data-value', 'location.service_city');
+  await box.fill('');
+  await box.press('Enter');
   await scr.getByRole('button', { name: 'Save Template' }).click();
   await expect(scr.getByRole('status')).toContainText('Saved template');
   await template.click();
   await expect(scr.getByRole('status')).toHaveText('Opened "Test Form".');
-  await expect(box).toHaveValue('');
+  await expect(box).toHaveAttribute('data-value', '');
   await expect(scr.getByText('Auto', { exact: true }).first()).toBeVisible();
   await scr.getByRole('button', { name: 'Mark all as checked' }).click();
   await expect(scr.getByText('Auto', { exact: true })).toHaveCount(0);
@@ -67,7 +70,7 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await page.getByRole('button', { name: 'Unlock' }).click();
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   await scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true }).click();
-  await expect(scr.getByLabel('Source for SSN')).toHaveValue('provider.ssn_full');
+  await expect(scr.getByLabel('Source for SSN')).toHaveAttribute('data-value', 'provider.ssn_full');
   await scr.getByRole('radio', { name: 'Flatten PDF' }).check();
   await scr.getByRole('button', { name: /^Providers:/ }).click();
   await scr.getByRole('group', { name: 'Providers', exact: true }).getByLabel(/SAMPLE-Okafor/).check();

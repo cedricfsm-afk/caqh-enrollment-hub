@@ -12,10 +12,12 @@ export interface SheetRun {
   providerIds: string[];
   /** Picked locations, in order. Empty → provider fields only. */
   locationIds: string[];
+  /** One row per picked location, with no provider. */
+  facilityOnly?: boolean;
   today?: string;
 }
 
-export interface PlannedRow { provider: Provider; location: Location | null; assignment: Assignment | null }
+export interface PlannedRow { provider: Provider | null; location: Location | null; assignment: Assignment | null }
 
 export interface SheetResult {
   name: string;
@@ -38,6 +40,10 @@ const byName = (a: Provider, b: Provider) => label(a).localeCompare(label(b));
  * (else the first picked one they are assigned to, else the first picked location).
  */
 export async function planRows(mode: SheetTemplate['row_mode'], run: SheetRun): Promise<{ rows: PlannedRow[]; skipped: string[] }> {
+  if (run.facilityOnly) {
+    const own = (await db.locations.bulkGet(run.locationIds)).filter((l): l is Location => !!l);
+    return { rows: own.map((location) => ({ provider: null, location, assignment: null })), skipped: [] };
+  }
   const providers = (await db.providers.bulkGet(run.providerIds)).filter((p): p is Provider => !!p).sort(byName);
   const locations = (await db.locations.bulkGet(run.locationIds)).filter((l): l is Location => !!l);
   const assignments = await db.assignments.where('provider_id').anyOf(providers.map((p) => p.provider_id)).toArray();
@@ -90,7 +96,7 @@ export async function generateSheet(t: SheetTemplate, run: SheetRun): Promise<Sh
   const writes: CellWrites = new Map();
   for (const [i, r] of rows.entries()) {
     let ssnFull = '';
-    if (needSsn && r.provider.ssn_encrypted) {
+    if (needSsn && r.provider?.ssn_encrypted) {
       ssnFull = ssnCache.get(r.provider.provider_id) ?? await decryptSsn(r.provider.ssn_encrypted);
       ssnCache.set(r.provider.provider_id, ssnFull);
     }

@@ -80,3 +80,7 @@ const safe = (s: string) => s.trim().replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-
 /** `[LastName]_[FirstName]_[TemplateName]_[MM-DD-YYYY].pdf`; `today` is ISO. */
 export const outputFileName = (last: string, first: string, template: string, today: string): string =>
   `${safe(last)}_${safe(first)}_${safe(template)}_${fmtDate(today)}.pdf`;
+
+/** `[Facility]_[TemplateName]_[MM-DD-YYYY].pdf`, for a form with no provider. */
+export const facilityFileName = (facility: string, template: string, today: string): string =>
+  `${safe(facility)}_${safe(template)}_${fmtDate(today)}.pdf`;

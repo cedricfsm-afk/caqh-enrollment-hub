@@ -42,9 +42,10 @@ describe('Excel / CSV form filler screen', () => {
     expect(screen.getByLabelText('Header row')).toHaveValue(2);
     expect(screen.getByLabelText('First row to fill')).toHaveValue(4);
     expect(screen.getByRole('radio', { name: 'One row per provider at each location' })).toBeChecked();
-    expect(screen.getByLabelText('Source for column E')).toHaveValue('provider.legal_first_name');
-    expect(screen.getByLabelText('Source for column I')).toHaveValue(''); // SSN never suggested
-    await u.selectOptions(screen.getByLabelText('Source for column I'), 'provider.ssn_full');
+    expect(screen.getByLabelText('Source for column E')).toHaveAttribute('data-value', 'provider.legal_first_name');
+    expect(screen.getByLabelText('Source for column I')).toHaveAttribute('data-value', ''); // SSN never suggested
+    await u.click(screen.getByLabelText('Source for column I'));
+    await u.keyboard('ssn unmasked{Enter}');
     expect(screen.getByText(/FULL SSN/)).toBeInTheDocument();
     expect(screen.getByRole('note', { name: 'Auto-suggested matches' })).toHaveTextContent(/columns were matched automatically/);
 

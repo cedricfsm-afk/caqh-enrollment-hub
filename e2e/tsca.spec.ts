@@ -19,8 +19,8 @@ test('TSCA: recognized, mapped from CAQH data, SSN left unmapped, fills', async 
   await scr.locator('input[type=file]').setInputFiles(TSCA);
   await expect(scr.getByRole('status')).toContainText('fillable fields');
   await expect(scr.getByRole('status')).toContainText('Texas Standardized Credentialing Application');
-  await expect(scr.getByLabel('Source for LAST NAME_1')).toHaveValue('provider.legal_last_name');
-  await expect(scr.getByLabel('Source for SOCIAL SECURITY NUMBER_1')).toHaveValue('');
+  await expect(scr.getByLabel('Source for LAST NAME_1')).toHaveAttribute('data-value', 'provider.legal_last_name');
+  await expect(scr.getByLabel('Source for SOCIAL SECURITY NUMBER_1')).toHaveAttribute('data-value', '');
   await expect(scr.getByRole('note', { name: 'Auto-suggested matches' })).toContainText('matched automatically');
   await expect(scr.getByText('FULL SSN')).toHaveCount(0);
 

@@ -74,7 +74,7 @@ describe('fillPdf', () => {
 
   it('skips characters Helvetica cannot draw instead of throwing', async () => {
     const c = ctx();
-    c.provider.legal_last_name = 'Nguyễn–Lê 李';
+    c.provider!.legal_last_name = 'Nguyễn–Lê 李';
     const out = await PDFDocument.load(await fillPdf(await makeSampleForm(), mapping, c, false));
     expect(out.getForm().getTextField('Provider Last Name').getText()).toBe('Nguyen-Lê');
   });

@@ -7,11 +7,11 @@ import { locationFieldLabel, providerFieldLabel } from './fields';
 const SHOWN = 5;
 
 /** Lists the unconfirmed defaults a form or export is about to print. Shows nothing when there are none. */
-export function DefaultsUsed({ keys, rows }: { keys: string[]; rows: Array<{ provider: Provider; location: Location | null }> }) {
+export function DefaultsUsed({ keys, rows }: { keys: string[]; rows: Array<{ provider: Provider | null; location: Location | null }> }) {
   const used = defaultsUsed(keys, rows, { provider: providerName, location: locationName });
   // Only the questions this form asks. "Any Yes" stands on all of them.
   const asked = keys.includes('caqh.q.any_yes') ? QUESTION_NOS : QUESTION_NOS.filter((no) => keys.includes(`caqh.q.${no}`));
-  const open = !asked.length ? [] : [...new Map(rows.map((r) => [r.provider.provider_id, r.provider])).values()]
+  const open = !asked.length ? [] : [...new Map(rows.flatMap((r): [string, Provider][] => (r.provider ? [[r.provider.provider_id, r.provider]] : []))).values()]
     .map((p) => ({ who: providerName(p), n: defaultAnswers(p.caqh_profile ?? {}).filter((no) => asked.includes(no)).length })).filter((x) => x.n);
   if (!used.length && !open.length) return null;
   return (

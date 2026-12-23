@@ -26,12 +26,13 @@ const kindOf = (s: string): 'pcp' | 'spec' | '' =>
 
 /** Cell text. Dates MM-DD-YYYY; yes/no as Yes/No, or Y/N when the column asks for it. */
 export function sheetText(key: string, c: FillContext, yn = false): string {
+  const p = c.provider;
   let v: string;
   switch (key) {
-    case 'provider.middle_initial': v = (c.provider.middle_name ?? '').trim().charAt(0).toUpperCase(); break;
+    case 'provider.middle_initial': v = (p?.middle_name ?? '').trim().charAt(0).toUpperCase(); break;
     case 'provider.is_pcp':
     case 'provider.is_specialist': {
-      const k = kindOf(c.provider.pcp_or_specialist ?? '');
+      const k = kindOf(p?.pcp_or_specialist ?? '');
       v = !k ? '' : (k === 'pcp') === (key === 'provider.is_pcp') ? 'Yes' : 'No';
       break;
     }

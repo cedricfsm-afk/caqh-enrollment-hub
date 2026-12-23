@@ -1,5 +1,6 @@
 import { SSN_FULL } from '../pdfform/sources';
 import { normalize, suggestMapping } from '../pdfform/suggest';
+import { facilityKey } from '../pdfform/facility-only';
 import { wantsYN, type Column } from './detect';
 import { sheetSourceByKey } from './sources';
 
@@ -70,14 +71,15 @@ const RULES: Array<[RegExp, string]> = [
 /**
  * Suggests a source per column, by header text. Columns that already have a choice are kept.
  * Never suggests the full SSN. A Y/N column only gets a yes/no source.
+ * `facilityOnly`: no provider is picked, so only the facility's own data is offered.
  */
-export function suggestColumns(cols: Column[], current: Record<string, string> = {}): Record<string, string> {
+export function suggestColumns(cols: Column[], current: Record<string, string> = {}, facilityOnly = false): Record<string, string> {
   const out: Record<string, string> = { ...current };
   for (const c of cols) {
     if (out[c.letter]) continue;
     const n = normalize(c.header.replace(/\*/g, ' ').replace(/#/g, ' number '));
     const own = RULES.find(([re]) => re.test(n));
-    let hit = own ? own[1] : suggestMapping([{ name: n, type: 'text', options: [] }])[n] ?? '';
+    let hit = facilityOnly ? facilityKey(n) : own ? own[1] : suggestMapping([{ name: n, type: 'text', options: [] }])[n] ?? '';
     if (hit === SSN_FULL) hit = '';
     const yn = wantsYN(c.header) || /\?/.test(c.header);
     if (hit && yn && sheetSourceByKey(hit)?.kind !== 'yesno') hit = '';
