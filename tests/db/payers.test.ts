@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
 import { addCustomPayer, savePayerLayout, seedPayers } from '../../src/db/payers';
+import { unlocked } from '../unlocked';
 
 beforeEach(async () => {
-  await db.delete();
-  await db.open();
+  await unlocked();
 });
 
 const EXPECTED: Array<[string, string, string]> = [

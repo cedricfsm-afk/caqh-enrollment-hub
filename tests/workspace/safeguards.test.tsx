@@ -19,8 +19,8 @@ beforeEach(async () => {
   lock();
   await db.delete();
   await db.open();
-  await seedPayers();
   await setupPasscode('long enough');
+  await seedPayers();
 });
 
 const owner = (id: string, last4: string) => ({ id, full_name: 'SAMPLE Owner', address: '', ownership_pct: '100', interest_type: '', relationship: '', ssn_encrypted: null, ssn_last4: last4 });

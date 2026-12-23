@@ -1,18 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtDate, todayIso } from '../model/dates';
 import { TASK_TYPES, type TaskType } from '../today/items';
 import { EmptyState } from '../ui/topics';
 import { useRemembered } from '../ui/remember';
 import { MemberDialog } from './MemberDialog';
-import { loadMembers, loadOwnWork, openStatusFiles, type FileResult, type Member } from './store';
+import { askApp, loadMembers, loadOwnWork, openStatusFiles, type FileResult, type Member } from './store';
 import { lastFile, summarize, teamTasks, type Person } from './team';
 
 export function TeamView() {
   const today = todayIso();
   const members = useLiveQuery(loadMembers, []);
   const mine = useLiveQuery(loadOwnWork, []);
-  const own = mine === 'unreadable' ? null : mine;
+  const own = typeof mine === 'string' ? null : mine;
+  useEffect(() => { void askApp().catch(() => undefined); }, []);
   const [show, setShow] = useRemembered<TaskType | 'late' | ''>('hq.show', '');
   const [who, setWho] = useRemembered('hq.who', '');
   const [q, setQ] = useRemembered('hq.q', '');
@@ -68,8 +69,9 @@ export function TeamView() {
         </div>
       )}
       {mine === 'unreadable' && <p className="warning" role="alert">HQ can’t read your own work right now. Reload this page, and ProviderKeep if it is open.</p>}
+      {mine === 'waiting' && <p className="notice" role="status"><span><b>Your own work is not showing here.</b> <a href="../">Open ProviderKeep</a>, unlock it and choose Show in HQ.</span></p>}
       {!people.length ? (
-        <EmptyState icon="people" title="No one here yet">Add a team member to get an invite code for them. Your own work shows here by itself once ProviderKeep has providers in this browser.</EmptyState>
+        <EmptyState icon="people" title="No one here yet">Add a team member to get an invite code for them. Your own work shows here once ProviderKeep has providers in this browser and you choose Show in HQ there (also in its Settings).</EmptyState>
       ) : (
         <>
           <section className="card" aria-label="Everyone">

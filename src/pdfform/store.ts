@@ -3,7 +3,7 @@ import { newId } from '../model/id';
 import type { PdfTemplate } from '../model/types';
 import type { Mapping } from './pdf';
 
-export const listTemplates = (): Promise<PdfTemplate[]> => db.pdf_templates.orderBy('name').toArray();
+export const listTemplates = (): Promise<PdfTemplate[]> => db.pdf_templates.toArray().then((all) => all.sort((a, b) => a.name.localeCompare(b.name)));
 
 export async function saveTemplate(t: { template_id?: string; name: string; file_name: string; pdf_bytes: Uint8Array; mapping: Mapping; auto_matched?: string[]; left_blank?: string[] }): Promise<string> {
   const now = new Date().toISOString();

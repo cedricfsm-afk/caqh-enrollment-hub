@@ -33,6 +33,20 @@ test('a teammate in another browser sends work to HQ; customers and backup hold'
 
   await lead.goto('/hq/');
   await setUpHq(lead);
+  // HQ can't read the app's records. The app hands over a status after a yes.
+  await expect(lead.getByText('Your own work is not showing here.')).toBeVisible();
+  await lead.getByRole('link', { name: 'Open ProviderKeep' }).click();
+  await lead.getByLabel('Passcode').fill('lead passcode');
+  await lead.getByRole('button', { name: 'Unlock' }).click();
+  await lead.getByRole('button', { name: 'Show in HQ' }).click();
+  await expect(lead.getByRole('status', { name: 'Show work in HQ' })).toHaveCount(0);
+  await expect.poll(() => lead.evaluate(() => new Promise((done) => {
+    const open = indexedDB.open('caqh-hub');
+    open.onsuccess = () => { const r = open.result.transaction('meta').objectStore('meta').get('hq_status'); r.onsuccess = () => { open.result.close(); done(!!r.result); }; };
+  }))).toBe(true);
+  await lead.goto('/hq/');
+  await lead.getByLabel('HQ passcode').fill('hq passcode');
+  await lead.getByRole('button', { name: 'Unlock' }).click();
   const everyone = lead.getByRole('table', { name: 'Everyone' });
   await expect(everyone.getByRole('row', { name: /Lead Sample \(you\).*Live from this browser/ })).toBeVisible();
   await lead.getByRole('button', { name: 'Add Team Member' }).click();

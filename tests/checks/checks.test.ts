@@ -5,6 +5,7 @@ import { MIN_OIG_ROWS, OIG, checkState, decideMatch, openMatches, runExclusionCh
 import { planRevalidation, saveRevalidation } from '../../src/checks/revalidation';
 import { db } from '../../src/db/db';
 import { blankEnrollment, blankLocation, blankProvider } from '../../src/model/factories';
+import { unlocked } from '../unlocked';
 
 const HEAD = 'LASTNAME,FIRSTNAME,MIDNAME,BUSNAME,GENERAL,SPECIALTY,UPIN,NPI,DOB,ADDRESS,CITY,STATE,ZIP,EXCLTYPE,EXCLDATE,REINDATE,WAIVERDATE,WVRSTATE';
 const row = (o: Partial<Record<'last' | 'first' | 'bus' | 'npi' | 'dob' | 'rein', string>>) =>
@@ -13,7 +14,7 @@ const filler = Array.from({ length: MIN_OIG_ROWS }, (_, i) => row({ last: `FILLE
 const oig = (...rows: string[]) => new File([[HEAD, ...filler, ...rows].join('\r\n')], 'UPDATED.csv');
 const person = (id: string, last: string, first: string, dob = '1980-02-03', npi = '') => ({ ...blankProvider(id), legal_last_name: last, legal_first_name: first, dob, individual_npi: npi });
 
-beforeEach(async () => { await Promise.all([db.providers.clear(), db.locations.clear(), db.enrollments.clear(), db.audit_log.clear(), db.meta.clear()]); });
+beforeEach(unlocked);
 
 describe('csv reader', () => {
   it('reads quoted commas, quotes and line breaks across chunks', async () => {

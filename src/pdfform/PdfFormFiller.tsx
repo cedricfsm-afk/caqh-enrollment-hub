@@ -74,7 +74,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
   // A PDF covers one location: the first one ticked.
   const locationId = locationIds[0] ?? '';
   const templates = useLiveQuery(listTemplates, []) ?? [];
-  const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
+  const providers = useLiveQuery(() => db.providers.toArray().then((all) => all.sort((a, b) => a.legal_last_name.localeCompare(b.legal_last_name))), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
   const assignments = useLiveQuery(() => db.assignments.toArray(), []) ?? [];
   const [draft, setDraft] = useState<Draft | null>(null);

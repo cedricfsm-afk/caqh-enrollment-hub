@@ -2,7 +2,7 @@ import { db } from '../db/db';
 import { newId } from '../model/id';
 import type { SheetTemplate } from '../model/types';
 
-export const listSheetTemplates = (): Promise<SheetTemplate[]> => db.sheet_templates.orderBy('name').toArray();
+export const listSheetTemplates = (): Promise<SheetTemplate[]> => db.sheet_templates.toArray().then((all) => all.sort((a, b) => a.name.localeCompare(b.name)));
 
 export type SheetTemplateInput = Omit<SheetTemplate, 'template_id' | 'created_at' | 'updated_at'> & { template_id?: string };
 

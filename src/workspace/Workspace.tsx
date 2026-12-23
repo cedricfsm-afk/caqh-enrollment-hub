@@ -31,6 +31,8 @@ import { usePlaces, type Place } from './places';
 import { TABS, TopBar } from './TopBar';
 import { TodayView, useTodayTasks, type OpenTarget } from '../today/TodayView';
 import { LOGINS_PROVIDER, LOGINS_SEARCH, LoginsView } from '../logins/LoginsView';
+import { EncryptionNotice } from '../app/EncryptionNotice';
+import { HqShareNotice } from '../team/ShareWithHq';
 import { SendStatus } from '../team/SendStatus';
 import { preset } from '../ui/remember';
 import { providerName } from '../expirations/items';
@@ -128,6 +130,8 @@ export function Workspace() {
         onAddLocation={() => editLocation(blankLocation(newId()))}
       />
       <div className="notices">
+        <EncryptionNotice />
+        <HqShareNotice />
         <BackupBanner onExport={() => setDialog('backup')} />
         <Tips />
       </div>

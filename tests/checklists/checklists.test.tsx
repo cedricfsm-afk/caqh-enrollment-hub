@@ -6,8 +6,9 @@ import { ProviderDocuments } from '../../src/checklists/ProviderDocuments';
 import { loadChecklistEdits, requiredDocs } from '../../src/checklists/store';
 import { db } from '../../src/db/db';
 import { blankProvider } from '../../src/model/factories';
+import { unlocked } from '../unlocked';
 
-beforeEach(async () => { await db.providers.clear(); await db.meta.clear(); });
+beforeEach(unlocked);
 
 describe('specialty checklists', () => {
   it('guesses the type from the degree', () => {

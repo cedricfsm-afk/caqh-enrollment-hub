@@ -5,10 +5,10 @@ import { Settings } from '../../src/app/Settings';
 import { Tips } from '../../src/app/Tips';
 import { db } from '../../src/db/db';
 import { APP_VERSION } from '../../src/version';
+import { unlocked } from '../unlocked';
 
 beforeEach(async () => {
-  await db.delete();
-  await db.open();
+  await unlocked();
 });
 
 describe('first-run tips', () => {

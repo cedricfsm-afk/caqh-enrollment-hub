@@ -7,9 +7,10 @@ import { globalFindings } from '../../src/readiness/engine';
 import { AddProvider } from '../../src/workspace/AddProvider';
 import { ContactCard } from '../../src/workspace/ContactCard';
 import { ProviderImport } from '../../src/workspace/ProviderImport';
+import { unlocked } from '../unlocked';
 
 const loc = { ...blankLocation('a'), service_location_name: 'SAMPLE North' };
-beforeEach(async () => { await db.delete(); await db.open(); await db.locations.add(loc); });
+beforeEach(async () => { await unlocked(); await db.locations.add(loc); });
 
 describe('Add Provider', () => {
   const open = () => {

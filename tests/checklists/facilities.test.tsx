@@ -10,9 +10,10 @@ import { db } from '../../src/db/db';
 import { collectMissingDocs, sourceOf } from '../../src/expirations/items';
 import { markDocOnFile } from '../../src/expirations/store';
 import { blankLocation } from '../../src/model/factories';
+import { unlocked } from '../unlocked';
 
 const lab = { ...blankLocation('l'), service_location_name: 'SAMPLE Lab', service_state: 'OH', facility_type: 'fac_lab' };
-beforeEach(async () => { await db.delete(); await db.open(); });
+beforeEach(async () => { await unlocked(); });
 const none = { byEnrollment: new Map() };
 
 describe('facility checklists', () => {

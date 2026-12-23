@@ -3,10 +3,10 @@ import { db } from '../../src/db/db';
 import { remove, upsert } from '../../src/db/repo';
 import { blankProvider } from '../../src/model/factories';
 import { maskSsn } from '../../src/model/ssn';
+import { unlocked } from '../unlocked';
 
 beforeEach(async () => {
-  await db.delete();
-  await db.open();
+  await unlocked();
 });
 
 const log = () => db.audit_log.orderBy('timestamp').toArray();

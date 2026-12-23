@@ -69,9 +69,7 @@ export async function planImport(files: File[], lib?: PdfjsLike): Promise<Import
     const inBatch = pending.find((p) => matches(p.provider, parsed.provider));
     const existing = inBatch
       ? undefined
-      : (parsed.provider.individual_npi && (await db.providers.where('individual_npi').equals(parsed.provider.individual_npi).first()))
-        || (parsed.provider.caqh_id && (await db.providers.where('caqh_id').equals(parsed.provider.caqh_id).first()))
-        || undefined;
+      : await findSaved(parsed.provider);
     if (inBatch || existing) {
       const id = inBatch?.id ?? existing!.provider_id;
       const current = inBatch ? { ...inBatch.provider, field_confidence: {} } : existing!;
@@ -83,6 +81,12 @@ export async function planImport(files: File[], lib?: PdfjsLike): Promise<Import
     }
   }
   return items;
+}
+
+/** The saved provider with this NPI, or else with this CAQH ID. */
+async function findSaved({ individual_npi, caqh_id }: Partial<Provider>): Promise<Provider | undefined> {
+  const saved = await db.providers.toArray();
+  return (individual_npi && saved.find((p) => p.individual_npi === individual_npi)) || (caqh_id && saved.find((p) => p.caqh_id === caqh_id)) || undefined;
 }
 
 /**

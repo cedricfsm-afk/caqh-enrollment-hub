@@ -7,8 +7,9 @@ import { blankProvider } from '../../src/model/factories';
 import { DefaultsUsed } from '../../src/workspace/DefaultsUsed';
 import { DisclosuresCard } from '../../src/workspace/DisclosuresCard';
 import { EducationCard, ReferencesCard } from '../../src/workspace/ApplicationLists';
+import { unlocked } from '../unlocked';
 
-beforeEach(async () => { await db.delete(); await db.open(); await db.providers.add({ ...blankProvider('p'), legal_last_name: 'SAMPLE-Hand', no_caqh: true, medical_school: '', degree: 'MD' }); });
+beforeEach(async () => { await unlocked(); await db.providers.add({ ...blankProvider('p'), legal_last_name: 'SAMPLE-Hand', no_caqh: true, medical_school: '', degree: 'MD' }); });
 function Live({ of: Card }: { of: typeof ReferencesCard }) {
   const p = useLiveQuery(() => db.providers.get('p'), []);
   return p ? <Card provider={p} /> : null;

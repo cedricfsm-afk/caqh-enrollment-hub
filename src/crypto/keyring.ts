@@ -2,13 +2,9 @@ import { db } from '../db/db';
 import { fromB64, randomBytes, toB64 } from './b64';
 import { IV_BYTES, SALT_BYTES, deriveKey } from './kdf';
 import { normalizeCode } from './recovery-code';
+import { LockedError, setRowKey } from './row-crypto';
 
-export class LockedError extends Error {
-  constructor() {
-    super('The app is locked. Enter your passcode to continue.');
-    this.name = 'LockedError';
-  }
-}
+export { LockedError };
 
 /** An AES key locked by a passphrase or recovery code. */
 export interface WrappedKey { salt: string; iv: string; wrapped: string }
@@ -69,12 +65,13 @@ export async function setupPasscode(passcode: string): Promise<void> {
   if (await isPasscodeSet()) throw new Error('A passcode is already set.');
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
   await wrapAndStore(key, passcode);
-  open(key, passcode);
+  await open(key, passcode);
 }
 
 const tryUnwrap = async (passcode: string) => unwrapWith(await readKeyring(), passcode);
 
-function open(key: CryptoKey, passcode: string) {
+async function open(key: CryptoKey, passcode: string) {
+  setRowKey(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
   dataKey = key;
   sessionPass = passcode;
   notify();
@@ -83,11 +80,12 @@ function open(key: CryptoKey, passcode: string) {
 export async function unlock(passcode: string): Promise<boolean> {
   const key = await tryUnwrap(passcode);
   if (!key) return false;
-  open(key, passcode);
+  await open(key, passcode);
   return true;
 }
 
 export function lock(): void {
+  setRowKey(null);
   dataKey = null;
   sessionPass = null;
   notify();
@@ -102,7 +100,7 @@ export async function changePasscode(oldPasscode: string, next: string): Promise
   const key = await tryUnwrap(oldPasscode);
   if (!key) return false;
   await wrapAndStore(key, next);
-  open(key, next);
+  await open(key, next);
   return true;
 }
 
@@ -136,7 +134,7 @@ export async function resetWithCode(code: string, next: string): Promise<boolean
   const key = await unwrapWith(await readRecovery(), normalizeCode(code));
   if (!key) return false;
   await wrapAndStore(key, next);
-  open(key, next);
+  await open(key, next);
   return true;
 }
 
@@ -144,3 +142,6 @@ export function getDataKey(): CryptoKey {
   if (!dataKey) throw new LockedError();
   return dataKey;
 }
+
+// Another tab erased everything. This tab's key must not write rows into the new, empty database.
+db.on('versionchange', (e) => { if (e.newVersion === null) lock(); });
