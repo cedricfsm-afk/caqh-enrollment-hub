@@ -33,7 +33,7 @@ test('import existing enrollments from a CSV file, then undo it; add payers from
   await page.getByRole('button', { name: /BULK_ENROLLMENT_IMPORT/ }).click();
   await page.getByRole('button', { name: 'Undo whole import' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Undid the import' })).toBeVisible();
-  await page.getByRole('button', { name: 'Provider Info' }).click();
+  await page.getByRole('button', { name: 'Provider Info', exact: true }).click();
   await expect(cigna).not.toBeChecked();
 
   // Many payers at once: Wellpoint is already there under another name.

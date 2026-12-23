@@ -1,3 +1,4 @@
+import { useRemembered } from '../ui/remember';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { db } from '../db/db';
@@ -32,9 +33,9 @@ export function ExpirationsDashboard() {
     ]);
     return { providers, locations, enrollments, payers, renewals, readiness };
   }, []);
-  const [f, setF] = useState<Filters>(NO_FILTERS);
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'due', dir: 1 });
-  const [month, setMonth] = useState(() => today.slice(0, 7));
+  const [f, setF] = useRemembered<Filters>('exp.filters', NO_FILTERS);
+  const [sort, setSort] = useRemembered<{ key: SortKey; dir: 1 | -1 }>('exp.sort', { key: 'due', dir: 1 });
+  const [month, setMonth] = useRemembered('exp.month', () => today.slice(0, 7));
   const [msg, setMsg] = useState('');
 
   const all = useMemo(() => (data ? [

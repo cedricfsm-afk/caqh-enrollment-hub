@@ -12,6 +12,8 @@ export function Icon({ children, ...rest }: SVGProps<SVGSVGElement>) {
 
 export const CopyIcon = () => <Icon><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></Icon>;
 export const CheckIcon = () => <Icon><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
+export const BackIcon = () => <Icon><path d="M19 12H5M11 6l-6 6 6 6" /></Icon>;
+export const ForwardIcon = () => <Icon><path d="M5 12h14M13 6l6 6-6 6" /></Icon>;
 export const ChevronDown = () => <Icon><path d="m6 9 6 6 6-6" /></Icon>;
 export const ChevronRight = () => <Icon><path d="m9 6 6 6-6 6" /></Icon>;
 export const LockIcon = () => <Icon><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Icon>;

@@ -19,7 +19,7 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Expirations' }).click();
+  await page.getByRole('button', { name: 'Expirations', exact: true }).click();
   const dash = page.getByRole('region', { name: 'Expirations dashboard' });
   const kpis = dash.getByRole('group', { name: 'Expiration windows' });
   await expect(kpis.getByRole('button', { name: /Expired/ })).toContainText('1');
@@ -54,7 +54,7 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
   expect(icsText).toContain('BEGIN:VCALENDAR');
   expect(icsText).not.toMatch(/SAMPLE|Okafor|Rivera|Nguyen|S900/);
 
-  await page.getByRole('button', { name: 'Provider Info' }).click();
+  await page.getByRole('button', { name: 'Provider Info', exact: true }).click();
   const okafor = page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ });
   await expect(okafor).toBeVisible();
 

@@ -65,12 +65,62 @@ describe('screens and menus', () => {
     expect(screens().queryAllByRole('button', { current: 'page' })).toEqual([]);
   });
 
-  it('Import lists CAQH PDFs and opens the file picker', async () => {
+  it('Import explains CAQH PDFs before the file picker', async () => {
     const { u, bar } = await open();
     const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await u.click(within(bar).getByRole('button', { name: 'Import' }));
     await u.click(within(bar).getByRole('button', { name: /CAQH PDFs/ }));
+    const win = screen.getByRole('dialog', { name: 'Import CAQH PDFs' });
+    expect(within(within(win).getByRole('region', { name: 'How it works' })).getByText('Get the PDF from CAQH')).toBeInTheDocument();
+    await u.click(within(win).getByRole('button', { name: 'Choose CAQH PDFs' }));
     expect(click).toHaveBeenCalledOnce();
+  });
+});
+
+describe('going back', () => {
+  const back = (to: string) => screen.findByRole('button', { name: `Back to ${to}` });
+
+  it('returns to the same provider and the same filters', async () => {
+    const { u } = await open();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+    const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
+    await u.click((await within(roster).findAllByRole('button', { name: /SAMPLE-Rivera/ }))[0]);
+    await u.click(screens().getByRole('button', { name: 'Expirations' }));
+    await u.type(await screen.findByLabelText('Search'), 'Okafor');
+    await u.click(screens().getByRole('button', { name: 'Facility Info' }));
+    await u.click(await back('Expirations'));
+    expect(await screen.findByLabelText('Search')).toHaveValue('Okafor');
+    await u.click(await back('Provider Info: SAMPLE-Rivera, Alicia'));
+    expect(await screen.findByRole('heading', { name: /SAMPLE-Rivera, Alicia/ })).toBeInTheDocument();
+    await u.click(await screen.findByRole('button', { name: 'Forward to Expirations' }));
+    expect(await screen.findByLabelText('Search')).toHaveValue('Okafor');
+  });
+
+  it('keeps Forms & Exports as it was left', async () => {
+    const { u } = await open();
+    await u.click(screens().getByRole('button', { name: 'Forms & Exports' }));
+    await u.click(screen.getByRole('button', { name: 'Roster Export' }));
+    const statuses = () => screen.findByRole('button', { name: /^Statuses/ });
+    await u.click(await statuses());
+    await u.click(screen.getByLabelText(/no enrollment/i));
+    await u.click(screens().getByRole('button', { name: 'Provider Info' }));
+    expect(screen.queryByRole('region', { name: 'Forms & Exports' })).toBeNull();
+    await u.click(await back('Forms & Exports: Roster Export'));
+    if (!screen.queryByLabelText(/no enrollment/i)) await u.click(await statuses());
+    expect(screen.getByLabelText(/no enrollment/i)).not.toBeChecked();
+    await u.click(await back('Forms & Exports: PDF Forms'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'PDF Forms' })).toHaveAttribute('aria-pressed', 'true'));
+  });
+
+  it('closes an open dialog first and stays on the screen', async () => {
+    const { u, bar } = await open();
+    await u.click(screens().getByRole('button', { name: 'Facility Info' }));
+    await u.click(within(bar).getByRole('button', { name: '+ Add Location' }));
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screens().getByRole('button', { name: 'Facility Info' })).toHaveAttribute('aria-current', 'page');
+    await u.click(await screen.findByRole('button', { name: /^Back to Provider Info/ }));
+    await waitFor(() => expect(screens().getByRole('button', { name: 'Provider Info' })).toHaveAttribute('aria-current', 'page'));
   });
 });
 

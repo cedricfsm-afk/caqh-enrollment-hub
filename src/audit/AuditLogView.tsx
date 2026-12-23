@@ -1,3 +1,4 @@
+import { useRemembered } from '../ui/remember';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db/db';
@@ -102,8 +103,8 @@ function BatchDetail({ e, all, onUndo }: { e: AuditEntry; all: AuditEntry[]; onU
 
 export function AuditLogView() {
   const entries = useLiveQuery(() => db.audit_log.orderBy('timestamp').reverse().toArray(), []) ?? [];
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const [filter, setFilter] = useState('');
+  const [open, setOpen] = useRemembered<Set<string>>('audit.open', new Set());
+  const [filter, setFilter] = useRemembered('audit.filter', '');
   const [msg, setMsg] = useState('');
 
   const q = filter.trim().toLowerCase();

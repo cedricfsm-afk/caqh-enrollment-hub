@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { RosterExport } from '../export/RosterExport';
 import { usePicks } from './picks';
+import type { FormChoice } from './places';
 
 // PDF and Excel form tools pull in pdf-lib and JSZip: load them only when opened.
 const PdfFormFiller = lazy(() => import('../pdfform/PdfFormFiller').then((m) => ({ default: m.PdfFormFiller })));
@@ -11,8 +12,7 @@ const FormFinder = lazy(() => import('../formlib/FormFinder').then((m) => ({ def
 // Makes PDFs and Excel files too.
 const StatusReport = lazy(() => import('../report/StatusReport').then((m) => ({ default: m.StatusReport })));
 
-type Choice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find';
-const CHOICES: { id: Choice; label: string; hint: string }[] = [
+export const FORM_CHOICES: { id: FormChoice; label: string; hint: string }[] = [
   { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.' },
   { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.' },
   { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.' },
@@ -21,24 +21,20 @@ const CHOICES: { id: Choice; label: string; hint: string }[] = [
 ];
 
 /** Everything that makes a file for a payer. A choice stays mounted once opened, so its work survives switching. */
-export function FormsHub({ onFix, closeSignal }: { onFix: () => void; closeSignal: number }) {
-  const [choice, setChoice] = useState<Choice>('pdf');
-  const [opened, setOpened] = useState<Choice[]>(['pdf']);
+export function FormsHub({ choice, onChoice, onFix, closeSignal }: { choice: FormChoice; onChoice: (c: FormChoice) => void; onFix: () => void; closeSignal: number }) {
+  const [opened, setOpened] = useState<FormChoice[]>([choice]);
+  if (!opened.includes(choice)) setOpened([...opened, choice]);
   const picks = usePicks();
-  const show = (c: Choice) => {
-    setChoice(c);
-    setOpened((cur) => (cur.includes(c) ? cur : [...cur, c]));
-  };
   return (
     <section className="forms-hub" aria-label="Forms & Exports">
       <header className="hub-head">
         <h2>Forms &amp; Exports</h2>
         <div className="seg" role="group" aria-label="What to make">
-          {CHOICES.map((c) => (
-            <button key={c.id} type="button" aria-pressed={choice === c.id} onClick={() => show(c.id)}>{c.label}</button>
+          {FORM_CHOICES.map((c) => (
+            <button key={c.id} type="button" aria-pressed={choice === c.id} onClick={() => onChoice(c.id)}>{c.label}</button>
           ))}
         </div>
-        <span className="hint">{CHOICES.find((c) => c.id === choice)!.hint}</span>
+        <span className="hint">{FORM_CHOICES.find((c) => c.id === choice)!.hint}</span>
       </header>
       {opened.map((c) => (
         <div key={c} className="hub-panel" hidden={c !== choice}>
@@ -46,7 +42,7 @@ export function FormsHub({ onFix, closeSignal }: { onFix: () => void; closeSigna
             {c === 'pdf' ? <PdfFormFiller picks={picks} />
               : c === 'sheet' ? <SheetFormFiller picks={picks} />
               : c === 'report' ? <StatusReport />
-              : c === 'find' ? <FormFinder onFill={show} />
+              : c === 'find' ? <FormFinder onFill={onChoice} />
               : <RosterExport onFix={onFix} closeSignal={closeSignal} />}
           </Suspense>
         </div>

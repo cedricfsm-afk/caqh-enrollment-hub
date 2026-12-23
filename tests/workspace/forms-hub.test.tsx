@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { FormChoice } from '../../src/workspace/places';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +11,11 @@ import { loadSampleData } from '../../src/sample/sample-data';
 import { FormsHub } from '../../src/workspace/FormsHub';
 import '../../src/sheetform/SheetFormFiller'; // loaded up front, so the lazy import is not timed under load
 import { makeRosterXlsx } from '../sheetform/fixture';
+
+function Hub(p: { onFix: () => void; closeSignal: number }) {
+  const [choice, setChoice] = useState<FormChoice>('pdf');
+  return <FormsHub choice={choice} onChoice={setChoice} {...p} />;
+}
 
 beforeEach(async () => {
   lock();
@@ -26,7 +33,7 @@ const choose = (u: ReturnType<typeof userEvent.setup>, name: string) =>
 describe('Forms & Exports', () => {
   it('keeps the open form, location and providers when switching', async () => {
     const u = userEvent.setup();
-    render(<FormsHub onFix={() => {}} closeSignal={0} />);
+    render(<Hub onFix={() => {}} closeSignal={0} />);
     const pdf = within(await screen.findByRole('region', { name: 'PDF form filler' }));
     expect(pdf.getByText(/original fillable PDF from the payer/)).toBeInTheDocument();
     await u.upload(pdf.getByText('Upload blank fillable PDF').querySelector('input')!, new File([await makeSampleForm() as BlobPart], 'SAMPLE_Form.pdf', { type: 'application/pdf' }));
@@ -49,7 +56,7 @@ describe('Forms & Exports', () => {
 
   it('Roster Export keeps its payer picks, and a tab click closes the layout editor', async () => {
     const u = userEvent.setup();
-    const { rerender } = render(<FormsHub onFix={() => {}} closeSignal={0} />);
+    const { rerender } = render(<Hub onFix={() => {}} closeSignal={0} />);
     await choose(u, 'Roster Export');
     const payers = async () => u.click(await screen.findByRole('button', { name: /^Payers:/ }));
     await payers();
@@ -65,7 +72,7 @@ describe('Forms & Exports', () => {
     await u.keyboard('{Escape}');
     expect(ask).toHaveBeenCalledOnce();
     expect(screen.getByRole('dialog', { name: 'Edit export layout' })).toBeInTheDocument();
-    rerender(<FormsHub onFix={() => {}} closeSignal={1} />);
+    rerender(<Hub onFix={() => {}} closeSignal={1} />);
     expect(screen.queryByRole('dialog')).toBeNull();
     await payers();
     expect(screen.getByRole('checkbox', { name: 'Cigna' })).toBeChecked();

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
+import { useRemembered } from '../ui/remember';
 import { db } from '../db/db';
 import { fmtDate, todayIso } from '../model/dates';
 import { collectExpirations } from '../expirations/items';
@@ -26,9 +27,9 @@ export function useTodayTasks(): Task[] | undefined {
 }
 
 export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen: (t: OpenTarget) => void }) {
-  const [type, setType] = useState<TaskType | ''>('');
-  const [owner, setOwner] = useState('');
-  const [q, setQ] = useState('');
+  const [type, setType] = useRemembered<TaskType | ''>('today.type', '');
+  const [owner, setOwner] = useRemembered('today.owner', '');
+  const [q, setQ] = useRemembered('today.q', '');
   const [log, setLog] = useState<Task | null>(null);
   const [check, setCheck] = useState<null | 'exclusions' | 'medicare'>(null);
   const today = todayIso();

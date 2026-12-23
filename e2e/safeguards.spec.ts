@@ -25,7 +25,7 @@ test('first-run card ticks itself off; a form lists its defaults; terminating li
   await page.getByRole('button', { name: 'Show setup steps' }).click();
   await expect(card).toBeVisible();
 
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   const scr = page.getByRole('region', { name: 'PDF form filler' });
   await scr.locator('input[type=file]').setInputFiles(TSCA);
   await scr.getByRole('button', { name: 'Auto-Suggest Matches' }).click();
@@ -33,14 +33,14 @@ test('first-run card ticks itself off; a form lists its defaults; terminating li
   await scr.getByRole('group', { name: 'Providers to generate' }).getByRole('checkbox').nth(1).check();
   await expect(scr.getByRole('note', { name: 'Defaults used' })).toContainText('SAMPLE Lone Star – North Austin');
 
-  await page.getByRole('button', { name: 'Provider Info' }).click();
+  await page.getByRole('button', { name: 'Provider Info', exact: true }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Rivera/ }).click();
   await page.getByRole('button', { name: 'Terminate', exact: true }).click();
   const form = page.getByRole('form', { name: 'Terminate provider' });
   await expect(form.getByRole('group', { name: 'Live enrollments to end' }).getByRole('checkbox').first()).toBeChecked();
   await form.getByRole('button', { name: /^Terminate SAMPLE-Rivera/ }).click();
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
-  await page.getByRole('button', { name: 'Roster Export' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
+  await page.getByRole('button', { name: 'Roster Export', exact: true }).click();
   await expect(page.getByText(/left out because the provider is terminated/)).toBeVisible();
   expect(offenders).toEqual([]);
 });

@@ -20,8 +20,8 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations
 
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
-  await page.getByRole('button', { name: 'Roster Export' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
+  await page.getByRole('button', { name: 'Roster Export', exact: true }).click();
   const dlg = page.getByRole('region', { name: 'Roster export' });
   await dlg.getByRole('button', { name: /^Statuses:/ }).click();
   await dlg.getByRole('checkbox', { name: 'No enrollment' }).uncheck();

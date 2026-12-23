@@ -10,17 +10,9 @@ export const setSetupCard = (value: 'open' | 'dismissed') => db.meta.put({ key: 
 interface Props {
   onAddLocation: () => void;
   onSample: () => void;
-  onImportPdfs: (files: File[]) => void;
+  onImportPdfs: () => void;
   onImportEnrollments: () => void;
   onImportPayers: () => void;
-}
-
-/** Opens the file picker without a hidden input in the page. */
-function pickPdfs(onFiles: (files: File[]) => void) {
-  const input = document.createElement('input');
-  Object.assign(input, { type: 'file', accept: 'application/pdf', multiple: true });
-  input.onchange = () => onFiles([...(input.files ?? [])]);
-  input.click();
 }
 
 /** First-run steps. Each ticks itself off from the data that is really there. */
@@ -38,7 +30,7 @@ export function SetupCard(p: Props) {
   if (!show) return null;
   const steps = [
     { done: s.location, title: 'Add a Facility/Group', hint: 'Or load made-up data to try the app first.', actions: [['Add Facility/Group', p.onAddLocation], ['Load sample data', p.onSample]] },
-    { done: s.provider, title: 'Import CAQH PDFs', hint: 'One PDF per provider. You review everything before it is saved.', actions: [['Choose PDFs', () => pickPdfs(p.onImportPdfs)]] },
+    { done: s.provider, title: 'Import CAQH PDFs', hint: 'One PDF per provider. You review everything before it is saved.', actions: [['Import PDFs', p.onImportPdfs]] },
     { done: s.enrollment, title: 'Import existing enrollments (optional)', hint: 'From Excel, CSV or a pasted table.', actions: [['Import enrollments', p.onImportEnrollments]] },
     { done: s.payer, title: 'Add more payers (optional)', hint: '14 payers are already here.', actions: [['Add payers', p.onImportPayers]] },
   ] as const;

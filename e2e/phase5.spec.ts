@@ -21,7 +21,7 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   const scr = page.getByRole('region', { name: 'PDF form filler' });
   const [sample] = await Promise.all([page.waitForEvent('download'), scr.getByRole('button', { name: 'Download Sample Test PDF' }).click()]);
   expect(sample.suggestedFilename()).toBe('SAMPLE_Test_Enrollment_Form.pdf');
@@ -52,7 +52,7 @@ test('phase 5 smoke: sample form → map → save → batch zip + flattened sing
   await page.reload();
   await page.getByLabel('Passcode').fill('phase five pass');
   await page.getByRole('button', { name: 'Unlock' }).click();
-  await page.getByRole('button', { name: 'Forms & Exports' }).click();
+  await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   await scr.getByRole('group', { name: 'Saved templates' }).getByRole('button', { name: 'Test Form', exact: true }).click();
   await expect(scr.getByLabel('Source for SSN')).toHaveValue('provider.ssn_full');
   await scr.getByRole('radio', { name: 'Flatten PDF' }).check();

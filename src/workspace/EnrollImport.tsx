@@ -14,12 +14,15 @@ import { colLetter } from '../sheetform/xlsx';
 import { downloadText } from '../ui/download';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
+import { ImportExample, ImportGuide, ImportSteps } from './ImportGuide';
 import { ImportSource } from './ImportSource';
 
 const PILL: Record<RowKind, string> = {
   New: 'pill-ready', Update: 'pill-info', Unchanged: 'pill-plain', 'Needs a match': 'pill-warn', Error: 'pill-blocked',
 };
 const PAGE = 200;
+const STEPS = ['Choose file', 'Match columns', 'Check and import', 'Done'] as const;
+const STEP_AT = { source: 0, columns: 1, preview: 2, done: 3 } as const;
 const LEAVE_BLANK = '__blank';
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -138,9 +141,24 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
     <Modal label="Import existing enrollments" onClose={close} className="wide imp-modal">
       <div className="imp-body" onDragOver={keep} onDrop={keep}>
         <h2>Import Existing Enrollments</h2>
+        <ImportSteps steps={STEPS} current={STEP_AT[step]} />
 
         {step === 'source' && (
-          <ImportSource intro="Bring in the enrollments you already track. Add the providers and locations first: this import does not create them."
+          <ImportSource guide={<ImportGuide
+              steps={[
+                { title: 'Add providers and locations first', text: 'This import finds them by name or NPI. It does not create them.' },
+                { title: 'Choose your file, or paste rows', text: 'One row is one provider, at one location, with one payer.' },
+                { title: 'Match the columns', text: 'The app guesses which column is which. Fix any that are wrong.' },
+                { title: 'Check, then press Import', text: 'You see each row first. Pick a match where the app is not sure.' },
+              ]}
+              notes={[
+                <>You must have: the provider's NPI or name, and the payer. Add the location too, or you pick it for each row.</>,
+                <>Status words it knows: {ENROLLMENT_STATUSES.join(', ')}. It asks about any other word.</>,
+                'An enrollment you already have is skipped, unless you choose Update it.',
+                'Wrong import? Undo all of it in Data, Audit Log.',
+              ]} />}
+            example={<ImportExample caption="Your file can look like this" headers={['Provider', 'Location', 'Payer', 'Status', 'Date submitted']}
+              rows={[['Rivera, Alicia', 'North Austin', 'Aetna', 'Submitted', '01-15-2026'], ['Rivera, Alicia', 'North Austin', 'Cigna', 'Approved', '11-03-2025']]} />}
             pasteLabel="Or paste rows from a spreadsheet, with the header row" fileLabel="Enrollment file"
             template={{ headers: [...TEMPLATE_HEADERS], fileName: 'enrollment-import-template.csv' }}
             pasted={pasted} onPasted={setPasted} onLoad={load} onCancel={close} />
@@ -148,7 +166,7 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
 
         {step === 'columns' && source && (
           <>
-            <p className="hint">Check that each field uses the right column from <b>{source.name}</b>.</p>
+            <p className="hint">Look at "First value". If it is wrong, pick another column from <b>{source.name}</b>. Then press Preview.</p>
             <div className="imp-bar">
               {source.sheets.length > 1 && (
                 <label className="inline">Sheet
@@ -214,7 +232,7 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
 
         {step === 'preview' && data && (
           <>
-            <p className="hint">Check what will change. Nothing is saved until you press Import.</p>
+            <p className="hint">Start with "Needs a match" and "Error". Rows you leave there are not imported. Nothing is saved until you press Import.</p>
             <div className="imp-bar">
               <div className="seg" role="group" aria-label="Show rows">
                 {(['All', ...ROW_KINDS] as const).map((k) => (

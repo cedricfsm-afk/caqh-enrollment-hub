@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { isTerminated, type Assignment, type Location, type Provider } from '../model/types';
+import { useRemembered } from '../ui/remember';
 import { ChevronDown, ChevronRight, PlusIcon } from '../ui/icons';
 
 interface Props {
@@ -17,9 +18,12 @@ const locName = (l: Location) => l.service_location_name || l.group_name || 'Unt
 export function RosterSidebar({
   providers, selectedId, onSelect, onAdd, locations = [], assignments = [], duplicateCount = 0, onResolveDuplicates,
 }: Props) {
-  const [q, setQ] = useState('');
-  const [showTerminated, setShowTerminated] = useState(false);
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [q, setQ] = useRemembered('roster.q', '');
+  const [showTerminated, setShowTerminated] = useRemembered('roster.terminated', false);
+  const [collapsed, setCollapsed] = useRemembered<Set<string>>('roster.collapsed', new Set());
+  const nav = useRef<HTMLElement>(null);
+  // Coming from another screen: bring the open provider into view.
+  useEffect(() => { nav.current?.querySelector('.row.selected')?.scrollIntoView?.({ block: 'nearest' }); }, []);
   const terminatedCount = providers.filter(isTerminated).length;
 
   const groups = useMemo(() => {
@@ -47,7 +51,7 @@ export function RosterSidebar({
   const toggle = (id: string) => setCollapsed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <nav className="sidebar" aria-label="Provider roster">
+    <nav ref={nav} className="sidebar" aria-label="Provider roster">
       <input type="search" aria-label="Search providers" placeholder="Search name or NPI" value={q} onChange={(e) => setQ(e.target.value)} />
       <button type="button" className="add" aria-label="+ Add Provider" onClick={onAdd}><PlusIcon /><span>Add Provider</span></button>
       {duplicateCount > 0 && (
