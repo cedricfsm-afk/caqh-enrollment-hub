@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fmtDate } from '../model/dates';
 import type { ExclusionCheck } from '../model/types';
 import { needsDecision } from './exclusions';
+import { CardTitle } from '../ui/topics';
 
 const SHOWN = 4;
 export const checkWords = (c: ExclusionCheck): string => (c.result === 'Clear' ? 'Clear, no match' : c.decision === 'Not the same person' ? 'Clear, match was someone else' : c.decision === 'Excluded' ? 'Excluded' : 'Match to look at');
@@ -13,7 +14,7 @@ export function ExclusionHistory({ checks }: { checks: ExclusionCheck[] | undefi
   if (!list.length) return null;
   return (
     <section className="card" aria-label="Exclusion checks">
-      <h3>Exclusion checks</h3>
+      <CardTitle title="Exclusion checks" />
       <table>
         <thead><tr><th>Date</th><th>List</th><th>Result</th><th>File</th></tr></thead>
         <tbody>{(all ? list : list.slice(0, SHOWN)).map((c) => (

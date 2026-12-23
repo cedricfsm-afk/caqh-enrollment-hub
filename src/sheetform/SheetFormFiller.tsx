@@ -13,6 +13,7 @@ import { suggestColumns } from './suggest';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
 import { HEAD_ROWS, colLetter, inspectXlsx, type SheetInfo } from './xlsx';
+import { EmptyState } from '../ui/topics';
 
 interface Draft {
   template_id?: string;
@@ -203,6 +204,7 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
           </span>
         ))}
       </div>
+      {!templates.length && !draft && <EmptyState icon="sheet" title="Fill your first spreadsheet">Upload the payer&apos;s Excel or CSV file, match its columns once, and save it as a template. After that, you only pick who goes in.</EmptyState>}
 
       {draft && sheet && (
         <>

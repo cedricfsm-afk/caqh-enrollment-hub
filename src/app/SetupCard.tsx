@@ -44,7 +44,7 @@ export function SetupCard(p: Props) {
   ] as const;
   const ready = s.location && s.provider;
   return (
-    <section className="card setup-card" aria-label="Get started">
+    <section className={ready ? 'card setup-card ready' : 'card setup-card'} aria-label="Get started">
       <header>
         <h2>Get started</h2>
         <button type="button" onClick={() => void setSetupCard('dismissed')}>{ready ? 'Done' : 'Hide'}</button>

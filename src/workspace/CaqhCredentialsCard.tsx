@@ -1,5 +1,6 @@
 import { fmtDate } from '../model/dates';
 import type { Provider } from '../model/types';
+import { CardTitle } from '../ui/topics';
 
 const d = (s: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? fmtDate(s) : s);
 const usd = (s: string) => (/^\d+$/.test(s) ? `$${Number(s).toLocaleString('en-US')}` : s);
@@ -10,7 +11,7 @@ export function CaqhCredentialsCard({ provider }: { provider: Provider }) {
   if (!policies.length) return null;
   return (
     <section className="card" aria-label="CAQH malpractice">
-      <h3>Malpractice policies in CAQH</h3>
+      <CardTitle title="Malpractice policies in CAQH" />
       <table aria-label="Malpractice policies">
         <thead><tr><th>Which</th><th>Carrier</th><th>Policy</th><th>Per claim</th><th>Aggregate</th><th>Effective</th><th>Expires</th></tr></thead>
         <tbody>

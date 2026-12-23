@@ -12,6 +12,7 @@ import { deleteTemplate, listTemplates, saveTemplate } from './store';
 import { suggestMapping } from './suggest';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
+import { EmptyState } from '../ui/topics';
 
 interface Draft {
   template_id?: string;
@@ -164,6 +165,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
           </span>
         ))}
       </div>
+      {!templates.length && !draft && <EmptyState icon="file" title="Fill your first form">Upload the payer&apos;s blank PDF, match its boxes once, and save it as a template. After that, you only pick the provider.</EmptyState>}
 
       {draft && (
         <>

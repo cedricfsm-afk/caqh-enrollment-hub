@@ -11,6 +11,7 @@ import {
   type CredentialType, type ExpirationItem, type Filters, type QueueGroup, type RenewalStatus, type SortKey,
 } from './items';
 import { loadRenewals, markDocOnFile, setRenewal, updateStoredDate } from './store';
+import { CredentialLabel } from '../ui/topics';
 
 const WINDOW_CLASS: Record<QueueGroup, string> = {
   Expired: 'w-expired', '0–30d': 'w-30', '31–60d': 'w-60', '61–90d': 'w-90', '90+d': 'w-later', [MISSING_DOCS]: 'w-docs',
@@ -169,7 +170,7 @@ export function ExpirationsDashboard() {
                   return (
                     <tr key={`${i.window}|${i.id}`} className={WINDOW_CLASS[i.window]}>
                       <td>{i.owner}{r && <> <ReadinessPill status={r} /></>}</td>
-                      <td>{i.type}</td>
+                      <td><CredentialLabel type={i.type} /></td>
                       <td>{i.detail}</td>
                       <td><span className={`win ${WINDOW_CLASS[i.window]}`}>{i.due ? fmtDate(i.due) : 'Not on file'}</span></td>
                       <td>{i.days === null ? '' : i.days < 0 ? `${-i.days} ago` : i.days}</td>

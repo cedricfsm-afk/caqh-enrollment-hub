@@ -3,7 +3,7 @@ import type { Location } from '../model/types';
 import { CopyButton } from '../ui/CopyButton';
 import { digitsOnly } from '../model/ssn';
 import { Disclosure } from '../ui/Disclosure';
-import { DatabaseIcon, GearIcon, LockIcon, PlusIcon, UploadIcon } from '../ui/icons';
+import { DatabaseIcon, GearIcon, KeepMark, LockIcon, PlusIcon, UploadIcon } from '../ui/icons';
 
 export const billingAddress = (l: Location): string =>
   l.billing_address_same === 'Yes'
@@ -60,7 +60,7 @@ export function TopBar(p: Props) {
     <header className="topbar" role="banner" ref={ref}>
       <h1 className="sr-only">ProviderKeep</h1>
       <div className="appbar">
-        <span className="wordmark" aria-hidden="true">ProviderKeep</span>
+        <span className="wordmark" aria-hidden="true"><KeepMark /><span>ProviderKeep</span></span>
         <nav className="tabs" aria-label="Screens">
           {TABS.map((t) => (
             <button key={t.view} type="button" className="tab" aria-current={p.view === t.view ? 'page' : undefined}

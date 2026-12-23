@@ -5,6 +5,7 @@ import { ReadinessPill } from '../readiness/ReadinessPill';
 import type { ReadinessStatus } from '../readiness/types';
 import { missingCount } from './missing';
 import { ChevronDown, ChevronRight, PlusIcon } from '../ui/icons';
+import { Avatar } from '../ui/topics';
 
 interface Props {
   providers: Provider[]; selectedId: string; onSelect: (id: string) => void; onAdd: () => void;
@@ -81,6 +82,7 @@ export function RosterSidebar({
                   return (
                     <li key={p.provider_id}>
                       <button type="button" className={cls} aria-current={p.provider_id === selectedId} onClick={() => onSelect(p.provider_id)}>
+                        <Avatar first={p.legal_first_name} last={p.legal_last_name} />
                         <span className="name">{[p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'Unnamed provider'}</span>
                         <span className="sub">NPI {p.individual_npi || '—'} · Lic exp {p.primary_license_exp ? fmtDate(p.primary_license_exp) : '—'}</span>
                         <span className="row-badges">

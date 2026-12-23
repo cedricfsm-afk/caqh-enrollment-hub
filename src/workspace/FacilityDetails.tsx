@@ -9,6 +9,7 @@ import { CopyButton } from '../ui/CopyButton';
 import { DefaultTag } from '../ui/DefaultTag';
 import { applySameAsService } from './caqh-fill';
 import { LOCATION_FIELDS, LOCATION_SECTIONS } from './fields';
+import { CardTitle } from '../ui/topics';
 
 const text = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
 
@@ -28,7 +29,7 @@ export function FacilityDetails({ location }: { location: Location | undefined }
       <div className="cards">
         {sections.filter((s) => s.fields.length).map((s) => (
           <section className="card" key={s.title} aria-label={s.title}>
-            <h3>{s.title}</h3>
+            <CardTitle title={s.title} />
             <dl className="copy-list">
               {s.fields.map((f) => {
                 const name = label.get(f) ?? f;
@@ -47,7 +48,7 @@ export function FacilityDetails({ location }: { location: Location | undefined }
           </section>
         ))}
         <section className="card" aria-label="Location schedule">
-          <h3>Location schedule</h3>
+          <CardTitle title="Location schedule" />
           <dl className="copy-list">
             <div className="copy-row"><dt>All open days</dt><dd><CopyButton label="Schedule" value={formatSchedule(l.schedule)} /></dd></div>
             {WEEK_DAYS.map((d) => {
@@ -58,7 +59,7 @@ export function FacilityDetails({ location }: { location: Location | undefined }
           </dl>
         </section>
         <section className="card" aria-label="Ownership and control interests">
-          <h3>Ownership &amp; control interests</h3>
+          <CardTitle title="Ownership & control interests" />
           {!(l.ownership_interests ?? []).length && <p className="hint">None entered.</p>}
           {(l.ownership_interests ?? []).map((o, i) => (
             <dl className="copy-list owner" key={o.id}>

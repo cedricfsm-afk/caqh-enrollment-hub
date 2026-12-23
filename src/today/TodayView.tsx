@@ -11,6 +11,7 @@ import { OIG, checkState } from '../checks/exclusions';
 import { REVAL_META } from '../checks/revalidation';
 import { daysUntil } from '../readiness/engine';
 import { TASK_TYPES, todayTasks, type Task, type TaskType } from './items';
+import { CardTitle, TaskLabel } from '../ui/topics';
 
 export interface OpenTarget { providerId?: string; locationId?: string; payerId?: string }
 
@@ -65,7 +66,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
       <thead><tr><th>To do</th><th>Provider / group</th><th>Payer or credential</th><th>Why</th><th>With payer</th><th>Due</th><th><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{list.map((t) => (
         <tr key={t.id}>
-          <td><b>{t.type}</b></td><td>{t.who}</td><td>{t.what}{t.where && <span className="sub"> {t.where}</span>}</td><td>{t.why}</td>
+          <td><b><TaskLabel type={t.type} /></b></td><td>{t.who}</td><td>{t.what}{t.where && <span className="sub"> {t.where}</span>}</td><td>{t.why}</td>
           <td>{t.waiting === null ? '' : `${t.waiting} day${t.waiting === 1 ? '' : 's'}`}</td>
           <td>{t.due ? <span className={t.due < today ? 'late' : ''}>{fmtDate(t.due)}</span> : 'Now'}</td>
           <td className="cell-end">{act(t)}</td>
@@ -89,7 +90,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
           <label>Search<input type="search" value={q} placeholder="Provider, payer…" onChange={(e) => setQ(e.target.value)} /></label>
         </div>
       )}
-      <section className="card" aria-label="Do now">
+      <section className={now.length ? 'card do-now' : 'card'} aria-label="Do now">
         <h3>Do now <span className="muted">({now.length})</span></h3>
         {now.length ? table('Do now', now) : (
           <p className="empty">{!extra.providers.length ? 'Nothing here yet. Add providers and enrollments, and the work that needs you shows up in this list.' : tasks.length !== shown.length ? 'Nothing matches these filters.' : 'All caught up. Nothing needs you today.'}</p>
@@ -98,7 +99,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
       {soon.length > 0 && <section className="card" aria-label="Next 7 days"><h3>Next 7 days <span className="muted">({soon.length})</span></h3>{table('Next 7 days', soon)}</section>}
       {extra.providers.length > 0 && (
         <section className="card monthly" aria-label="Monthly checks">
-          <h3>Monthly checks</h3>
+          <CardTitle title="Monthly checks" />
           <div className="monthly-row">
             <span><b>Exclusion check</b><span className="hint">{!extra.oig.last ? 'Not done yet' : extra.oig.due ? `Due. ${extra.oig.unchecked} provider${extra.oig.unchecked === 1 ? '' : 's'} not checked in the last month` : `Done. Everyone checked since ${fmtDate(extra.oig.last)}`}</span></span>
             <span className={extra.oig.due ? 'badge warn' : 'badge ok'}>{extra.oig.due ? 'Due' : 'Done'}</span>
