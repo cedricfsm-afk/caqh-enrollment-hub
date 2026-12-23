@@ -172,7 +172,7 @@ export function AuditLogView() {
               <button type="button" className="audit-row" aria-expanded={open.has(e.log_id)} onClick={() => toggle(e.log_id)}>
                 <span className="audit-ts">{fmtDateTime(e.timestamp)}</span>
                 <span className={`audit-action a-${e.action_type.toLowerCase()}`}>{e.action_type}</span>
-                <span>{ENTITY_LABELS[e.entity_type] ?? e.entity_type}: {e.entity_label || e.entity_id}</span>
+                <span>{e.action_type === 'EXCLUSION_CHECK' ? 'Check' : ENTITY_LABELS[e.entity_type] ?? e.entity_type}: {e.entity_label || e.entity_id}</span>
                 <span className="hint">{e.source}{e.changes.length && !isBatchImport(e) ? `, ${e.changes.length} field${e.changes.length === 1 ? '' : 's'}` : ''}{e.reverted ? ', reverted' : ''}</span>
               </button>
               {open.has(e.log_id) && (

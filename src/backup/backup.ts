@@ -8,11 +8,13 @@ import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
 import { isoDate } from '../model/dates';
 import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, OwnershipInterest, Payer, PdfTemplate, Provider, SheetTemplate } from '../model/types';
+import { CHECKLISTS_KEY } from '../checklists/store';
+import { REVAL_META } from '../checks/revalidation';
 import { DUP_IGNORED_KEY } from '../readiness/batch';
 import { RENEWAL_KEY } from '../expirations/store';
 
 /** App state kept in `meta` that belongs in a backup. The keyring rows never leave the device. */
-export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY];
+export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY, CHECKLISTS_KEY, REVAL_META];
 
 export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate(d)}.enc.json`;
 

@@ -84,7 +84,7 @@ describe('reading files', () => {
 
 describe('columns', () => {
   it('maps its own template and common header names, and finds the header row', () => {
-    expect(Object.keys(suggestColumns([...TEMPLATE_HEADERS]))).toHaveLength(15);
+    expect(Object.keys(suggestColumns([...TEMPLATE_HEADERS]))).toHaveLength(17);
     expect(suggestColumns(['Provider Name', 'NPI', 'Payor', 'Location', 'Effective Date'])).toEqual({ full_name: 0, individual_npi: 1, payer_name: 2, location_name: 3 });
     expect(findHeaderRow([['Enrollment tracker 2026'], [], ['NPI', 'Payer']])).toBe(3);
     expect(findHeaderRow([['1234567893', 'Aetna']])).toBe(0);

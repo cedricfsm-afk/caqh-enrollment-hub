@@ -8,7 +8,7 @@ export const blankProvider = (provider_id: string): Provider => ({
   gender: '', dob: '', ssn_encrypted: null, ssn_last4: '', individual_npi: '', taxonomy_primary: '',
   taxonomy_secondary: '', primary_specialty: '', secondary_specialty: '', texas_specialty_type: '',
   primary_specialty_cms: '', caqh_id: '', caqh_status: '', caqh_last_attest_date: '',
-  primary_license_state: 'TX', primary_license_number: '', primary_license_effective: '',
+  primary_license_state: '', primary_license_number: '', primary_license_effective: '',
   primary_license_exp: '', dea_number: '', dea_exp: '', dea_tx_address_match: '', board_certified: '',
   board_name: '', board_cert_exp: '', malpractice_carrier: '', malpractice_policy_no: '',
   malpractice_per_claim: '', malpractice_aggregate: '', malpractice_exp: '', hospital_affiliation: '',
@@ -32,7 +32,7 @@ export const FILL_DEFAULTS: Record<string, string> = {
 
 export const blankLocation = (location_id: string): Location => ({
   location_id, group_name: '', dba_name: '', group_npi: '', ein_tin: '', service_location_name: '',
-  service_address_1: '', service_address_2: '', service_city: '', service_state: 'TX', service_zip: '',
+  service_address_1: '', service_address_2: '', service_city: '', service_state: '', service_zip: '',
   service_county: '', service_phone: '', service_fax: '', service_email: '', billing_address_same: 'Yes', billing_address_1: '',
   billing_city: '', billing_state: '', billing_zip: '', correspondence_address_same: 'No', correspondence_address_1: '', correspondence_city: '',
   correspondence_state: '', correspondence_zip: '', payto_address_1: '', payto_city: '', payto_state: '',

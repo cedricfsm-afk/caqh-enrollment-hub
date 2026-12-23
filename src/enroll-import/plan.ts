@@ -241,8 +241,8 @@ export function planRows(input: PlanInput, data: HubData): PlanRow[] {
     row.status = next.status;
     row.assigns = !assigned.has(`${provider.provider_id}|${location.location_id}`);
     if (!now) { row.kind = 'New'; row.enrollment = next; return; }
-    row.changes = (Object.keys(patch) as EnrollmentField[]).filter((f) => now[f] !== next[f])
-      .map((field) => ({ field, before: show(field, now[field]), after: show(field, next[field]) }));
+    row.changes = (Object.keys(patch) as EnrollmentField[]).filter((f) => (now[f] ?? '') !== next[f])
+      .map((field) => ({ field, before: show(field, now[field] ?? ''), after: show(field, next[field] ?? '') }));
     row.kind = row.changes.length ? 'Update' : 'Unchanged';
     if (row.changes.length) row.enrollment = next;
   });

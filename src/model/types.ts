@@ -97,6 +97,43 @@ export interface ProviderLicense {
   exp_date: string; // YYYY-MM-DD
   /** "Do you currently practice in this state?" Missing on older records. */
   practicing?: YesNo;
+  /** Yes = a multistate / compact license or privilege, so it may cover other states too. */
+  compact?: YesNo;
+  /** Added by hand: a CAQH import keeps it. */
+  manual?: boolean;
+}
+
+/** A DEA registration or a state controlled-substance registration (CDS/CSR): one per state. */
+export interface StateRegistration {
+  id: string;
+  state: string; // two letters
+  number: string;
+  exp_date: string; // YYYY-MM-DD
+}
+
+/** One screening of a provider or group against a downloaded exclusion list. Kept as proof of the check. */
+export interface ExclusionCheck {
+  id: string;
+  checked_on: string; // YYYY-MM-DD
+  /** Which list, e.g. "OIG LEIE". */
+  list: string;
+  file_name: string;
+  result: 'Clear' | 'Review';
+  matches: ExclusionMatch[];
+  /** What the user decided after checking a match on the official site. */
+  decision?: 'Not the same person' | 'Excluded';
+  decided_on?: string; // YYYY-MM-DD
+}
+export interface ExclusionMatch {
+  name: string;
+  npi: string;
+  dob: string; // YYYY-MM-DD or ''
+  state: string;
+  type: string;
+  date: string; // YYYY-MM-DD or ''
+  /** Who on our side it looks like (the provider, the group, or an owner). */
+  who: string;
+  why: string;
 }
 
 /** A malpractice policy from CAQH. Provider.malpractice_policies holds the latest, then the one before it. */
@@ -260,6 +297,12 @@ export interface Provider {
   primary_license_exp: string;
   dea_number: string; // may be 'Exempt' | 'N/A'
   dea_exp: string;
+  /** State the main DEA registration is for. Missing or '' = not recorded. */
+  dea_state?: string;
+  /** DEA registrations in other states. Missing on older records. */
+  dea_registrations?: StateRegistration[];
+  /** State controlled-substance registrations (CDS/CSR). Missing = use the one CAQH listed (see cdsList). */
+  cds_registrations?: StateRegistration[];
   dea_tx_address_match: YesNo;
   board_certified: YesNo;
   board_name: string;
@@ -308,6 +351,10 @@ export interface Provider {
   ethnicity?: string;
   /** Practice limitations (e.g. age, gender, new patients). Default 'None'. Missing on older records. */
   provider_limitations?: string;
+  /** Id of the specialty checklist (src/checklists). Set by the user only. */
+  provider_type?: string;
+  /** Newest first. Missing on older records. */
+  exclusion_checks?: ExclusionCheck[];
   field_confidence: Record<string, Confidence>;
 }
 
@@ -385,6 +432,10 @@ export interface Location {
   group_malpractice_per_claim?: string;
   group_malpractice_aggregate?: string;
   ownership_interests?: OwnershipInterest[];
+  /** The group's own Medicare revalidation due date. */
+  medicare_revalidation_due?: string; // YYYY-MM-DD
+  /** Newest first. Covers the group and its owners. */
+  exclusion_checks?: ExclusionCheck[];
 }
 
 export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
@@ -430,6 +481,43 @@ export interface Enrollment {
   effective_date_actual: string;
   owner_analyst: string;
   termination_reason: string;
+  // ---- Tracking. All optional: older records lack them. ----
+  next_follow_up?: string; // YYYY-MM-DD
+  /** When the payer wants recredentialing or revalidation. Blank = estimated from the effective date (see recredDue). */
+  recred_due?: string; // YYYY-MM-DD
+  /** Calls and messages, newest first. */
+  follow_ups?: FollowUp[];
+  /** Earlier rounds with this payer, newest first. */
+  history?: EnrollmentRound[];
+}
+
+export const CONTACT_METHODS = ['Phone', 'Portal', 'Email', 'Fax', 'Mail', 'Other'] as const;
+export type ContactMethod = (typeof CONTACT_METHODS)[number];
+
+/** One contact with the payer about an enrollment. */
+export interface FollowUp {
+  id: string;
+  date: string; // YYYY-MM-DD
+  method: ContactMethod;
+  /** Who you spoke to. */
+  contact: string;
+  reference: string;
+  note: string;
+}
+
+/** A finished request, kept when a new one starts with the same payer. */
+export interface EnrollmentRound {
+  id: string;
+  enrollment_action: EnrollmentAction;
+  status: EnrollmentStatus;
+  effective_date_requested: string;
+  submission_channel: string;
+  date_submitted: string;
+  tracking_ref_no: string;
+  effective_date_actual: string;
+  termination_reason: string;
+  recred_due: string;
+  closed_on: string; // YYYY-MM-DD
 }
 
 /** A payer's own roster columns (names from the export column catalog), in file order. */
@@ -456,6 +544,13 @@ export interface Payer {
   portal_url?: string;
   submission_channel?: string;
   notes?: string;
+  phone?: string;
+  /** Months between recredentialing / revalidation. Missing = the usual cycle (see recredMonths). */
+  recred_months?: number;
+  /** Days to wait before chasing a submission. Missing = 14. */
+  follow_up_days?: number;
+  /** Documents this payer asks for, on top of the app's own rules. */
+  required_docs?: string[];
   /** This payer's edited roster layout. Missing = the template's columns. */
   layout?: PayerLayout;
 }
@@ -469,7 +564,11 @@ export type AuditAction =
   /** One entry for a whole Existing Enrollments import; its rows share the batch_id. */
   | 'BULK_ENROLLMENT_IMPORT'
   /** One entry for a whole Add Payers import. */
-  | 'BULK_PAYER_IMPORT';
+  | 'BULK_PAYER_IMPORT'
+  /** One entry for a check of everyone against an exclusion list. */
+  | 'EXCLUSION_CHECK'
+  /** One entry for due dates read from the CMS revalidation list. */
+  | 'REVALIDATION_UPDATE';
 
 export interface AuditChange {
   field: string;

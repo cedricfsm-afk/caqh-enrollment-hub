@@ -17,7 +17,7 @@ function locations(): Location[] {
       ...blankLocation('sample-loc-1'), group_name: 'SAMPLE Lone Star Family Clinic PLLC',
       dba_name: 'Lone Star Family Clinic', group_npi: '1333444556', ein_tin: '991234567',
       service_location_name: 'SAMPLE Lone Star – North Austin', service_address_1: '1200 Example Pkwy',
-      service_address_2: 'Suite 210', service_city: 'Austin', service_zip: '78758', service_county: 'Travis',
+      service_address_2: 'Suite 210', service_city: 'Austin', service_state: 'TX', service_zip: '78758', service_county: 'Travis',
       service_phone: '(512) 555-0100', service_fax: '(512) 555-0101', billing_address_same: 'Yes',
       billing_address_1: '1200 Example Pkwy', billing_city: 'Austin', billing_state: 'TX', billing_zip: '78758',
       correspondence_address_1: '1200 Example Pkwy', correspondence_city: 'Austin', correspondence_state: 'TX',
@@ -41,7 +41,7 @@ function locations(): Location[] {
     {
       ...blankLocation('sample-loc-2'), group_name: 'SAMPLE Gulf Coast Specialty Group PA',
       group_npi: '1888777665', ein_tin: '997654321', service_location_name: 'SAMPLE Gulf Coast – Houston Medical Center',
-      service_address_1: '6500 Sample Blvd', service_city: 'Houston', service_zip: '77030', service_county: 'Harris',
+      service_address_1: '6500 Sample Blvd', service_city: 'Houston', service_state: 'TX', service_zip: '77030', service_county: 'Harris',
       service_phone: '(713) 555-0200', service_fax: '(713) 555-0201', billing_address_same: 'No',
       billing_address_1: '400 Billing Ln', billing_city: 'Houston', billing_state: 'TX', billing_zip: '77002',
       correspondence_address_1: '400 Billing Ln', correspondence_city: 'Houston', correspondence_state: 'TX',
@@ -138,9 +138,11 @@ export async function loadSampleData(): Promise<void> {
   for (const a of assign) await upsert('assignments', a, 'sample');
   const enr: Enrollment[] = [
     { ...blankEnrollment('sample-prov-1', 'sample-loc-1', 'tmhp'), status: 'Approved', date_submitted: addDays(today, -120), effective_date_actual: addDays(today, -60) },
-    { ...blankEnrollment('sample-prov-1', 'sample-loc-1', 'aetna'), status: 'Submitted', date_submitted: addDays(today, -14), tracking_ref_no: 'SAMPLE-AET-1' },
+    { ...blankEnrollment('sample-prov-1', 'sample-loc-1', 'aetna'), status: 'Submitted', date_submitted: addDays(today, -14), tracking_ref_no: 'SAMPLE-AET-1', next_follow_up: addDays(today, 3), owner_analyst: 'SAMPLE Casey',
+      follow_ups: [{ id: 'sample-fu-1', date: addDays(today, -11), method: 'Portal', contact: '', reference: 'SAMPLE-1001', note: 'Portal shows the application was received.' }] },
     { ...blankEnrollment('sample-prov-2', 'sample-loc-2', 'medicare'), status: 'Draft' },
-    { ...blankEnrollment('sample-prov-2', 'sample-loc-2', 'superior'), status: 'In Review', date_submitted: addDays(today, -30) },
+    { ...blankEnrollment('sample-prov-2', 'sample-loc-2', 'superior'), status: 'In Review', date_submitted: addDays(today, -30), next_follow_up: addDays(today, -2), owner_analyst: 'SAMPLE Casey',
+      follow_ups: [{ id: 'sample-fu-2', date: addDays(today, -16), method: 'Phone', contact: 'SAMPLE Robin', reference: 'SAMPLE-2002', note: 'In committee review. Call back in two weeks.' }] },
     { ...blankEnrollment('sample-prov-3', 'sample-loc-1', 'wellmed'), status: 'Draft' },
     { ...blankEnrollment('sample-prov-3', 'sample-loc-2', 'uhc'), status: 'Denied', date_submitted: addDays(today, -90) },
   ];
