@@ -3,7 +3,7 @@ import { upsert } from '../db/repo';
 import { fmtDate } from '../model/dates';
 import { newId } from '../model/id';
 import { digitsOnly, maskSsn } from '../model/ssn';
-import type { Location, OwnershipInterest } from '../model/types';
+import { isTerminated, type Location, type OwnershipInterest } from '../model/types';
 import { LOCATION_FIELDS, locationFieldLabel } from './fields';
 
 /** Details that belong to the group, not to one site: license, liability, signer and owners. */
@@ -39,7 +39,7 @@ export interface CopyTarget { location: Location; fields: GroupField[] }
 export function copyTargets(saved: Location, changed: GroupField[], all: Location[]): CopyTarget[] {
   const ein = digitsOnly(saved.ein_tin);
   if (!ein || !changed.length) return [];
-  return all.filter((l) => l.location_id !== saved.location_id && digitsOnly(l.ein_tin) === ein)
+  return all.filter((l) => l.location_id !== saved.location_id && !isTerminated(l) && digitsOnly(l.ein_tin) === ein)
     .map((location) => ({ location, fields: changed.filter((f) => !same(f, saved, location)) }))
     .filter((t) => t.fields.length);
 }

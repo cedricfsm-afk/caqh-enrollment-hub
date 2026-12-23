@@ -448,6 +448,7 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .defaults-used ul { margin: var(--s1) 0; padding-left: var(--s5); }
 .end-enrollments { flex-basis: 100%; border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s1); padding: var(--s2) var(--s3); }
 .end-enrollments p { margin: 0; }
+.end-list { display: grid; gap: var(--s1); max-height: 16rem; overflow: auto; }
 .setup-card { margin-bottom: var(--s5); }
 .setup-card header { display: flex; justify-content: space-between; align-items: center; } .setup-card h2 { margin: 0; }
 .setup-card ol { list-style: none; margin: var(--s3) 0; padding: 0; }

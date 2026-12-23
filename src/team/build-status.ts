@@ -16,6 +16,7 @@ import type { StatusPayload } from './status-file';
 export function buildStatus(s: TodayInput & { missing: ExpirationItem[] }, member_id: string, now = new Date()): StatusPayload {
   const as_of = isoDate(now);
   const active = new Set(s.providers.filter((p) => !isTerminated(p)).map((p) => p.provider_id));
+  const closed = new Set(s.locations.filter(isTerminated).map((l) => l.location_id));
   const missing = new Map<string, { who: string; docs: string[] }>();
   for (const m of s.missing) {
     const key = m.provider_id ?? `loc:${m.location_id}`;
@@ -26,7 +27,7 @@ export function buildStatus(s: TodayInput & { missing: ExpirationItem[] }, membe
   return {
     v: 1, member_id, made_at: now.toISOString(), as_of,
     providers: active.size,
-    with_payer: s.enrollments.filter((e) => active.has(e.provider_id) && isOpen(e)).length,
+    with_payer: s.enrollments.filter((e) => active.has(e.provider_id) && (!closed.has(e.location_id) || e.enrollment_action === 'Termination') && isOpen(e)).length,
     tasks: todayTasks(s, as_of).map((t) => ({
       type: t.type, due: t.due, when: t.when, who: t.who, what: t.what, where: t.payer_id ? t.where : '', why: t.why, waiting: t.waiting,
     })),

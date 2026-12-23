@@ -1,5 +1,6 @@
 import { db } from '../db/db';
 import { todayIso } from '../model/dates';
+import { isTerminated } from '../model/types';
 import type { Snapshot } from '../export/roster';
 import { loadSnapshot } from '../export/roster';
 import { loadChecklistEdits, requiredDocs, type ChecklistEdits } from '../checklists/store';
@@ -12,7 +13,7 @@ export const DUP_IGNORED_KEY = 'dup_ignored';
 export interface ReadinessIndex {
   /** Key `provider_id|location_id|payer_id` → readiness, for every existing enrollment. */
   byEnrollment: Map<string, Readiness>;
-  /** Worst status across a provider's enrollments; absent when it has none. */
+  /** Worst status across a provider's enrollments at active facilities; absent when it has none. */
   byProvider: Map<string, ReadinessStatus>;
   duplicates: DuplicatePair[];
   ignored: Set<string>;
@@ -34,6 +35,8 @@ export function indexReadiness(s: Snapshot, ignored: Set<string> = new Set(), to
     if (!dupCache.has(p.provider_id)) dupCache.set(p.provider_id, duplicateFindings(p.provider_id, duplicates, ignored));
     const r = evaluateReadiness(p, l, y, { today, enrollment: e, extra: dupCache.get(p.provider_id), checklistDocs: requiredDocs(p, l.service_state, checklists) });
     byEnrollment.set(enrollmentKey(p.provider_id, l.location_id, y.payer_id), r);
+    // A terminated facility's old enrollments don't hold the provider back.
+    if (isTerminated(l)) continue;
     statuses.set(p.provider_id, [...(statuses.get(p.provider_id) ?? []), r.status]);
   }
   const byProvider = new Map<string, ReadinessStatus>();

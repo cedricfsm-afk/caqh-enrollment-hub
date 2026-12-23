@@ -65,6 +65,7 @@ Clear All Data stays in Settings, behind typing DELETE. `[Built]`
 - Sidebar grouped by location with counts, quick-copy cards, and the enrollment matrix with 14 payers plus custom ones. Each provider row shows only name, title and NPI; the open provider's header says its readiness and missing count in plain text. The matrix shows status as plain text with a small dot, and readiness as plain text; no colored badges.
 - A provider at two locations is listed under both. Providers with no location sit under "No location assigned".
 - **Terminate** hides the provider from rosters and Expirations until shown. **Delete** asks first, and one Revert restores everything.
+- A facility can be terminated or deleted the same way, from Facility Info. Its providers stay active; deleting it also removes its assignments and enrollments. `[Built]`
 - When a provider is terminated, list their live enrollments and offer to set each one's action to `Termination`. `[Built]`
 
 ### Defaults `[Built]`

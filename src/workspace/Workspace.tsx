@@ -8,7 +8,7 @@ import { db } from '../db/db';
 import { ExpirationsDashboard } from '../expirations/ExpirationsDashboard';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
 import { blankLocation } from '../model/factories';
-import type { Location } from '../model/types';
+import { isTerminated, type Location } from '../model/types';
 import { newId } from '../model/id';
 import { enrollmentKey, loadReadinessIndex } from '../readiness/batch';
 import { DuplicatesDialog } from '../readiness/DuplicatesDialog';
@@ -68,7 +68,7 @@ export function Workspace() {
     if (!locations[0] || locations.some((l) => l.location_id === locationId)) return;
     let alive = true;
     // The list can be a moment behind a record that was just added.
-    void db.locations.get(locationId).then((l) => { if (alive && !l) correct({ locationId: locations[0].location_id }); });
+    void db.locations.get(locationId).then((l) => { if (alive && !l) correct({ locationId: (locations.find((x) => !isTerminated(x)) ?? locations[0]).location_id }); });
     return () => { alive = false; };
   }, [locations, locationId, correct]);
   useEffect(() => {
@@ -161,7 +161,7 @@ export function Workspace() {
             onLogins={() => { preset(LOGINS_PROVIDER, provider.provider_id); preset(LOGINS_SEARCH, ''); go({ view: 'logins' }, { top: true }); }} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">
-          {provider && locationId ? <EnrollmentMatrix key={`${provider.provider_id}|${locationId}`} state={location?.service_state} focus={focus} who={providerName(provider)} where={location ? location.service_location_name || location.group_name : ''}
+          {provider && location ? <EnrollmentMatrix key={`${provider.provider_id}|${locationId}`} state={location.service_state} focus={focus} who={providerName(provider)} where={location.service_location_name || location.group_name}
             providerId={provider.provider_id} locationId={locationId}
             readinessFor={(payer) => readiness?.byEnrollment.get(enrollmentKey(provider.provider_id, locationId, payer.payer_id))} /> : null}
         </aside>

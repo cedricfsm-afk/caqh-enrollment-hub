@@ -1,10 +1,10 @@
 import { db } from '../db/db';
-import { BATCH_ENTITY, DELETE_PROVIDER_SOURCE, ENTITY_TABLES, logAction, logBatch, parseKey, remove, upsert, type EntityTable } from '../db/repo';
+import { BATCH_ENTITY, DELETE_LOCATION_SOURCE, DELETE_PROVIDER_SOURCE, ENTITY_TABLES, logAction, logBatch, parseKey, remove, upsert, type EntityTable } from '../db/repo';
 import { toCsv } from '../export/format';
 import { LOGIN_SECRET_FIELDS } from '../logins/types';
 import { newId } from '../model/id';
 import { maskSsn } from '../model/ssn';
-import type { AuditAction, AuditEntry, EncryptedValue } from '../model/types';
+import type { Assignment, AuditAction, AuditEntry, EncryptedValue } from '../model/types';
 import { decryptSsn } from '../crypto/ssn-crypto';
 import { loadReadinessIndex } from '../readiness/batch';
 import type { ReadinessStatus } from '../readiness/types';
@@ -55,11 +55,17 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   let ssnKept = false;
   let loginKept = false;
   // Undoing a provider hard delete also brings back its assignments, enrollments and logins.
+  // Undoing a facility delete brings back its assignments and enrollments.
+  const wholeLocation = t === 'locations' && entry.action_type === 'DELETE' && entry.source === DELETE_LOCATION_SOURCE;
   const cascade = t === 'providers' && entry.action_type === 'DELETE' && entry.source === DELETE_PROVIDER_SOURCE
     ? (await db.audit_log.where('timestamp').belowOrEqual(entry.timestamp).toArray()).filter((x) => !x.reverted
       && x.action_type === 'DELETE' && x.source === DELETE_PROVIDER_SOURCE && (x.entity_type === 'logins' ? (x.snapshot_before as { provider_id?: string } | null)?.provider_id === entry.entity_id
         : (x.entity_type === 'assignments' || x.entity_type === 'enrollments') && x.entity_id.startsWith(`${entry.entity_id}|`)))
-    : [];
+    : wholeLocation
+      ? (await db.audit_log.where('timestamp').belowOrEqual(entry.timestamp).toArray()).filter((x) => !x.reverted
+        && x.action_type === 'DELETE' && x.source === DELETE_LOCATION_SOURCE && (x.entity_type === 'assignments' || x.entity_type === 'enrollments')
+        && x.entity_id.split('|')[1] === entry.entity_id)
+      : [];
   // The kept ciphertext only opens with this device's key (a snapshot from a restored backup may not): check before the transaction.
   const snapEnc = (entry.snapshot_before as Record<string, unknown> | null)?.ssn_encrypted as EncryptedValue | undefined;
   let snapSsnOk = false;
@@ -91,6 +97,12 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
     }
     for (const c of cascade) {
       const ct = c.entity_type as EntityTable;
+      // The delete made another location primary. Only one can be.
+      if (wholeLocation && ct === 'assignments' && (c.snapshot_before as Assignment).is_primary_location) {
+        for (const a of await db.assignments.where('provider_id').equals(c.entity_id.split('|')[0]).toArray()) {
+          if (a.is_primary_location && a.location_id !== entry.entity_id) await upsert('assignments', { ...a, is_primary_location: false }, 'revert', 'REVERT');
+        }
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if (!(await (db.table(ct) as any).get(parseKey(ct, c.entity_id)))) await upsert(ct, c.snapshot_before as any, 'revert', 'REVERT');
       await db.audit_log.update(c.log_id, { reverted: true });

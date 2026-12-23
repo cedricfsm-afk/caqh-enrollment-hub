@@ -63,6 +63,8 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
     const p = prov.get(e.provider_id) ?? (e.enrollment_action === 'Termination' ? all.get(e.provider_id) : undefined);
     const l = loc.get(e.location_id), y = pay.get(e.payer_id);
     if (!p || !l || !y) continue;
+    // Same for a terminated facility.
+    if (isTerminated(l) && e.enrollment_action !== 'Termination') continue;
     const add = (type: TaskType, due: string, why: string) => out.push({
       id: `${e.provider_id}|${e.location_id}|${e.payer_id}`, type, due, when: due && due > today ? 'soon' : 'now',
       provider_id: p.provider_id, location_id: l.location_id, payer_id: y.payer_id, who: providerName(p), what: y.name, where: locationName(l),

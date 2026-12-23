@@ -138,10 +138,11 @@ const settled = (cs: ExclusionCheck[] | undefined, list: string, matches: Exclus
 
 export interface CheckResult { list: string; rows: number; providers: number; groups: number; review: number }
 
-/** Checks every active provider, group and owner against a downloaded list, and keeps a dated record on each. */
+/** Checks every active provider, facility and owner against a downloaded list, and keeps a dated record on each. */
 export async function runExclusionCheck(file: File, onProgress?: (done: number) => void): Promise<CheckResult> {
-  const [allProviders, locations] = await Promise.all([db.providers.toArray(), db.locations.toArray()]);
+  const [allProviders, allLocations] = await Promise.all([db.providers.toArray(), db.locations.toArray()]);
   const providers = allProviders.filter((p) => !isTerminated(p));
+  const locations = allLocations.filter((l) => !isTerminated(l));
   const m = matcher(providers, locations);
   let layout: Layout | null = null;
   let rows = 0;
@@ -189,7 +190,7 @@ export function openMatches(providers: Provider[], locations: Location[]): OpenM
   const newest = (cs: ExclusionCheck[] | undefined) => [...new Set((cs ?? []).map((c) => c.list))].map((l) => latest(cs, l)!).filter(needsDecision);
   return [
     ...providers.filter((p) => !isTerminated(p)).flatMap((p) => newest(p.exclusion_checks).map((check) => ({ owner: 'provider' as const, id: p.provider_id, name: `${p.legal_last_name}, ${p.legal_first_name}`, check }))),
-    ...locations.flatMap((l) => newest(l.exclusion_checks).map((check) => ({ owner: 'location' as const, id: l.location_id, name: l.service_location_name || l.group_name, check }))),
+    ...locations.filter((l) => !isTerminated(l)).flatMap((l) => newest(l.exclusion_checks).map((check) => ({ owner: 'location' as const, id: l.location_id, name: l.service_location_name || l.group_name, check }))),
   ];
 }
 

@@ -60,7 +60,7 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
     setPicked(setMany(new Set(chosen), ids, on)); // setMany adds the keys when its flag is true
     setMsg('');
   };
-  /** Termination requests the current payer and status picks would show if their provider were not terminated. */
+  /** Termination requests the current payer and status picks would show if their provider or facility were not terminated. */
   const terminations = useMemo(() => (fullSnapshot && !showTerminated
     ? leftOutTerminations(fullSnapshot).filter((e) => statuses.includes(e.status) && (!picked || picked.has(e.payer_id))).length
     : 0), [fullSnapshot, showTerminated, statuses, picked]);
@@ -161,8 +161,8 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
               <label className="inline" title="Providers assigned to a location with no enrollment for the chosen payers">
                 <input type="checkbox" checked={unenrolled} onChange={() => setUnenrolled((v) => !v)} />{NO_ENROLLMENT}
               </label>
-              <label className="inline" title="Terminated providers are left out of rosters unless this is ticked">
-                <input type="checkbox" checked={showTerminated} onChange={() => setShowTerminated((v) => !v)} />Include terminated providers
+              <label className="inline" title="Terminated providers and facilities are left out of rosters unless this is ticked">
+                <input type="checkbox" checked={showTerminated} onChange={() => setShowTerminated((v) => !v)} />Include terminated providers and facilities
               </label>
             </>
           )}
@@ -247,8 +247,8 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
       {terminations > 0 && (
         <p role="note" className="pdf-warn">
           {withTerminations
-            ? `Including ${terminations} termination request${terminations === 1 ? '' : 's'} for terminated providers. `
-            : `${terminations} termination request${terminations === 1 ? ' is' : 's are'} left out because the provider is terminated. `}
+            ? `Including ${terminations} termination request${terminations === 1 ? '' : 's'} for terminated providers or facilities. `
+            : `${terminations} termination request${terminations === 1 ? ' is' : 's are'} left out because the provider or facility is terminated. `}
           <button type="button" onClick={() => { setWithTerminations((v) => !v); setMsg(''); }}>{withTerminations ? 'Leave out' : 'Include'}</button>
         </p>
       )}

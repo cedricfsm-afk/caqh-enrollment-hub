@@ -40,8 +40,8 @@ export function RosterSidebar({
       byLoc.get(a.location_id)!.add(a.provider_id);
     }
     const placed = new Set([...byLoc.values()].flatMap((s) => [...s]));
-    const out = [...locations].sort((a, b) => locName(a).localeCompare(locName(b)))
-      .map((l) => ({ id: l.location_id, name: locName(l), list: shown.filter((p) => byLoc.get(l.location_id)?.has(p.provider_id)) }))
+    const out = [...locations].sort((a, b) => Number(isTerminated(a)) - Number(isTerminated(b)) || locName(a).localeCompare(locName(b)))
+      .map((l) => ({ id: l.location_id, name: `${locName(l)}${isTerminated(l) ? ' (terminated)' : ''}`, list: shown.filter((p) => byLoc.get(l.location_id)?.has(p.provider_id)) }))
       .filter((g) => g.list.length);
     const loose = shown.filter((p) => !placed.has(p.provider_id) || !locations.some((l) => byLoc.get(l.location_id)?.has(p.provider_id)));
     if (loose.length) out.push({ id: UNASSIGNED, name: 'No location assigned', list: loose });

@@ -11,6 +11,7 @@ import { DefaultTag } from '../ui/DefaultTag';
 import { applySameAsService } from './caqh-fill';
 import { LOCATION_FIELDS, LOCATION_SECTIONS } from './fields';
 import { CardTitle } from '../ui/topics';
+import { FacilityActions } from './FacilityActions';
 import { SectionNav } from '../ui/SectionNav';
 
 const text = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
@@ -27,6 +28,7 @@ export function FacilityDetails({ location, onImport }: { location: Location | u
     <section className="facility has-jump" aria-label="Facility/Group details">
       <header className="exp-head jump-head">
         <h2>{l.service_location_name || l.group_name || 'Untitled location'}</h2>
+        <FacilityActions key={l.location_id} location={location} />
         <SectionNav label="Jump to a section" />
       </header>
       <div className="cards packed">

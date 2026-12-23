@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { db } from '../db/db';
 import { remove, upsert } from '../db/repo';
 import { blankAssignment } from '../model/factories';
-import type { Location, Provider } from '../model/types';
+import { isTerminated, type Location, type Provider } from '../model/types';
 import { CardTitle } from '../ui/topics';
 
 const name = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
@@ -47,9 +47,10 @@ export function AssignmentsCard({ provider, locations }: { provider: Provider; l
       <ul className="assign">
         {locations.map((l) => {
           const a = assignments.find((x) => x.location_id === l.location_id);
+          if (!a && isTerminated(l)) return null;
           return (
             <li key={l.location_id}>
-              <label><input type="checkbox" checked={!!a} onChange={(e) => void toggle(l, e.target.checked)} /> {name(l)}</label>
+              <label><input type="checkbox" checked={!!a} onChange={(e) => void toggle(l, e.target.checked)} /> {name(l)}{isTerminated(l) && ' (terminated)'}</label>
               {a && (
                 <label className="primary">
                   <input type="radio" name={`primary-${pid}`} checked={a.is_primary_location} onChange={() => void makePrimary(l.location_id)}

@@ -68,20 +68,21 @@ export const providerName = (p: Provider) => [p.legal_last_name, p.legal_first_n
 const initialsOf = (p: Provider) => `${p.legal_first_name.trim()[0] ?? ''}${p.legal_last_name.replace(/^SAMPLE-/, '').trim()[0] ?? ''}`.toUpperCase() || '?';
 const locationName = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
-/** Enrollments that still matter: not for a terminated provider, and not a request to leave the payer. */
-const liveEnrollments = (enrollments: Enrollment[], providers: Provider[]): Enrollment[] => {
+/** Enrollments that still matter: not for a terminated provider or facility, and not a request to leave the payer. */
+const liveEnrollments = (enrollments: Enrollment[], providers: Provider[], locations: Location[]): Enrollment[] => {
   const active = new Set(providers.filter((p) => !isTerminated(p)).map((p) => p.provider_id));
-  return enrollments.filter((e) => active.has(e.provider_id) && e.enrollment_action !== 'Termination');
+  const closed = new Set(locations.filter(isTerminated).map((l) => l.location_id));
+  return enrollments.filter((e) => active.has(e.provider_id) && !closed.has(e.location_id) && e.enrollment_action !== 'Termination');
 };
 
 /**
  * Every dated credential. Blank or malformed dates and DEA "Exempt"/"N/A" are skipped.
- * Terminated providers are left out (deleted ones are gone from the store), so the queue, calendar,
+ * Terminated providers and facilities are left out (deleted ones are gone from the store), so the queue, calendar,
  * CSV and .ics never list them.
  */
 export function collectExpirations(providers: Provider[], locations: Location[], enrollments: Enrollment[], today = todayIso(), payers: Payer[] = []): ExpirationItem[] {
   const out: ExpirationItem[] = [];
-  const live = liveEnrollments(enrollments, providers);
+  const live = liveEnrollments(enrollments, providers, locations);
   const payersOf = (match: (e: Enrollment) => boolean) => [...new Set(live.filter(match).map((e) => e.payer_id))];
   const push = (base: Omit<ExpirationItem, 'days' | 'window'>) => {
     const days = daysUntil(base.due, today);
@@ -135,7 +136,7 @@ export function collectExpirations(providers: Provider[], locations: Location[],
       if (isDate(d.expires_on)) push({ ...who, id: `${p.provider_id}|doc|${d.doc_type}`, type: 'Document', detail: d.doc_type, stored_date: d.expires_on, due: d.expires_on });
     }
   }
-  for (const l of locations) {
+  for (const l of locations.filter((x) => !isTerminated(x))) {
     const who = {
       provider_id: null, location_id: l.location_id, owner: locationName(l), initials: 'Group', npi: l.group_npi,
       payer_ids: payersOf((e) => e.location_id === l.location_id),
@@ -165,7 +166,7 @@ export function collectMissingDocs(
   const prov = new Map(providers.map((p) => [p.provider_id, p]));
   const loc = new Map(locations.map((l) => [l.location_id, l]));
   const out = new Map<string, ExpirationItem>();
-  for (const e of liveEnrollments(enrollments, providers)) {
+  for (const e of liveEnrollments(enrollments, providers, locations)) {
     const p = prov.get(e.provider_id)!, l = loc.get(e.location_id);
     if (!l) continue;
     for (const { rule } of readiness.byEnrollment.get(`${e.provider_id}|${e.location_id}|${e.payer_id}`)?.findings ?? []) {
@@ -188,7 +189,7 @@ export function collectMissingDocs(
     }
   }
   // A facility that enrolls as itself needs its own papers, whether or not any provider is enrolled there.
-  for (const l of locations) {
+  for (const l of locations.filter((x) => !isTerminated(x))) {
     for (const doc of facilityDocs(l, checklists)) {
       const id = `loc:${l.location_id}|doc|${doc}`;
       if (out.has(id) || l.documents.some((d) => d.doc_type === doc && d.file_present)) continue;

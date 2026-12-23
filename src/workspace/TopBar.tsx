@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useUsername } from '../app/username';
-import type { Location } from '../model/types';
+import { isTerminated, type Location } from '../model/types';
 import type { View } from './places';
 import { CopyButton } from '../ui/CopyButton';
 import { digitsOnly } from '../model/ssn';
@@ -21,6 +21,8 @@ export const TABS: { view: View; label: string }[] = [
   { view: 'expirations', label: 'Expirations' },
   { view: 'forms', label: 'Forms & Exports' },
 ];
+
+const option = (l: Location) => <option key={l.location_id} value={l.location_id}>{l.service_location_name || l.group_name || 'Untitled location'}</option>;
 
 interface Props {
   locations: Location[];
@@ -115,9 +117,8 @@ export function TopBar(p: Props) {
             <span>Facility/Group Name</span>
             <select value={p.locationId} onChange={(e) => p.onLocation(e.target.value)}>
               {!p.locations.length && <option value="">No locations yet</option>}
-              {p.locations.map((l) => (
-                <option key={l.location_id} value={l.location_id}>{l.service_location_name || l.group_name || 'Untitled location'}</option>
-              ))}
+              {p.locations.filter((l) => !isTerminated(l)).map(option)}
+              {p.locations.some(isTerminated) && <optgroup label="Terminated">{p.locations.filter(isTerminated).map(option)}</optgroup>}
             </select>
           </label>
           <div className="seg" role="group" aria-label="Location">

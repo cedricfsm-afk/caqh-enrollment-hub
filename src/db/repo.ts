@@ -3,8 +3,8 @@ import { newId } from '../model/id';
 import { maskSsn } from '../model/ssn';
 import { countEdit } from '../backup/status';
 import { LOGIN_SECRET_FIELDS, type ProviderLogin } from '../logins/types';
-import type {
-  Assignment, AuditAction, AuditChange, AuditEntry, Enrollment, Location, Payer, Provider,
+import {
+  isTerminated, type Assignment, type AuditAction, type AuditChange, type AuditEntry, type Enrollment, type Location, type Payer, type Provider,
 } from '../model/types';
 
 export type EntityTable = 'providers' | 'locations' | 'assignments' | 'enrollments' | 'payers' | 'logins';
@@ -175,5 +175,29 @@ export async function deleteProvider(providerId: string): Promise<void> {
       await remove('assignments', keyOf('assignments', a as unknown as Record<string, unknown>), DELETE_PROVIDER_SOURCE);
     }
     await remove('providers', providerId, DELETE_PROVIDER_SOURCE, 'DELETE', true);
+  });
+}
+
+/** Source on the audit entries of a facility delete (the facility and its assignments and enrollments). */
+export const DELETE_LOCATION_SOURCE = 'delete-facility';
+
+/**
+ * Deletes a facility with its assignments and enrollments, each logged so one revert brings all back.
+ * Providers stay. One whose primary location this was gets another as primary.
+ */
+export async function deleteLocation(locationId: string): Promise<void> {
+  await db.transaction('rw', [db.locations, db.assignments, db.enrollments, db.audit_log], async () => {
+    for (const e of await db.enrollments.where('location_id').equals(locationId).toArray()) {
+      await remove('enrollments', keyOf('enrollments', e as unknown as Record<string, unknown>), DELETE_LOCATION_SOURCE);
+    }
+    const closed = new Set((await db.locations.toArray()).filter(isTerminated).map((l) => l.location_id));
+    for (const a of await db.assignments.where('location_id').equals(locationId).toArray()) {
+      await remove('assignments', [a.provider_id, a.location_id], DELETE_LOCATION_SOURCE);
+      if (!a.is_primary_location) continue;
+      const rest = await db.assignments.where('provider_id').equals(a.provider_id).toArray();
+      const next = rest.find((x) => !closed.has(x.location_id)) ?? rest[0];
+      if (next && !rest.some((x) => x.is_primary_location)) await upsert('assignments', { ...next, is_primary_location: true }, 'ui');
+    }
+    await remove('locations', locationId, DELETE_LOCATION_SOURCE);
   });
 }
