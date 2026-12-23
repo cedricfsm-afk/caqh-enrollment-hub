@@ -6,9 +6,8 @@ import { Tips } from '../app/Tips';
 import { lock } from '../crypto/keyring';
 import { db } from '../db/db';
 import { ExpirationsDashboard } from '../expirations/ExpirationsDashboard';
-import { upsert } from '../db/repo';
 import { applyImport, planImport, type ImportPlanItem } from '../import/import-batch';
-import { blankLocation, blankProvider } from '../model/factories';
+import { blankLocation } from '../model/factories';
 import type { Location } from '../model/types';
 import { newId } from '../model/id';
 import { enrollmentKey, loadReadinessIndex } from '../readiness/batch';
@@ -21,6 +20,7 @@ import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
 import { confirmDiscard } from '../ui/unsaved';
 import { FacilityDetails } from './FacilityDetails';
+import { AddProvider } from './AddProvider';
 import { CaqhImport } from './CaqhImport';
 import { FORM_CHOICES, FormsHub } from './FormsHub';
 import { ImportReviewModal } from './ImportReviewModal';
@@ -33,9 +33,10 @@ import { TodayView, useTodayTasks, type OpenTarget } from '../today/TodayView';
 import { providerName } from '../expirations/items';
 
 const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default: m.EnrollImport })));
+const ProviderImport = lazy(() => import('./ProviderImport').then((m) => ({ default: m.ProviderImport })));
 const PayerImport = lazy(() => import('./PayerImport').then((m) => ({ default: m.PayerImport })));
 
-type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh';
+type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -98,11 +99,8 @@ export function Workspace() {
     setFocus((f) => (t.payerId ? { payerId: t.payerId, n: (f?.n ?? 0) + 1 } : null));
     go({ ...(t.locationId ? { locationId: t.locationId } : {}), ...(t.providerId ? { providerId: t.providerId } : {}), view: t.providerId ? 'workspace' : 'facility' }, { top: true });
   });
-  const addProvider = async () => {
-    const id = newId();
-    await upsert('providers', blankProvider(id), 'ui');
-    go({ providerId: id });
-  };
+  const addProvider = () => leave(() => setDialog('provider'));
+  const importProviders = () => leave(() => setDialog('providers'));
 
   return (
     <div
@@ -116,7 +114,7 @@ export function Workspace() {
       <TopBar
         locations={locations} locationId={locationId} onLocation={(id) => go({ locationId: id })}
         backTo={backTo && (backTo === true ? 'Back' : `Back to ${describe(backTo)}`)} forwardTo={forwardTo && `Forward to ${describe(forwardTo)}`}
-        onImportPdfs={() => leave(() => setDialog('caqh'))} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
+        onImportPdfs={() => leave(() => setDialog('caqh'))} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
         view={view}
         todayCount={tasks?.filter((t) => t.when === 'now').length}
         onView={(v) => leave(() => { setFocus(null); go({ view: v }); setTabClicks((n) => n + 1); })}
@@ -144,11 +142,11 @@ export function Workspace() {
         </main>
       ) : (
       <div className="panes">
-        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => { setFocus(null); go({ providerId: id }); }} onAdd={() => void addProvider()}
+        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => { setFocus(null); go({ providerId: id }); }} onAdd={addProvider}
           duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
           <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onSample={() => void loadSampleData()} onImportPdfs={() => leave(() => setDialog('caqh'))}
-            onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
+            onAddProvider={addProvider} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
           {provider ? <ProviderPanel provider={provider} locations={locations} readiness={readiness?.byProvider.get(provider.provider_id)} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">
@@ -163,7 +161,17 @@ export function Workspace() {
         <DuplicatesDialog pairs={readiness.duplicates} ignored={readiness.ignored} onClose={() => setDialog(null)} />
       )}
       {dialog === 'caqh' && (
-        <CaqhImport onClose={() => setDialog(null)} onFiles={async (files) => { const next = await planImport(files); setDialog(null); setPlan(next); }} />
+        <CaqhImport onNoCaqh={addProvider} onClose={() => setDialog(null)} onFiles={async (files) => { const next = await planImport(files); setDialog(null); setPlan(next); }} />
+      )}
+      {dialog === 'provider' && (
+        <AddProvider locations={locations} locationId={locationId} onClose={() => setDialog(null)} onImport={() => setDialog('providers')}
+          onAdded={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
+      )}
+      {dialog === 'providers' && (
+        <Suspense fallback={null}>
+          <ProviderImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} onAddOne={() => setDialog('provider')}
+            onOpen={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
+        </Suspense>
       )}
       {dialog === 'enrollments' && (
         <Suspense fallback={null}>

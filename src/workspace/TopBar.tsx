@@ -32,6 +32,7 @@ interface Props {
   backTo?: string;
   forwardTo?: string;
   onImportPdfs: () => void;
+  onImportProviders: () => void;
   onImportEnrollments: () => void;
   onImportPayers: () => void;
   onSample: () => void;
@@ -76,6 +77,9 @@ export function TopBar(p: Props) {
           <Disclosure label="Import" icon={<UploadIcon />} className="primary-menu">
             <button type="button" onClick={p.onImportPdfs}>
               <span className="menu-item"><b>CAQH PDFs</b><span>One PDF per provider. CAQH is now DataSpring</span></span>
+            </button>
+            <button type="button" onClick={p.onImportProviders}>
+              <span className="menu-item"><b>Providers Without CAQH</b><span>Excel, CSV or a pasted list</span></span>
             </button>
             <button type="button" onClick={p.onImportEnrollments}>
               <span className="menu-item"><b>Existing Enrollments</b><span>Excel, CSV or a pasted table</span></span>

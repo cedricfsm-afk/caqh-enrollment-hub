@@ -1,11 +1,12 @@
 import { upsert } from '../db/repo';
-import type { Location, Provider } from '../model/types';
+import { withoutCaqh, type Location, type Provider } from '../model/types';
 import { defaultText, isProviderDefault, providerDefaultValue } from '../model/defaults';
 import { AssignmentsCard } from './AssignmentsCard';
 import { CaqhCredentialsCard } from './CaqhCredentialsCard';
 import { CaqhLocationsCard } from './CaqhLocationsCard';
 import { ProviderDocuments } from '../checklists/ProviderDocuments';
 import { ExclusionHistory } from '../checks/ExclusionHistory';
+import { ContactCard } from './ContactCard';
 import { StateLicenses } from './StateLicenses';
 import { FieldCard } from './FieldCard';
 import { PROVIDER_CARDS } from './fields';
@@ -40,7 +41,7 @@ export function ProviderPanel({ provider, locations, readiness }: {
   }, 'ui');
 
   // Shown here in plain text, not in the provider list, so the list stays quiet.
-  const state = [readiness && `Enrollments: ${READY_TEXT[readiness]}`, flagged.size > 0 && `${flagged.size} missing`].filter(Boolean).join(' · ');
+  const state = [readiness && `Enrollments: ${READY_TEXT[readiness]}`, flagged.size > 0 && `${flagged.size} missing`, withoutCaqh(provider) && 'No CAQH profile'].filter(Boolean).join(' · ');
 
   return (
     <section className="provider has-jump" aria-label="Provider details">
@@ -53,7 +54,7 @@ export function ProviderPanel({ provider, locations, readiness }: {
         {PROVIDER_CARDS.map((card) => (
           <section className="card" key={card.title} aria-label={card.title}>
             <CardTitle title={card.title} />
-            {card.fields.map((def) => (
+            {card.fields.filter((def) => !withoutCaqh(provider) || !def.field.startsWith('caqh_')).map((def) => (
               <div key={def.field} className="field-wrap">
                 <FieldCard def={def} value={provider[def.field]} flagged={flagged.has(def.field)}
                   onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)}
@@ -66,9 +67,13 @@ export function ProviderPanel({ provider, locations, readiness }: {
                 )}
               </div>
             ))}
+            {card.title === 'IDs & CAQH' && !provider.caqh_id.trim() && (
+              <label className="inline no-caqh"><input type="checkbox" checked={!!provider.no_caqh} onChange={(e) => save('no_caqh', e.target.checked)} />No CAQH profile</label>
+            )}
             {card.title === 'Identity' && <SsnField key={provider.provider_id} provider={provider} flagged={flagged.has('ssn')} />}
           </section>
         ))}
+        <ContactCard key={provider.provider_id} provider={provider} />
       </div>
       <AssignmentsCard provider={provider} locations={locations} />
       <StateLicenses key={`lic-${provider.provider_id}`} provider={provider} />

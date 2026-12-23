@@ -5,7 +5,7 @@ import { ImportGuide, ImportSteps } from './ImportGuide';
 export const CAQH_STEPS = ['Choose PDFs', 'Check and apply'] as const;
 
 /** First window of the CAQH import: how to get the PDF, then the file picker. */
-export function CaqhImport({ onFiles, onClose }: { onFiles: (files: File[]) => Promise<void>; onClose: () => void }) {
+export function CaqhImport({ onFiles, onClose, onNoCaqh }: { onFiles: (files: File[]) => Promise<void>; onClose: () => void; onNoCaqh: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(0);
   const read = async (files: File[]) => {
@@ -17,7 +17,7 @@ export function CaqhImport({ onFiles, onClose }: { onFiles: (files: File[]) => P
   return (
     <Modal label="Import CAQH PDFs" onClose={onClose} className="wide imp-modal">
       <div className="imp-body" onDragOver={keep} onDrop={(e) => { keep(e); void read([...e.dataTransfer.files]); }}>
-        <h2>Import CAQH PDFs</h2>
+        <div className="imp-title"><h2>Import CAQH PDFs</h2><button type="button" className="quiet" onClick={onNoCaqh}>No CAQH profile? Add them here</button></div>
         <ImportSteps steps={CAQH_STEPS} current={0} />
         <div className="imp-start-grid">
           <ImportGuide

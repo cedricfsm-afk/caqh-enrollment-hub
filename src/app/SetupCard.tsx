@@ -11,6 +11,8 @@ interface Props {
   onAddLocation: () => void;
   onSample: () => void;
   onImportPdfs: () => void;
+  onAddProvider: () => void;
+  onImportProviders: () => void;
   onImportEnrollments: () => void;
   onImportPayers: () => void;
 }
@@ -30,7 +32,7 @@ export function SetupCard(p: Props) {
   if (!show) return null;
   const steps = [
     { done: s.location, title: 'Add a Facility/Group', hint: 'Or load made-up data to try the app first.', actions: [['Add Facility/Group', p.onAddLocation], ['Load sample data', p.onSample]] },
-    { done: s.provider, title: 'Import CAQH PDFs', hint: 'One PDF per provider. You review everything before it is saved.', actions: [['Import PDFs', p.onImportPdfs]] },
+    { done: s.provider, title: 'Add your providers', hint: 'From CAQH PDFs. For providers without CAQH, type one in or import a list.', actions: [['Import PDFs', p.onImportPdfs], ['Type one in', p.onAddProvider], ['Import a list', p.onImportProviders]] },
     { done: s.enrollment, title: 'Import existing enrollments (optional)', hint: 'From Excel, CSV or a pasted table.', actions: [['Import enrollments', p.onImportEnrollments]] },
     { done: s.payer, title: 'Add more payers (optional)', hint: '14 payers are already here.', actions: [['Add payers', p.onImportPayers]] },
   ] as const;

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState, type DragEvent } from 'react';
 import {
-  IMPORT_FIELDS, TEMPLATE_HEADERS, columnsProblem, findHeaderRow, suggestColumns, type ColumnMap, type FieldKey, type WordMap,
+  IMPORT_FIELDS, TEMPLATE_HEADERS, columnsProblem, findHeaderRow, suggestColumns, type ColumnMap, type WordMap,
 } from '../enroll-import/columns';
 import {
   ROW_KINDS, isProblem, planRows, problemCsv, unknownWords, willSave,
@@ -10,10 +10,10 @@ import {
 import { PASTED, type ImportSource as Source } from '../enroll-import/read';
 import { loadHubData, planStamp, saveImport, type SaveResult } from '../enroll-import/save';
 import { ENROLLMENT_ACTIONS, ENROLLMENT_STATUSES } from '../model/factories';
-import { colLetter } from '../sheetform/xlsx';
 import { downloadText } from '../ui/download';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
+import { ColumnMatch, SheetBar } from './ColumnMatch';
 import { ImportExample, ImportGuide, ImportSteps } from './ImportGuide';
 import { ImportSource } from './ImportSource';
 
@@ -123,13 +123,6 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
   };
   const saveProblems = (rs: PlanRow[]) => downloadText(problemCsv(rs), 'enrollments-to-fix.csv');
 
-  const width = rows.reduce((n, r) => Math.max(n, r?.length ?? 0), 0);
-  const header = (i: number) => (headerRow ? (rows[headerRow - 1]?.[i] ?? '').replace(/\s+/g, ' ').trim() : '');
-  const cols = Array.from({ length: width }, (_, i) => i)
-    .filter((i) => header(i) || rows.slice(headerRow).some((r) => r?.[i]?.trim()));
-  const used = new Set(Object.values(columns));
-  const ignored = headerRow ? cols.filter((i) => !used.has(i) && header(i)).map(header) : [];
-  const sample = (i: number | undefined) => (i === undefined ? '' : rows.slice(headerRow).find((r) => r?.[i]?.trim())?.[i].trim() ?? '');
   const colProblem = columnsProblem(columns);
 
   const inFilter = plan.filter((r) => filter === 'All' || r.kind === filter
@@ -167,21 +160,7 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
         {step === 'columns' && source && (
           <>
             <p className="hint">Look at "First value". If it is wrong, pick another column from <b>{source.name}</b>. Then press Preview.</p>
-            <div className="imp-bar">
-              {source.sheets.length > 1 && (
-                <label className="inline">Sheet
-                  <select value={sheet} onChange={(e) => openSheet(source, Number(e.target.value))}>
-                    {source.sheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
-                  </select>
-                </label>
-              )}
-              <label className="inline">Column names are in
-                <select value={headerRow} onChange={(e) => readHeader(rows, Number(e.target.value))}>
-                  <option value={0}>No row (no headers)</option>
-                  {rows.slice(0, 15).map((_, i) => <option key={i} value={i + 1}>Row {i + 1}</option>)}
-                </select>
-              </label>
-            </div>
+            <SheetBar source={source} sheet={sheet} onSheet={(i) => openSheet(source, i)} headerRow={headerRow} onHeaderRow={(at) => readHeader(rows, at)} />
             {!!unknown.length && (
               <fieldset className="imp-words">
                 <legend>Words the app does not know</legend>
@@ -200,28 +179,7 @@ export function EnrollImport({ onClose, onAudit }: { onClose: () => void; onAudi
                 ))}
               </fieldset>
             )}
-            <table className="imp">
-              <thead><tr><th>Field in the app</th><th>Column in your file</th><th>First value</th></tr></thead>
-              <tbody>
-                {IMPORT_FIELDS.map((f) => (
-                  <tr key={f.key}>
-                    <th scope="row">{f.label}</th>
-                    <td>
-                      <select aria-label={f.label} value={columns[f.key] ?? ''} onChange={(e) => {
-                        const next: Partial<Record<FieldKey, number>> = { ...columns };
-                        if (e.target.value === '') delete next[f.key]; else next[f.key] = Number(e.target.value);
-                        setColumns(next);
-                      }}>
-                        <option value="">Not in my file</option>
-                        {cols.map((i) => <option key={i} value={i}>{header(i) || `Column ${colLetter(i)}`}</option>)}
-                      </select>
-                    </td>
-                    <td className="hint">{sample(columns[f.key])}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!!ignored.length && <p className="hint">Not imported: {ignored.join(', ')}.</p>}
+            <ColumnMatch fields={IMPORT_FIELDS} rows={rows} headerRow={headerRow} columns={columns} onColumns={setColumns} />
             <div className="row-actions imp-actions">
               <span className="hint" role="status">{colProblem ?? ''}</span>
               <button type="button" onClick={() => { setSource(null); setStep('source'); }}>Back</button>

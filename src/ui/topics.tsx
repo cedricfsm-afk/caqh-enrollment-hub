@@ -31,6 +31,7 @@ type Art = keyof typeof ART;
 const TITLES = {
   'Identity': 'person',
   'IDs & CAQH': 'id',
+  'Contact': 'phone',
   'Main license & DEA': 'license',
   'Board & education': 'cap',
   'Malpractice': 'shield',

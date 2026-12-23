@@ -556,7 +556,7 @@ section.today { padding: var(--gutter); display: grid; grid-auto-rows: max-conte
 .copy-row { padding: 0; min-height: 1.875rem; }
 .card { padding: var(--s4); } .card h3 { margin-bottom: var(--s2); }
 /* Cards of different heights pack into columns, so no space is lost under short ones. */
-.cards.packed { display: block; columns: 21rem; column-gap: var(--s4); margin-bottom: 0; }
+.cards.packed { display: block; columns: 21rem; column-gap: var(--s4); margin-bottom: var(--s4); }
 .cards.packed .card { break-inside: avoid; margin: 0 0 var(--s4); }
 .facility .cards.packed { columns: 24rem; }
 .inline-form label { grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; }
@@ -767,3 +767,10 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 @media (max-width: 1020px) { .trail .back span { display: none; } .trail .back { padding: 0 var(--s2); } .appbar { gap: var(--s2); } }
 @media (max-width: 860px) { .imp-start-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 940px) { .appbar { flex-wrap: wrap; padding-block: var(--s1); } .appbar .tabs { min-height: 2.5rem; } .appbar-actions { margin-left: 0; } }
+
+/* Add Provider, and the links between typing one in and importing many. */
+.imp-title { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; } .imp-title h2 { margin: 0; }
+.add-provider .form-section > h3 { margin: 0 0 var(--s1); font-size: 0.9375rem; } .add-provider .needed { color: var(--muted); font-weight: 400; }
+.add-provider .add-guess { margin-left: calc(10.5rem + var(--s3)); min-height: 1.5rem; padding: 0; } .add-provider .add-many { margin-right: auto; }
+.modal .form-section .same-as input[type=checkbox] { min-height: 0; }
+.imp-steps.plain { color: var(--ink); } .no-caqh { display: inline-flex; align-items: center; gap: var(--s1); font-size: 0.8125rem; margin-left: calc(7.25rem + var(--s2)); }
