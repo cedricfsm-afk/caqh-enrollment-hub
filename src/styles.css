@@ -1,21 +1,21 @@
 :root {
-  --ink: #16202e; --muted: #52606f; --line: #d5dee9; --control-line: #b9c6d6; --bg: #f1f5fa; --panel: #fff;
-  --brand: #1a5296; --brand-ink: #fff;
-  /* App bar and gate screens: deep navy, with marigold for where you are and the one main action. */
-  --bar: #12315c; --bar-ink: #fff; --bar-muted: #b9cbe4; --bar-soft: rgba(255,255,255,.1); --bar-soft-hover: rgba(255,255,255,.18); --bar-control: rgba(255,255,255,.28);
-  --accent-ink: #12315c; --gate: var(--bar); --gate-ink: #fff; --accent: #f6b93b; --accent-hover: #ffcb5c; --review: #fff6c7; --review-line: #e2c94a;
+  --ink: #1b2624; --muted: #56635f; --line: #dedfd6; --control-line: #c0c5ba; --bg: #f7f6f1; --panel: #fff;
+  --brand: #17605c; --brand-ink: #fff;
+  /* App bar and gate screens: deep pine, with sand gold for where you are and the one main action. */
+  --bar: #123f3d; --bar-ink: #fff; --bar-muted: #b4d0cc; --bar-soft: rgba(255,255,255,.1); --bar-soft-hover: rgba(255,255,255,.18); --bar-control: rgba(255,255,255,.28);
+  --accent-ink: #123f3d; --gate: var(--bar); --gate-ink: #fff; --accent: #eec27a; --accent-hover: #f6d298; --review: #fff6c7; --review-line: #e2c94a;
   /* Status: one hue per meaning; -bg tints and -line borders pair with the ink. */
   --ok: #146c2e; --ok-bg: #dcf5e3; --ok-line: #9fd9b0;
   --warn: #7a4b00; --warn-bg: #fff1d1; --warn-line: #f0c766;
   --bad: #a4161a; --bad-bg: #fde4e1; --bad-line: #f2a39b;
-  --info-bg: #e1edfb; --select-bg: #e4eefa; --chip-bg: #e6ecf3; --band: #e9f1fa; --blank: #fff3a3;
+  --info: #1d5fa8; --info-bg: #e1edfb; --select-bg: #e2efed; --chip-bg: #e9eae2; --band: #eef0e8; --blank: #fff3a3;
   --soon: #9a3412; --soon-bg: #ffe8d6;
   --violet: #5846ad; --violet-bg: #ebe8fb;
-  --scrim: rgba(12, 30, 58, .45);
+  --scrim: rgba(14, 36, 34, .45);
   /* Spacing (4px base), control size, radius: shared by every bar, card and control. */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
   --control-h: 2rem; --control-sm: 1.625rem; --radius: 6px; --gutter: var(--s4);
-  --brand-hover: #134079; --bar-line: rgba(255,255,255,.16);
+  --brand-hover: #0f4b48; --bar-line: rgba(255,255,255,.16);
   font: 87.5%/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   color: var(--ink); background: var(--bg); color-scheme: light; accent-color: var(--brand);
 }
@@ -79,7 +79,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .details label { display: grid; gap: 2px; font-size: 0.75rem; color: var(--muted); } .details .check { display: flex; gap: 6px; align-items: center; }
 .status { font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--chip-bg); }
 .status-approved { background: var(--ok-bg); color: var(--ok); } .status-denied { background: var(--bad-bg); color: var(--bad); }
-.status-submitted { background: var(--info-bg); color: var(--brand); } .status-in-review { background: var(--violet-bg); color: var(--violet); }
+.status-submitted { background: var(--info-bg); color: var(--info); } .status-in-review { background: var(--violet-bg); color: var(--violet); }
 .confirm { border: 1px solid var(--bad); border-radius: 8px; padding: 10px; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .inline-form { display: grid; gap: 6px; margin-top: 10px; } .inline-form label { display: grid; gap: 2px; }
 
@@ -153,7 +153,7 @@ button.pill { cursor: pointer; }
 .kpi .n { font-size: 1.625rem; font-weight: 700; line-height: 1; } .kpi .l { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 .kpi[aria-pressed="true"] { outline: 2px solid var(--brand); outline-offset: 1px; background: var(--select-bg); }
 .w-expired { --w: var(--bad); --wbg: var(--bad-bg); } .w-30 { --w: var(--soon); --wbg: var(--soon-bg); } .w-60 { --w: var(--warn); --wbg: var(--warn-bg); }
-.w-90 { --w: var(--brand); --wbg: var(--info-bg); } .w-later { --w: var(--ok); --wbg: var(--ok-bg); }
+.w-90 { --w: var(--info); --wbg: var(--info-bg); } .w-later { --w: var(--ok); --wbg: var(--ok-bg); }
 .w-docs { --w: var(--ink); --wbg: var(--panel); }
 .kpi { background: var(--wbg); border-color: color-mix(in srgb, var(--w) 30%, transparent); } .kpi .n { color: var(--w); } .kpi .l { color: var(--w); }
 .exp-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; } .exp-filters label:not(.inline) { display: grid; gap: 2px; font-size: 0.75rem; }
@@ -410,7 +410,7 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .hub-head h2, .hub-head .hint { margin: 0; }
 .hub-panel { min-height: 0; overflow: auto; } .hub-panel[hidden] { display: none; }
 .expirations { align-content: start; }
-.pdf-notice { flex: 1 1 24rem; margin: 0; padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--info-bg); color: var(--brand); font-weight: 600; }
+.pdf-notice { flex: 1 1 24rem; margin: 0; padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--info-bg); color: var(--info); font-weight: 600; }
 .roster-panel { display: flex; flex-direction: column; gap: var(--s3); padding: var(--gutter) var(--gutter) 0; min-height: 100%; }
 .roster-panel > * { flex: none; } .roster-panel > .export-controls { align-self: flex-start; }
 .roster-panel fieldset, .roster-panel .roster-preview { background: var(--panel); }
@@ -431,7 +431,7 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .imp tbody th { font-weight: 500; }
 .imp select { max-width: 280px; width: 100%; }
 .imp .pill { white-space: nowrap; }
-.pill-info { background: var(--info-bg); color: var(--brand); } .pill-plain { background: var(--chip-bg); color: var(--muted); }
+.pill-info { background: var(--info-bg); color: var(--info); } .pill-plain { background: var(--chip-bg); color: var(--muted); }
 .payer-info { margin: 0 0 var(--s2); }
 .imp-pick { margin: 2px 0; }
 .imp-words { border: 1px solid var(--warn-line); border-radius: var(--radius); display: grid; gap: var(--s2); padding: var(--s3); }
