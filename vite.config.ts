@@ -33,7 +33,7 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         background_color: '#ffffff',
-        theme_color: '#123f3d',
+        theme_color: '#17335c',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
       workbox: {
