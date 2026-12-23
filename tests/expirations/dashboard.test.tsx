@@ -14,8 +14,8 @@ beforeEach(async () => {
   lock();
   await db.delete();
   await db.open();
-  await seedPayers();
   await setupPasscode('long enough');
+  await seedPayers();
   await loadSampleData();
 });
 
@@ -47,7 +47,7 @@ describe('expirations dashboard', () => {
     const after = await loadReadinessIndex();
     const findings = [...after.byEnrollment.entries()].filter(([k]) => k.startsWith('sample-prov-2|')).flatMap(([, r]) => r.findings.map((f) => f.rule));
     expect(findings).not.toContain('caqh.attest.120');
-    const log = (await db.audit_log.where('entity_id').equals('sample-prov-2').toArray()).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    const log = (await db.audit_log.filter((e) => e.entity_id === 'sample-prov-2').toArray()).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
     expect(log.at(-1)?.changes.map((c) => c.field)).toContain('caqh_last_attest_date');
   });
 
@@ -83,7 +83,7 @@ describe('expirations dashboard', () => {
     await waitFor(() => expect(rows()).toHaveLength(count - 1));
     expect(await screen.findByRole('status')).toHaveTextContent('Marked EFT / Voided Check on file');
     expect((await db.locations.get('sample-loc-2'))!.documents.find((d) => d.doc_type === 'EFT / Voided Check')).toMatchObject({ file_present: true, verified_at: todayIso() });
-    expect((await db.audit_log.where('entity_id').equals('sample-loc-2').toArray()).some((e) => e.action_type === 'UPDATE')).toBe(true);
+    expect((await db.audit_log.filter((e) => e.entity_id === 'sample-loc-2').toArray()).some((e) => e.action_type === 'UPDATE')).toBe(true);
   });
 
   it('a group license date can be edited in the queue', async () => {

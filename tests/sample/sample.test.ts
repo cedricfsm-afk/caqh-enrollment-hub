@@ -10,8 +10,8 @@ beforeEach(async () => {
   lock();
   await db.delete();
   await db.open();
-  await seedPayers();
   await setupPasscode('sample passcode');
+  await seedPayers();
 });
 
 describe('isValidNpi', () => {

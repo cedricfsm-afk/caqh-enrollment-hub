@@ -81,7 +81,7 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
   const who = picks ?? own;
   const { providerIds: picked, locationIds: locIds } = who;
   const templates = useLiveQuery(listSheetTemplates, []) ?? [];
-  const providers = useLiveQuery(() => db.providers.orderBy('legal_last_name').toArray(), []) ?? [];
+  const providers = useLiveQuery(() => db.providers.toArray().then((all) => all.sort((a, b) => a.legal_last_name.localeCompare(b.legal_last_name))), []) ?? [];
   const locations = useLiveQuery(() => db.locations.toArray(), []) ?? [];
   const assignments = useLiveQuery(() => db.assignments.toArray(), []) ?? [];
   const [draft, setDraft] = useState<Draft | null>(null);

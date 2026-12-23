@@ -12,6 +12,7 @@
     "fixtures": "tsx scripts/make-sample-caqh.ts"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.5.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "jszip": "^3.10.2",

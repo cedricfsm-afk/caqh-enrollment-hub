@@ -195,6 +195,7 @@ describe('import backup (Phase 6)', () => {
     await db.open();
     for (const t of db.tables) expect(await t.count(), t.name).toBe(0);
     expect(localStorage.getItem('edits_since_backup')).toBeNull();
+    await setupPasscode('first passcode');
     await seedPayers();
     expect(await db.payers.count()).toBe(14);
   });

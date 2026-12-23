@@ -9,12 +9,12 @@ import { blankEnrollment } from '../../src/model/factories';
 import type { Payer } from '../../src/model/types';
 import { PAYER_TEMPLATE_HEADERS, pastedRows, planPayers, readLayout, readUrl, type Decisions } from '../../src/payer-import/plan';
 import { payerStamp, savePayers } from '../../src/payer-import/save';
+import { unlocked } from '../unlocked';
 
 let payers: Payer[];
 beforeEach(async () => {
   localStorage.clear();
-  await db.delete();
-  await db.open();
+  await unlocked();
   await seedPayers();
   payers = await db.payers.orderBy('sort_order').toArray();
 });

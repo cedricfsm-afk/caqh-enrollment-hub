@@ -2,7 +2,8 @@ import Dexie from 'dexie';
 import { loadUsername } from '../app/username';
 import { randomBytes, toB64 } from '../crypto/b64';
 import { db } from '../db/db';
-import { loadStatus } from '../team/build-status';
+import { isPasscodeSet } from '../crypto/keyring';
+import { DECLINED, HQ_KEY, HQ_STATUS, loadHqKey, loadOwnSealed } from '../team/own-status';
 import { makeInvite, openStatus, type OpenError, type StatusPayload } from '../team/status-file';
 import type { Customer } from './customers';
 import { hq } from './db';
@@ -48,13 +49,32 @@ export async function openStatusFiles(files: File[]): Promise<FileResult[]> {
   return out;
 }
 
-/** Your own work, straight from the app in this browser. Null when the app has no providers here. */
-export async function loadOwnWork(): Promise<{ name: string; status: StatusPayload } | 'unreadable' | null> {
+/** The app in this browser, if someone uses it. Asking first matters: opening its database would create an empty one. */
+const appInUse = async (): Promise<boolean> => (await Dexie.exists(db.name)) && (await isPasscodeSet());
+
+/** Leaves HQ's public key for the app, which then asks its user whether to show the work here. */
+export async function askApp(): Promise<void> {
+  if (!(await appInUse())) return;
+  const { publicKey } = await identity();
+  await db.transaction('rw', db.meta, async () => {
+    if ((await loadHqKey()) === publicKey) return;
+    await db.meta.put({ key: HQ_KEY, value: publicKey });
+    await db.meta.delete(HQ_STATUS); // it was for another HQ
+  });
+}
+
+/**
+ * Your own work, as the app in this browser last saved it for this HQ. 'waiting' until the app is unlocked and its user
+ * says yes. Null when the app is not used here or has no providers.
+ */
+export async function loadOwnWork(): Promise<{ name: string; status: StatusPayload } | 'waiting' | 'unreadable' | null> {
   try {
-    // Asking first matters: opening the app's database would create an empty one.
-    if (!(await Dexie.exists(db.name))) return null;
-    const [name, status] = await Promise.all([loadUsername(), loadStatus('me')]);
-    return status.providers ? { name: name ? `${name} (you)` : 'You', status } : null;
+    if (!(await appInUse())) return null;
+    const [name, sealed, me] = [await loadUsername(), await loadOwnSealed(), await identity()];
+    if (sealed === DECLINED) return null;
+    const r = sealed ? await openStatus(sealed, me) : null;
+    if (!r?.ok) return 'waiting';
+    return r.status.providers ? { name: name ? `${name} (you)` : 'You', status: r.status } : null;
   } catch {
     return 'unreadable';
   }

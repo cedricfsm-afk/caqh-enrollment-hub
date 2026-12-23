@@ -4,10 +4,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { db } from '../../src/db/db';
 import { seedPayers } from '../../src/db/payers';
 import { PayerImport } from '../../src/workspace/PayerImport';
+import { unlocked } from '../unlocked';
 
 beforeEach(async () => {
-  await db.delete();
-  await db.open();
+  await unlocked();
   await seedPayers();
 });
 

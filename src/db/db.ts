@@ -3,7 +3,9 @@ import type { ProviderLogin } from '../logins/types';
 import type {
   Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider, SheetTemplate,
 } from '../model/types';
+import { sealedMiddleware } from './sealed';
 
+/** Every row is encrypted on disk except ids, sort fields and a few `meta` rows: see sealed.ts. */
 export class HubDB extends Dexie {
   providers!: EntityTable<Provider, 'provider_id'>;
   locations!: EntityTable<Location, 'location_id'>;
@@ -39,6 +41,21 @@ export class HubDB extends Dexie {
       if (typeof l.ein_tin === 'string' && /\D/.test(l.ein_tin) && /^[\d\s-]+$/.test(l.ein_tin)) l.ein_tin = l.ein_tin.replace(/\D/g, '');
     }));
     this.version(5).stores({ logins: 'login_id, provider_id' });
+    // v6: rows are encrypted. Indexes on names and numbers go, because an index keeps its values readable.
+    // `e` marks encrypted rows; the rows themselves are encrypted after the next unlock (seal-existing.ts).
+    this.version(6).stores({
+      providers: 'provider_id, e',
+      locations: 'location_id, e',
+      assignments: '[provider_id+location_id], provider_id, location_id, e',
+      enrollments: '[provider_id+location_id+payer_id], provider_id, location_id, payer_id, e',
+      payers: 'payer_id, sort_order, e',
+      audit_log: 'log_id, timestamp, e',
+      meta: 'key, e',
+      pdf_templates: 'template_id, e',
+      sheet_templates: 'template_id, e',
+      logins: 'login_id, provider_id, e',
+    });
+    this.use(sealedMiddleware);
   }
 }
 

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
 import { DOC_TYPES, GROUP_DOC_TYPES } from '../../src/model/types';
+import { unlocked } from '../unlocked';
 
 beforeEach(async () => {
-  await db.delete();
-  await db.open();
+  await unlocked();
 });
 
 describe('IndexedDB schema', () => {

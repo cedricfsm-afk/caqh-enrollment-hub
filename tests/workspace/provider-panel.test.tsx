@@ -16,11 +16,12 @@ import { ProviderPanel } from '../../src/workspace/ProviderPanel';
 import { REVEAL_MS } from '../../src/workspace/SsnField';
 
 beforeEach(async () => {
+  await db.transaction('rw', db.tables, () => undefined); // lets the last test's saves finish before the key goes
   lock();
   await db.delete();
   await db.open();
-  await seedPayers();
   await setupPasscode('long enough');
+  await seedPayers();
   await loadSampleData();
 });
 afterEach(() => vi.useRealTimers());

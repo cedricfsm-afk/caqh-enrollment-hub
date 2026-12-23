@@ -1,17 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db } from '../../src/db/db';
 import { upsert } from '../../src/db/repo';
 import { blankProvider } from '../../src/model/factories';
 import {
   EDITS_KEY, LAST_BACKUP_KEY, countEdit, markBackedUp, readBackupStatus, reminderReason, snoozeReminder,
 } from '../../src/backup/status';
+import { unlocked } from '../unlocked';
 
 const DAY = 86_400_000;
 
 beforeEach(async () => {
   localStorage.clear();
-  await db.delete();
-  await db.open();
+  await unlocked();
 });
 
 describe('backup reminder', () => {

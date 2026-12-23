@@ -21,8 +21,8 @@ beforeEach(async () => {
   lock();
   await db.delete();
   await db.open();
-  await seedPayers();
   await setupPasscode('long enough');
+  await seedPayers();
   await loadSampleData();
 });
 afterEach(() => vi.restoreAllMocks());

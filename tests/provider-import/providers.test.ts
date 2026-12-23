@@ -7,6 +7,7 @@ import { withoutCaqh, type Provider } from '../../src/model/types';
 import { PROVIDER_HEADERS, planProviders, splitName, type ProviderInput } from '../../src/provider-import/plan';
 import { providerStamp, saveProviders } from '../../src/provider-import/save';
 import { flaggedFields } from '../../src/workspace/missing';
+import { unlocked } from '../unlocked';
 
 const north = { ...blankLocation('n'), service_location_name: 'SAMPLE North', group_name: 'SAMPLE Group' };
 const south = { ...blankLocation('s'), service_location_name: 'SAMPLE South', group_name: 'SAMPLE Group' };
@@ -79,7 +80,7 @@ describe('planProviders', () => {
 });
 
 describe('save and undo', () => {
-  beforeEach(async () => { await db.delete(); await db.open(); await db.locations.bulkAdd([north, south]); await db.providers.add(rivera); });
+  beforeEach(async () => { await unlocked(); await db.locations.bulkAdd([north, south]); await db.providers.add(rivera); });
   const list = input([HEAD, 'SAMPLE-A\tOne\t\t\t\t\t\tSAMPLE North; SAMPLE South', 'SAMPLE-B\tTwo']);
   const stamp = () => providerStamp(list, [rivera], [north, south]);
   const undo = async () => revertBatch((await db.audit_log.toArray()).find((e) => e.action_type === 'BULK_PROVIDER_IMPORT')!.log_id);

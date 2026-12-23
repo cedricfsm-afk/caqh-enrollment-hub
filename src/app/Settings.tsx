@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { clearAllData } from '../backup/backup';
+import { HqShareSetting } from '../team/ShareWithHq';
 import { AccountSettings } from './AccountSettings';
 import { db } from '../db/db';
 import { APP_VERSION } from '../version';
+import { useReadable } from './EncryptionNotice';
 import { setSetupCard } from './SetupCard';
 import { requestPersistence } from './storage';
 import { Modal } from '../ui/Modal';
@@ -16,12 +18,15 @@ export function Settings({ onClose }: { onClose: () => void }) {
     await clearAllData();
     window.location.reload();
   };
+  const [readable] = useReadable();
   const persisted = useLiveQuery(async () => (await db.meta.get('persisted'))?.value as boolean | undefined, []);
   return (
     <Modal label="Settings" onClose={onClose}>
       <h2>Settings</h2>
       <AccountSettings />
       <p>Version {APP_VERSION}</p>
+      {readable === 0 && <p>Encryption: on. Providers, clinics, enrollments, logins, forms and the Audit Log are encrypted on this computer and open only with your passcode or recovery code.</p>}
+      <HqShareSetting />
       {persisted === true && <p>Storage: persistent. Chrome will not clear this data on its own.</p>}
       {persisted === false && (
         <p className="warning">

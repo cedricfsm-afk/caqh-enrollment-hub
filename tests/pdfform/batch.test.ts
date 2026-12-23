@@ -13,8 +13,8 @@ beforeEach(async () => {
   lock();
   await db.delete();
   await db.open();
-  await seedPayers();
   await setupPasscode('long enough');
+  await seedPayers();
   await loadSampleData();
 });
 
@@ -56,9 +56,9 @@ describe('templates + batch generate', () => {
     expect(single.blob.type).toBe('application/pdf');
   });
 
-  it('does not need the SSN key when no field maps the full SSN', async () => {
+  it('does not open the SSN when no field maps the full SSN', async () => {
     const id = await saveTemplate({ name: 'No SSN', file_name: 't.pdf', pdf_bytes: await makeSampleForm(), mapping: { SSN: 'provider.ssn_last4' } });
-    lock();
+    await db.providers.update('sample-prov-1', { ssn_encrypted: { iv: 'AAAA', ct: 'AAAA' } }); // opening it would fail
     const [f] = await generateFiles((await db.pdf_templates.get(id))!, { providerIds: ['sample-prov-1'], locationId: '', flatten: true });
     expect((await PDFDocument.load(f.bytes)).getForm().getFields()).toHaveLength(0);
   });

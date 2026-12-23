@@ -40,7 +40,11 @@ export function summarize(p: Person, tasks: TeamTask[], today: string) {
 }
 
 export function lastFile(p: Person, today: string): { text: string; tone: Tone } {
-  if (p.own) return { text: 'Live from this browser', tone: 'ok' };
+  if (p.own && p.status) {
+    // The app saves it again at each unlock and each change, so an older one means the app was not opened since.
+    const d = age(p.status, today);
+    return d === 0 ? { text: 'Live from this browser', tone: 'ok' } : { text: `${d === 1 ? 'Yesterday' : `${d} days ago`}, open the app to update`, tone: d > STALE_DAYS ? 'soon' : 'ok' };
+  }
   if (!p.status) return { text: 'No file yet', tone: 'muted' };
   const d = age(p.status, today);
   if (d > STALE_DAYS) return { text: `${d} days ago, ask for a new one`, tone: 'soon' };

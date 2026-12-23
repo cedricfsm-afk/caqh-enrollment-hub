@@ -11,6 +11,7 @@ Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it 
 - **Data model.** Keep `providers`, `locations` and `assignments` normalized, and keep the 14 pre-loaded payers. Schema changes need a Dexie version bump, and old records and old backups must still load.
 - **Dates.** Store `YYYY-MM-DD`. Show, export and fill `MM-DD-YYYY`. Month-only values stay `MM/YYYY`. Imports also accept `M/D/YYYY`, `YYYY-MM-DD` and Excel date cells.
 - **Identifiers.** Tax ID, SSN and NPI are digits only.
+- **Everything is encrypted on disk** with the key the passcode opens, except ids, sort fields and a few app settings. See `docs/superpowers/specs/2026-12-23-encrypt-everything-design.md`.
 - **SSN.** Provider and owner SSNs are stored encrypted, with the last 4 digits kept separately. Screens show `***-**-1234` with a timed Reveal for providers. A full SSN never appears in the audit log, CSV/TSV files or an unencrypted file. It goes into a PDF only when the user maps that field by hand.
 - **Terms.** *Facility/Group* is the entity. *Facility/Group Name* is the field label. *Location* is one service address. Never write "Group/Clinic".
 - **Sample data.** Keep Load Synthetic Sample Data (3 providers, 2 locations). Tests use synthetic data only.
