@@ -10,6 +10,7 @@ import { DefaultTag } from '../ui/DefaultTag';
 import { applySameAsService } from './caqh-fill';
 import { LOCATION_FIELDS, LOCATION_SECTIONS } from './fields';
 import { CardTitle } from '../ui/topics';
+import { SectionNav } from '../ui/SectionNav';
 
 const text = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
 
@@ -22,11 +23,12 @@ export function FacilityDetails({ location }: { location: Location | undefined }
   const label = new Map(LOCATION_FIELDS.map((f) => [f.field, f.label]));
   const kind = new Map(LOCATION_FIELDS.map((f) => [f.field, f.kind]));
   return (
-    <section className="facility" aria-label="Facility/Group details">
-      <header className="exp-head">
+    <section className="facility has-jump" aria-label="Facility/Group details">
+      <header className="exp-head jump-head">
         <h2>{l.service_location_name || l.group_name || 'Untitled location'}</h2>
+        <SectionNav label="Jump to a section" />
       </header>
-      <div className="cards">
+      <div className="cards packed">
         {sections.filter((s) => s.fields.length).map((s) => (
           <section className="card" key={s.title} aria-label={s.title}>
             <CardTitle title={s.title} />

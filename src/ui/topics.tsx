@@ -58,6 +58,16 @@ const TITLES = {
   'Ownership & control interests': 'people',
   'Monthly checks': 'calendar',
 } satisfies Record<string, Art>;
+
+/** Short names for the jump buttons, where the full label is long. */
+const SHORT: Partial<Record<keyof typeof TITLES, string>> = {
+  'IDs & CAQH': 'IDs', 'Main license & DEA': 'License & DEA', 'Board & education': 'Board',
+  'Medicare, Medicaid & disclosures': 'Medicare & Medicaid', 'Licenses by state': 'State licenses',
+  'Provider documents': 'Documents', 'Group documents': 'Documents', 'Malpractice policies in CAQH': 'CAQH policies',
+  'Taxonomies (NPPES)': 'Taxonomies', 'Hospital / facility privileges': 'Hospitals', 'Practice locations in CAQH': 'CAQH locations',
+  'Authorized signer & credentialing contact': 'Signer & contact', 'Facility/Group license': 'License', 'Group liability insurance': 'Liability',
+  'Billing, correspondence & pay-to': 'Billing', 'Access & services': 'Access', 'Location schedule': 'Schedule', 'Ownership & control interests': 'Ownership',
+};
 export type TopicTitle = keyof typeof TITLES;
 
 const Symbol = ({ art }: { art: Art }) => <span className="symbol" aria-hidden="true"><Icon>{ART[art]}</Icon></span>;
@@ -65,7 +75,7 @@ const Symbol = ({ art }: { art: Art }) => <span className="symbol" aria-hidden="
 /** A card heading with its subject's icon. */
 export function CardTitle({ title, children }: { title: string; children?: ReactNode }) {
   const topic = TITLES[title as TopicTitle] as Art | undefined;
-  return <h3 className="card-title">{topic && <Symbol art={topic} />}<span>{title}{children}</span></h3>;
+  return <h3 className="card-title" data-jump={SHORT[title as TopicTitle] ?? title}>{topic && <Symbol art={topic} />}<span>{title}{children}</span></h3>;
 }
 
 /** Initials disc, so a provider is quick to spot. Decorative: the name is always beside it. */

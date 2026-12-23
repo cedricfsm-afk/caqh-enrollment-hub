@@ -48,7 +48,7 @@ export function OwnershipEditor({ value, onChange }: { value: OwnershipInterest[
   const put = (i: number, o: OwnershipInterest) => onChange(list.map((x, j) => (j === i ? o : x)));
   return (
     <fieldset className="ownership" aria-label="Ownership and control interests">
-      <legend>Ownership &amp; control interests</legend>
+      <legend data-jump="Ownership">Ownership &amp; control interests</legend>
       {list.length > 0 && (
         <table>
           <thead><tr>{COLS.map(([, l]) => <th key={l}>{l}</th>)}<th>SSN</th><th><span className="sr-only">Actions</span></th></tr></thead>

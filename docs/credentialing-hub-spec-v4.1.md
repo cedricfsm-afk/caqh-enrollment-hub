@@ -21,6 +21,7 @@ Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it 
 - One primary button per screen. Destructive actions are never next to routine ones.
 - Dialogs use the shared `Modal`: focus moves in, Esc closes, focus returns.
 - Status always has a text label, never color alone. Colors come from the tokens in `styles.css`. Red, orange, amber and green mean status only; subject symbols (`src/ui/topics.tsx`) use the theme color and sit on section labels only; the accent color marks the current tab, the to-do count and Import.
+- Fields put the label beside the box. Long screens (Provider Info, Facility Info, the facility editor) have a pinned header with jump buttons: `src/ui/SectionNav.tsx` lists every `CardTitle` inside a `has-jump` element by itself.
 - Every table and list defines its empty, loading and error states. Errors say what to do next.
 - Must work at 1024 px wide and by keyboard alone.
 

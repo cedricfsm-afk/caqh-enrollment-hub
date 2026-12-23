@@ -16,6 +16,7 @@ import { ProviderActions } from './ProviderActions';
 import { HospitalPrivilegesEditor, TaxonomiesEditor } from './ProviderLists';
 import { ExternalIcon } from '../ui/icons';
 import { Avatar, CardTitle } from '../ui/topics';
+import { SectionNav } from '../ui/SectionNav';
 
 /** NPPES search page. Opened only when the user clicks; nothing is sent (no NPI in the link). */
 export const NPI_REGISTRY_URL = 'https://npiregistry.cms.hhs.gov/search';
@@ -32,12 +33,13 @@ export function ProviderPanel({ provider, locations }: { provider: Provider; loc
   }, 'ui');
 
   return (
-    <section className="provider" aria-label="Provider details">
-      <header className="provider-head">
+    <section className="provider has-jump" aria-label="Provider details">
+      <header className="provider-head jump-head">
         <div className="provider-id"><Avatar first={provider.legal_first_name} last={provider.legal_last_name} /><h2>{[provider.legal_last_name, provider.legal_first_name].filter(Boolean).join(', ') || 'New provider'}{provider.degree ? `, ${provider.degree}` : ''}</h2></div>
         <ProviderActions provider={provider} />
+        <SectionNav key={provider.provider_id} label="Jump to a section" />
       </header>
-      <div className="cards">
+      <div className="cards packed">
         {PROVIDER_CARDS.map((card) => (
           <section className="card" key={card.title} aria-label={card.title}>
             <CardTitle title={card.title} />

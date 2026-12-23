@@ -540,3 +540,64 @@ section.today { padding: var(--gutter); display: grid; grid-auto-rows: max-conte
 .task-table td { padding-block: var(--s3); } .queue td { padding-block: var(--s2); }
 .sidebar .row { padding-block: 10px; } .roster-group { margin-top: var(--s3); }
 .facility .cards { grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); }
+
+/* ---------- Compact rows: the label sits beside its box ---------- */
+.field { grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); align-items: center; gap: 0 var(--s3); padding: 2px 0; }
+.field > label, .field > .label { line-height: 1.25; } .field > :not(label, .label) { grid-column: 2; }
+.field > .label + .field-row { flex-wrap: wrap; } .field-wrap .npi-lookup { display: flex; margin: 0 0 var(--s1) calc(8.5rem + var(--s3)); }
+.field-row { gap: var(--s1); min-width: 0; } .field-row input, .field-row select { width: 100%; }
+.field input, .field select, .form-section input:not([type=checkbox]), .form-section select { min-height: 1.75rem; }
+.field > .default-tag { margin-bottom: var(--s1); }
+/* A Yes/No box already shows its value: keep the copy text for selecting, not for reading twice. */
+.field-row select + .copy .copy-value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Copy buttons in lists are quiet until pointed at. */
+.field .copy .copy-btn, .copy-row .copy .copy-btn { min-height: 1.75rem; min-width: 1.75rem; padding: 0 var(--s1); }
+.field .copy .copy-btn.idle, .copy-row .copy .copy-btn.idle { border-color: transparent; background: none; }
+.field .copy .copy-btn.idle:hover, .copy-row .copy .copy-btn.idle:hover { border-color: var(--control-line); background: var(--panel); }
+.copy-row { padding: 0; min-height: 1.875rem; }
+.card { padding: var(--s4); } .card h3 { margin-bottom: var(--s2); }
+/* Cards of different heights pack into columns, so no space is lost under short ones. */
+.cards.packed { display: block; columns: 21rem; column-gap: var(--s4); margin-bottom: 0; }
+.cards.packed .card { break-inside: avoid; margin: 0 0 var(--s4); }
+.facility .cards.packed { columns: 24rem; }
+.inline-form label { grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; }
+
+/* ---------- Jump to a section (src/ui/SectionNav.tsx) ---------- */
+.jump-head { position: sticky; top: 0; z-index: 5; background: var(--bg); box-shadow: 0 -4px 0 var(--bg); border-bottom: 1px solid var(--line); }
+.section-nav { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s1); }
+.section-nav button { min-height: 1.75rem; padding: 0 10px; border-color: transparent; background: var(--select-bg); color: var(--brand); font-size: 0.8125rem; font-weight: 600; }
+.section-nav button:hover { border-color: var(--brand); }
+.has-jump :is(.card, .form-section, fieldset, input, select, button, a) { scroll-margin-top: calc(var(--jump-h, 0px) + var(--s3)); }
+.provider-head.jump-head { margin: calc(-1 * var(--s3)) calc(-1 * var(--s5)) var(--s4); padding: var(--s3) var(--s5); }
+.facility { padding-top: 0; gap: var(--s4); } .facility > .jump-head { margin: 0 calc(-1 * var(--s5)); padding: var(--s3) var(--s5); gap: var(--s2); }
+/* A form opened from the header can be tall: let it scroll away. A dialog opened there must cover the page. */
+.jump-head:has(form.confirm) { position: static; } .jump-head:has(.modal) { z-index: 20; }
+.jumped { animation: jumped 2.6s ease-out; } .jumped:focus { outline: none; }
+@keyframes jumped { 0%, 60% { box-shadow: 0 0 0 2px var(--brand); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) { .jumped { animation-timing-function: step-end; } }
+
+/* Facility editor: grouped, two columns, title and Save always in view. */
+.modal.form-modal { padding-top: 0; padding-bottom: 0; }
+.form-modal .jump-head { background: var(--panel); box-shadow: 0 -4px 0 var(--panel); margin: 0 -20px; padding: var(--s3) 20px; display: grid; gap: var(--s2); } .form-modal .jump-head h2 { margin: 0; }
+.form-foot { position: sticky; bottom: 0; z-index: 4; margin: 0 -20px; padding: var(--s3) 20px; background: var(--panel); border-top: 1px solid var(--line); }
+.form-sections { columns: 24rem; column-gap: var(--s5); }
+.form-section { break-inside: avoid; padding-bottom: var(--s4); border-radius: var(--radius); } .form-section h3 { margin-bottom: var(--s2); }
+.modal .form-section label:not(.same-as) { grid-template-columns: 10.5rem minmax(0, 1fr); align-items: center; gap: var(--s3); font-size: 0.8125rem; padding: 2px 0; }
+.modal .form-section label.same-as { padding: 2px 0; font-size: 0.8125rem; } .form-section .default-tag { margin-left: calc(10.5rem + var(--s3)); }
+
+.field { grid-template-columns: minmax(0, 7.25rem) minmax(0, 1fr); gap: 0 var(--s2); } .field-wrap .npi-lookup { margin-left: calc(7.25rem + var(--s2)); }
+.field input, .field select, .copy-row dd { font-size: 0.8125rem; } .field input { padding-inline: 6px; } .field select { padding-inline: 2px; }
+.copy-row { grid-template-columns: minmax(0, 8.75rem) minmax(0, 1fr); }
+.field.ssn .field-row { gap: 0 var(--s1); font-size: 0.8125rem; } .field.ssn .field-row > button { min-height: 1.75rem; padding: 0 6px; border-color: transparent; background: none; color: var(--brand); font-weight: 600; }
+.field.ssn .field-row > button:hover { background: var(--select-bg); }
+/* Tables of boxes: every column fits the card, rows are one line high. */
+.provider .card { margin-bottom: var(--s4); }
+.provider .card td, .form-modal .card td { padding-block: 2px; vertical-align: middle; } .provider .card th { font-size: 0.75rem; color: var(--muted); vertical-align: bottom; }
+.provider .card td input:not([type=checkbox], [type=radio], .short), .form-modal .card td input:not([type=checkbox]) { width: 100%; min-width: 0; min-height: 1.75rem; font-size: 0.8125rem; }
+.provider .card td label, .form-modal .card td label, .modal .form-section .same-as > span { display: inline-flex; align-items: center; gap: var(--s1); }
+.provider .card > table + button { margin-top: var(--s2); }
+/* The middle pane has its own padding: pin the header to the very top of it. */
+@media (min-width: 1200px) { .center .jump-head { top: calc(-1 * var(--s5)); } }
+.has-jump td input { vertical-align: middle; } .has-jump td input[type=checkbox] { margin-block: 0; }
+.form-modal :is(.schedule, .ownership) :is(th, td) { vertical-align: middle; padding-block: 2px; } .form-modal :is(.schedule, .ownership) input:not([type=checkbox]) { min-height: 1.75rem; }
+.form-modal .ownership table input:not([type=password]) { width: 100%; min-width: 4.5rem; } .form-modal .ownership table { width: 100%; }
