@@ -1,4 +1,4 @@
-# Credentialing Hub: Master Specification (v4.1)
+# ProviderKeep: Master Specification (v4.1)
 
 Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it on 12-22-2026, and it replaces v4. Steps 1 and 2 of the build order are built. The appendix lists every change from v4.
 

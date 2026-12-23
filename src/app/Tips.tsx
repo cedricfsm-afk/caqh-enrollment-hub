@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 
 const TIPS = [
-  { id: 'install', text: 'In Chrome, use the Install app icon in the address bar so the hub opens from your Dock and keeps its data safe.' },
+  { id: 'install', text: 'In Chrome, use the Install app icon in the address bar so ProviderKeep opens from your Dock and keeps its data safe.' },
   { id: 'filevault', text: 'Turn on FileVault (System Settings → Privacy & Security) so the data on this Mac is encrypted at rest.' },
 ];
 

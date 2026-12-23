@@ -262,12 +262,12 @@ const icsDate = (iso: string) => iso.replace(/-/g, '');
  */
 export function toIcs(items: ExpirationItem[], now = new Date()): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CAQH Enrollment Hub//Expirations//EN', 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ProviderKeep//Expirations//EN', 'CALSCALE:GREGORIAN'];
   items.filter((i) => i.due).forEach((i, n) => {
     const label = i.type === 'Document' ? 'Document' : i.type;
     lines.push(
       'BEGIN:VEVENT',
-      `UID:exp-${n}-${icsDate(i.due)}-${crypto.randomUUID()}@caqh-hub.local`,
+      `UID:exp-${n}-${icsDate(i.due)}-${crypto.randomUUID()}@providerkeep.local`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${icsDate(i.due)}`,
       `DTEND;VALUE=DATE:${icsDate(addDays(i.due, 1))}`,

@@ -19,7 +19,7 @@ export function LockScreen() {
 
   return (
     <form className="gate" onSubmit={submit}>
-      <h1>CAQH Enrollment Hub is locked</h1>
+      <h1>ProviderKeep is locked</h1>
       <label>Passcode<input type="password" autoFocus autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
       {error && <p role="alert" className="error">{error}</p>}
       <button type="submit" disabled={busy || !pass}>{busy ? 'Unlocking…' : 'Unlock'}</button>

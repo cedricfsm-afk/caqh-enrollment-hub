@@ -16,6 +16,7 @@ export class HubDB extends Dexie {
   /** Blank Excel/CSV roster templates + their column mappings (no provider data). */
   sheet_templates!: EntityTable<SheetTemplate, 'template_id'>;
 
+  // The app is called ProviderKeep now. This name must stay: changing it would hide everyone's saved data.
   constructor(name = 'caqh-hub') {
     super(name);
     this.version(1).stores({

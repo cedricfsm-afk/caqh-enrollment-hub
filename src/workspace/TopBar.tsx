@@ -57,9 +57,9 @@ export function TopBar(p: Props) {
   }, []);
   return (
     <header className="topbar" role="banner" ref={ref}>
-      <h1 className="sr-only">CAQH Enrollment Hub</h1>
+      <h1 className="sr-only">ProviderKeep</h1>
       <div className="appbar">
-        <span className="wordmark" aria-hidden="true">CAQH Hub</span>
+        <span className="wordmark" aria-hidden="true">ProviderKeep</span>
         <nav className="tabs" aria-label="Screens">
           {TABS.map((t) => (
             <button key={t.view} type="button" className="tab" aria-current={p.view === t.view ? 'page' : undefined}
