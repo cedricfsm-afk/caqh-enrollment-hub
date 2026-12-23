@@ -20,7 +20,7 @@ Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it 
 - One row of screen tabs. No second tab row inside a screen.
 - One primary button per screen. Destructive actions are never next to routine ones.
 - Dialogs use the shared `Modal`: focus moves in, Esc closes, focus returns.
-- Status always has a text label, never color alone. Colors come from the tokens in `styles.css`. Red, orange, amber and green mean status only; blue, teal, violet, plum and slate mark subjects (`src/ui/topics.tsx`); marigold marks the current tab, the to-do count and Import.
+- Status always has a text label, never color alone. Colors come from the tokens in `styles.css`. Red, orange, amber and green mean status only; subject symbols (`src/ui/topics.tsx`) use the theme color and sit on section labels only; the accent color marks the current tab, the to-do count and Import.
 - Every table and list defines its empty, loading and error states. Errors say what to do next.
 - Must work at 1024 px wide and by keyboard alone.
 

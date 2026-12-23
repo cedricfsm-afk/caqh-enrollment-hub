@@ -11,7 +11,7 @@ import { OIG, checkState } from '../checks/exclusions';
 import { REVAL_META } from '../checks/revalidation';
 import { daysUntil } from '../readiness/engine';
 import { TASK_TYPES, todayTasks, type Task, type TaskType } from './items';
-import { CardTitle, TaskLabel } from '../ui/topics';
+import { CardTitle } from '../ui/topics';
 
 export interface OpenTarget { providerId?: string; locationId?: string; payerId?: string }
 
@@ -66,7 +66,7 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
       <thead><tr><th>To do</th><th>Provider / group</th><th>Payer or credential</th><th>Why</th><th>With payer</th><th>Due</th><th><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{list.map((t) => (
         <tr key={t.id}>
-          <td><b><TaskLabel type={t.type} /></b></td><td>{t.who}</td><td>{t.what}{t.where && <span className="sub"> {t.where}</span>}</td><td>{t.why}</td>
+          <td><b>{t.type}</b></td><td>{t.who}</td><td>{t.what}{t.where && <span className="sub"> {t.where}</span>}</td><td>{t.why}</td>
           <td>{t.waiting === null ? '' : `${t.waiting} day${t.waiting === 1 ? '' : 's'}`}</td>
           <td>{t.due ? <span className={t.due < today ? 'late' : ''}>{fmtDate(t.due)}</span> : 'Now'}</td>
           <td className="cell-end">{act(t)}</td>

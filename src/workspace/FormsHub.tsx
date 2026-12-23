@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
 import { RosterExport } from '../export/RosterExport';
-import { ArtIcon } from '../ui/topics';
 import { usePicks } from './picks';
 
 // PDF and Excel form tools pull in pdf-lib and JSZip: load them only when opened.
@@ -13,12 +12,12 @@ const FormFinder = lazy(() => import('../formlib/FormFinder').then((m) => ({ def
 const StatusReport = lazy(() => import('../report/StatusReport').then((m) => ({ default: m.StatusReport })));
 
 type Choice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find';
-const CHOICES: { id: Choice; label: string; hint: string; icon: 'file' | 'sheet' | 'people' | 'search' | 'chart' }[] = [
-  { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.', icon: 'file' },
-  { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.', icon: 'sheet' },
-  { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.', icon: 'people' },
-  { id: 'find', label: 'Find a Form', hint: 'Get the form a payer uses to join its network, then fill it here.', icon: 'search' },
-  { id: 'report', label: 'Status Report', hint: 'Show a client where every enrollment stands.', icon: 'chart' },
+const CHOICES: { id: Choice; label: string; hint: string }[] = [
+  { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.' },
+  { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.' },
+  { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.' },
+  { id: 'find', label: 'Find a Form', hint: 'Get the form a payer uses to join its network, then fill it here.' },
+  { id: 'report', label: 'Status Report', hint: 'Show a client where every enrollment stands.' },
 ];
 
 /** Everything that makes a file for a payer. A choice stays mounted once opened, so its work survives switching. */
@@ -36,7 +35,7 @@ export function FormsHub({ onFix, closeSignal }: { onFix: () => void; closeSigna
         <h2>Forms &amp; Exports</h2>
         <div className="seg" role="group" aria-label="What to make">
           {CHOICES.map((c) => (
-            <button key={c.id} type="button" aria-pressed={choice === c.id} onClick={() => show(c.id)}><ArtIcon name={c.icon} />{c.label}</button>
+            <button key={c.id} type="button" aria-pressed={choice === c.id} onClick={() => show(c.id)}>{c.label}</button>
           ))}
         </div>
         <span className="hint">{CHOICES.find((c) => c.id === choice)!.hint}</span>
