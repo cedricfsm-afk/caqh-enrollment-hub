@@ -2,7 +2,7 @@ import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
-import { SEED_PAYERS, seedPayers } from '../../src/db/payers';
+import { addCustomPayer, SEED_PAYERS, seedPayers } from '../../src/db/payers';
 import { lock, setupPasscode } from '../../src/crypto/keyring';
 import { GETTERS, PRESETS, PRESET_ORDER } from '../../src/export/presets';
 import {
@@ -36,6 +36,21 @@ describe('preset definitions', () => {
     expect(PRESETS.commercial.columns).toEqual(line('Update_Type'));
     expect(PRESETS.tx_medicaid.columns).toEqual(line('Action_Type'));
     expect(PRESETS.medicare.columns).toEqual(line('Enrollment_Action'));
+  });
+  it('the any-state Medicaid layout has no Texas columns and uses the license of the location\'s state', async () => {
+    const m = PRESETS.medicaid;
+    expect([...m.columns, ...m.required].filter((c) => /TX|Texas|TMHP|TPI|PIF/i.test(c))).toEqual([]);
+    const payer = await addCustomPayer('SAMPLE Sunshine Medicaid', 'Medicaid', 'medicaid', 'fl');
+    const [e] = await db.enrollments.toArray();
+    const l = (await db.locations.get(e.location_id))!;
+    const p = (await db.providers.get(e.provider_id))!;
+    await db.locations.put({ ...l, service_state: 'FL' });
+    await db.providers.put({ ...p, medicaid_id: 'SAMPLE-FL-1', licenses: [...(p.licenses ?? []),
+      { state: 'FL', number: 'FL-9001', type: 'MD', status: 'Active', issue_date: '2020-01-01', exp_date: '2031-01-31', practicing: 'Yes' }] });
+    await db.enrollments.put({ ...e, payer_id: payer.payer_id });
+    const row = buildRoster(await loadSnapshot(), 'medicaid').rows[0];
+    const v = (c: string) => row.cells[col('medicaid', c)].value;
+    expect([v('State_License_State'), v('State_License_Number'), v('Medicaid_ID')]).toEqual(['FL', 'FL-9001', 'SAMPLE-FL-1']);
   });
   it('14 payers still seeded; each non-none payer maps to a preset', () => {
     expect(SEED_PAYERS).toHaveLength(14);

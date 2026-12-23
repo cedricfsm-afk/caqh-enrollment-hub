@@ -1,7 +1,7 @@
 import type { Location, Provider } from '../model/types';
 
 export type FieldKind = 'text' | 'date' | 'yesno' | 'list';
-export interface FieldDef<T> { field: keyof T & string; label: string; kind?: FieldKind }
+export interface FieldDef<T> { field: keyof T & string; label: string; kind?: FieldKind; /** Only one state asks for it. */ state?: string }
 export interface CardDef<T> { title: string; fields: FieldDef<T>[] }
 
 const yn = <T,>(field: keyof T & string, label: string): FieldDef<T> => ({ field, label, kind: 'yesno' });
@@ -19,7 +19,7 @@ export const PROVIDER_CARDS: CardDef<Provider>[] = [
     { field: 'caqh_status', label: 'CAQH status' }, dt('caqh_last_attest_date', 'CAQH last attestation'),
     { field: 'taxonomy_primary', label: 'Primary taxonomy' }, { field: 'taxonomy_secondary', label: 'Secondary taxonomy' },
     { field: 'primary_specialty', label: 'Primary specialty' }, { field: 'secondary_specialty', label: 'Secondary specialty' },
-    { field: 'texas_specialty_type', label: 'Texas specialty type' }, { field: 'primary_specialty_cms', label: 'CMS specialty code' },
+    { field: 'texas_specialty_type', label: 'Texas specialty type', state: 'TX' }, { field: 'primary_specialty_cms', label: 'CMS specialty code' },
     { field: 'pcp_or_specialist', label: 'PCP or specialist' },
   ] },
   { title: 'Main license & DEA', fields: [
@@ -42,10 +42,10 @@ export const PROVIDER_CARDS: CardDef<Provider>[] = [
   { title: 'Medicare, Medicaid & disclosures', fields: [
     yn('pecos_enrolled', 'PECOS enrolled'), { field: 'ptan_medicare', label: 'Medicare PTAN' },
     yn('reassignment_855r', '855R reassignment'), yn('eft_588_on_file', 'EFT 588 on file'),
-    { field: 'medicaid_id', label: 'Medicaid ID' }, { field: 'medicaid_tpi_api', label: 'Medicaid TPI/API' },
-    { field: 'tmhp_pems_enrollment_type', label: 'TMHP PEMS enrollment type' },
+    { field: 'medicaid_id', label: 'Medicaid ID' }, { field: 'medicaid_tpi_api', label: 'Texas Medicaid TPI/API', state: 'TX' },
+    { field: 'tmhp_pems_enrollment_type', label: 'TMHP PEMS enrollment type', state: 'TX' },
     yn('oig_sam_cleared', 'OIG/SAM cleared'), yn('adverse_action_disclosed', 'Adverse action disclosed'),
-    yn('pif2_ownership_disclosed', 'PIF-2 ownership disclosed'),
+    { ...yn<Provider>('pif2_ownership_disclosed', 'PIF-2 ownership disclosed'), state: 'TX' },
   ] },
   { title: 'Directory', fields: [
     yn('telehealth_available', 'Telehealth available'), yn('directory_display', 'Display in directory'),
@@ -95,6 +95,10 @@ export const GROUP_TYPES = ['Solo', 'Group', 'FQHC', 'RHC', 'Clinic', 'Hospital-
 
 const LOC_LABELS = new Map<string, string>(LOCATION_FIELDS.map((f) => [f.field, f.label]));
 export const locationFieldLabel = (f: string): string => LOC_LABELS.get(f) ?? f;
+
+/** True when a field belongs on this provider's page: one state's own fields show only with a tie to that state, or when filled. */
+export const fieldApplies = (def: FieldDef<Provider>, p: Provider, states: ReadonlySet<string>): boolean =>
+  !def.state || states.has(def.state) || !!String(p[def.field] ?? '').trim();
 
 const LABELS = new Map<string, string>(PROVIDER_CARDS.flatMap((c) => c.fields.map((f) => [f.field, f.label] as [string, string])));
 LABELS.set('ssn', 'SSN');

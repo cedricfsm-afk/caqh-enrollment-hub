@@ -3,7 +3,7 @@ export type EnrollmentStatus = 'Draft' | 'Submitted' | 'In Review' | 'Approved' 
 export type EnrollmentAction =
   | 'Initial' | 'Add Location' | 'Update' | 'Reassignment' | 'Recredential' | 'Termination';
 export type Confidence = 'parsed' | 'uncertain' | 'missing' | 'confirmed';
-export type PayerPreset = 'commercial' | 'tx_medicaid' | 'medicare' | 'none';
+export type PayerPreset = 'commercial' | 'medicaid' | 'tx_medicaid' | 'medicare' | 'none';
 
 export const DOC_TYPES = [
   'Photo ID', 'CAQH Summary', 'State License', 'DEA Certificate', 'State CSR', 'Board Cert',

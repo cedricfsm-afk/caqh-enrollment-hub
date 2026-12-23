@@ -4,7 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 export const SAMPLE_FORM_FIELDS = {
   text: [
     'Provider Last Name', 'Provider First Name', 'Middle Initial', 'Degree', 'Date of Birth', 'SSN',
-    'Individual NPI', 'CAQH ID', 'TX License Number', 'License Expiration Date', 'DEA Number',
+    'Individual NPI', 'CAQH ID', 'State License Number', 'License Expiration Date', 'DEA Number',
     'Group Name', 'Group NPI', 'Tax ID (TIN)', 'Practice Address', 'City', 'State', 'ZIP',
     'Phone', 'Office Hours', 'Signature Date',
   ],

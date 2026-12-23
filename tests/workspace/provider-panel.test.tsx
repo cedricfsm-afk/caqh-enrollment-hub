@@ -33,6 +33,21 @@ async function renderPanel(id = 'sample-prov-1') {
     <ProviderPanel provider={(await db.providers.get(pid))!} locations={await db.locations.toArray()} />) };
 }
 
+describe('fields only Texas asks for', () => {
+  it('show with a Texas license, clinic or saved value, and stay hidden otherwise', async () => {
+    const base = { ...blankProvider('p-fl'), legal_last_name: 'SAMPLE-Fl', legal_first_name: 'Ana', primary_license_state: 'FL', primary_license_number: 'FL1' };
+    const { rerender } = render(<ProviderPanel provider={base} locations={await db.locations.toArray()} />);
+    expect(screen.queryByText('Texas specialty type')).toBeNull();
+    expect(screen.queryByText('TMHP PEMS enrollment type')).toBeNull();
+    expect(screen.getByText('Medicaid ID')).toBeTruthy();
+    rerender(<ProviderPanel provider={{ ...base, texas_specialty_type: 'Pediatrics' }} locations={[]} />);
+    expect(screen.getByText('Texas specialty type')).toBeTruthy();
+    expect(screen.queryByText('TMHP PEMS enrollment type')).toBeNull();
+    rerender(<ProviderPanel provider={{ ...base, primary_license_state: 'TX' }} locations={[]} />);
+    expect(screen.getByText('TMHP PEMS enrollment type')).toBeTruthy();
+  });
+});
+
 describe('field cards', () => {
   it('flags missing/uncertain fields and clears them on edit or confirm', async () => {
     await upsert('providers', {
