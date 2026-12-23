@@ -17,6 +17,7 @@ import { suggestMapping } from './suggest';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
 import { WhoBar } from '../workspace/WhoBar';
+import { SearchSelect } from '../ui/SearchSelect';
 import { EmptyState } from '../ui/topics';
 
 interface Draft extends TwoSided {
@@ -25,32 +26,20 @@ interface Draft extends TwoSided {
   fields: PdfFieldInfo[];
 }
 
+const BLANK = '(leave blank)';
 const GROUPS = ['Provider', 'CAQH details', 'Location', 'Assignment', 'Other'] as const;
 
-/**
- * Source picker. Long forms (over 150 fields) can have 1,000+ rows, so there the full option list is only built once the box is used.
- * Values with a condition ("…=Female") or fixed text show as one extra option.
- */
-function SourceSelect({ field, value, onChange, eager, facilityOnly }: { field: string; value: string; onChange: (v: string) => void; eager: boolean; facilityOnly: boolean }) {
-  const [used, setOpen] = useState(false);
-  const open = eager || used;
-  const groups = GROUPS.map((g) => ({ g, list: SOURCES.filter((s) => s.group === g && (!facilityOnly || worksWithoutProvider(s.key))) })).filter((x) => x.list.length);
+/** Source picker with search. Values with a condition ("…=Female") or fixed text show as one extra option. */
+function SourceSelect({ field, value, onChange, facilityOnly }: { field: string; value: string; onChange: (v: string) => void; facilityOnly: boolean }) {
   const custom = value && (!sourceByKey(value) || value.includes('=') || value.startsWith('const:'));
-  return (
-    <select aria-label={`Source for ${field}`} value={value} onChange={(e) => onChange(e.target.value)}
-      onFocus={() => setOpen(true)} onMouseDown={() => setOpen(true)}>
-      <option value="">(leave blank)</option>
-      {custom && <option value={value}>{describeKey(value)}</option>}
-      {!open && value && !custom && <option value={value}>{describeKey(value)}</option>}
-      {open && groups.map(({ g, list }) => (
-        <optgroup key={g} label={g}>
-          {list.map((s) => (
-            <option key={s.key} value={s.key}>{s.key === SSN_FULL ? '⚠ ' : ''}{s.label} ({s.key})</option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
-  );
+  const groups = () => [
+    { label: '', options: [{ value: '', label: BLANK }, ...(custom ? [{ value, label: describeKey(value) }] : [])] },
+    ...GROUPS.map((g) => ({
+      label: g, options: SOURCES.filter((s) => s.group === g && (!facilityOnly || worksWithoutProvider(s.key)))
+        .map((s) => ({ value: s.key, label: `${s.key === SSN_FULL ? '⚠ ' : ''}${s.label} (${s.key})` })),
+    })).filter((g) => g.options.length),
+  ];
+  return <SearchSelect label={`Source for ${field}`} value={value} text={value ? describeKey(value) : BLANK} groups={groups} onChange={onChange} />;
 }
 const REASON: Record<'flat' | 'encrypted' | 'not_pdf', string> = {
   flat: 'This PDF has no fillable fields (it is flat). Get the fillable AcroForm version of this form, then upload that.',
@@ -227,7 +216,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
                 <tr key={f.name}>
                   <td><code>{f.name}</code> <span className="muted">{f.type}{f.options.length ? `: ${f.options.join(' / ')}` : ''}</span></td>
                   <td>
-                    <SourceSelect field={f.name} value={draft.mapping[f.name] ?? ''} onChange={(v) => setMap(f.name, v)} eager={draft.fields.length <= 150} facilityOnly={facilityOnly} />
+                    <SourceSelect field={f.name} value={draft.mapping[f.name] ?? ''} onChange={(v) => setMap(f.name, v)} facilityOnly={facilityOnly} />
                     {auto.has(f.name) && <AutoTag />}
                   </td>
                 </tr>

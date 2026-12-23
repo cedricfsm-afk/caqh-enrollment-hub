@@ -25,7 +25,7 @@ test('Excel/CSV forms: synthetic payer workbook → map → save → filled xlsx
   const scr = page.getByRole('region', { name: 'Excel and CSV form filler' });
   await scr.locator('input[type=file]').setInputFiles({ name: 'SAMPLE_Roster.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(await makeRosterXlsx()) });
   await expect(scr.getByRole('status')).toContainText('Found 14 columns on sheet "Roster & Locations"');
-  await expect(scr.getByLabel('Source for column G')).toHaveValue('provider.legal_last_name');
+  await expect(scr.getByLabel('Source for column G')).toHaveAttribute('data-value', 'provider.legal_last_name');
   await scr.getByRole('button', { name: 'Save Template' }).click();
   await expect(scr.getByRole('group', { name: 'Saved spreadsheet templates' }).getByRole('button', { name: 'SAMPLE Roster', exact: true })).toBeVisible();
 

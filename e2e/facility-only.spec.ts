@@ -14,7 +14,7 @@ test('fills a PDF and a spreadsheet for facilities, with no provider picked', as
   const [sample] = await Promise.all([page.waitForEvent('download'), pdf.getByRole('button', { name: 'Download Sample Test PDF' }).click()]);
   await pdf.getByRole('button', { name: 'Group / Facility only' }).click();
   await pdf.locator('input[type=file]').setInputFiles({ name: 'SAMPLE_Test_Enrollment_Form.pdf', mimeType: 'application/pdf', buffer: readFileSync(await sample.path()) });
-  await expect(pdf.getByLabel('Source for Group NPI')).toHaveValue('location.group_npi');
+  await expect(pdf.getByLabel('Source for Group NPI')).toHaveAttribute('data-value', 'location.group_npi');
   await expect(pdf.getByRole('button', { name: /^Providers:/ })).toHaveCount(0);
   await pdf.getByRole('button', { name: 'Groups / Facilities: None' }).click();
   await pdf.getByRole('checkbox', { name: /North Austin/ }).check();

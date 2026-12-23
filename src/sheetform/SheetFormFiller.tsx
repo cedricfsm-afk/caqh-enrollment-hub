@@ -11,13 +11,14 @@ import { AutoMatchedNote, AutoTag } from '../pdfform/AutoMatched';
 import { parseCsv } from './csv';
 import { columnsOf, detectFirstDataRow, detectHeaderRow } from './detect';
 import { generateSheet, planRows, usesFullSsnSheet } from './fill';
-import { SHEET_SOURCES } from './sources';
+import { SHEET_SOURCES, sheetSourceByKey } from './sources';
 import { deleteSheetTemplate, listSheetTemplates, saveSheetTemplate } from './store';
 import { suggestColumns } from './suggest';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 import { usePicks, type Picks } from '../workspace/picks';
 import { WhoBar } from '../workspace/WhoBar';
 import { HEAD_ROWS, colLetter, inspectXlsx, type SheetInfo } from './xlsx';
+import { SearchSelect } from '../ui/SearchSelect';
 import { EmptyState } from '../ui/topics';
 
 interface Draft extends TwoSided {
@@ -32,6 +33,7 @@ interface Draft extends TwoSided {
   row_mode: SheetTemplate['row_mode'];
 }
 
+const BLANK = '(leave blank)';
 const GROUPS = ['Provider', 'Location', 'Assignment', 'Other'] as const;
 
 function download(blob: Blob, name: string) {
@@ -190,7 +192,13 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
     }
   };
 
-  const groups = GROUPS.map((g) => ({ g, list: SHEET_SOURCES.filter((s) => s.group === g && (!facilityOnly || worksWithoutProvider(s.key))) })).filter((x) => x.list.length);
+  const groups = () => [
+    { label: '', options: [{ value: '', label: BLANK }] },
+    ...GROUPS.map((g) => ({
+      label: g, options: SHEET_SOURCES.filter((x) => x.group === g && (!facilityOnly || worksWithoutProvider(x.key)))
+        .map((x) => ({ value: x.key, label: `${x.key === SSN_FULL ? '⚠ ' : ''}${x.label}`, find: x.key })),
+    })).filter((g) => g.options.length),
+  ];
   const mappedCount = draft ? columns.filter((c) => draft.mapping[c.letter]).length : 0;
   const ssnMapped = draft ? Object.values(draft.mapping).includes(SSN_FULL) : false;
 
@@ -273,16 +281,8 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
                   <td><code>{c.letter}</code></td>
                   <td>{c.header}</td>
                   <td>
-                    <select aria-label={`Source for column ${c.letter}`} value={draft.mapping[c.letter] ?? ''} onChange={(e) => setMap(c.letter, e.target.value)}>
-                      <option value="">(leave blank)</option>
-                      {groups.map(({ g, list }) => (
-                        <optgroup key={g} label={g}>
-                          {list.map((s) => (
-                            <option key={s.key} value={s.key}>{s.key === SSN_FULL ? '⚠ ' : ''}{s.label}</option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                    <SearchSelect label={`Source for column ${c.letter}`} value={draft.mapping[c.letter] ?? ''} groups={groups}
+                      text={sheetSourceByKey(draft.mapping[c.letter] ?? '')?.label ?? (draft.mapping[c.letter] || BLANK)} onChange={(v) => setMap(c.letter, v)} />
                     {draft.auto.includes(c.letter) && <AutoTag />}
                   </td>
                 </tr>

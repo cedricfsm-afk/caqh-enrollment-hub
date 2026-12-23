@@ -70,14 +70,15 @@ describe('PDF form filler screen', () => {
     await u.upload(uploadInput(), pdfFile(await makeSampleForm(), 'SAMPLE_Test_Form.pdf'));
     expect(await screen.findByRole('status')).toHaveTextContent(/Found 23 fillable fields and auto-matched \d+/);
     // Auto-matched on upload by default; the full SSN never is.
-    expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');
-    expect(screen.getByLabelText('Source for SSN')).toHaveValue('');
+    expect(screen.getByLabelText('Source for Group NPI')).toHaveAttribute('data-value', 'location.group_npi');
+    expect(screen.getByLabelText('Source for SSN')).toHaveAttribute('data-value', '');
 
-    expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');
-    expect(screen.getByLabelText('Source for SSN')).toHaveValue('');
+    expect(screen.getByLabelText('Source for Group NPI')).toHaveAttribute('data-value', 'location.group_npi');
+    expect(screen.getByLabelText('Source for SSN')).toHaveAttribute('data-value', '');
     const auto = screen.getByRole('note', { name: 'Auto-suggested matches' });
     expect(auto).toHaveTextContent(/fields were matched automatically/);
-    await u.selectOptions(screen.getByLabelText('Source for SSN'), 'provider.ssn_full');
+    await u.click(screen.getByLabelText('Source for SSN'));
+    await u.keyboard('ssn unmasked{Enter}');
     expect(screen.getByText(/FULL SSN/)).toBeInTheDocument();
 
     await u.click(screen.getByRole('button', { name: 'Save Template' }));
@@ -105,9 +106,12 @@ describe('PDF form filler screen', () => {
     await screen.findByRole('table', { name: 'Field mapper' });
     await u.click(screen.getByRole('button', { name: 'Group / Facility only' }));
     expect(screen.queryByRole('button', { name: /^Providers:/ })).toBeNull();
-    expect(screen.getByLabelText('Source for Provider Last Name')).toHaveValue('');
-    expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');
-    expect(within(screen.getByLabelText('Source for SSN')).queryByRole('option', { name: /SSN \(FULL/ })).toBeNull();
+    expect(screen.getByLabelText('Source for Provider Last Name')).toHaveAttribute('data-value', '');
+    expect(screen.getByLabelText('Source for Group NPI')).toHaveAttribute('data-value', 'location.group_npi');
+    await u.click(screen.getByLabelText('Source for SSN'));
+    expect(screen.getByRole('option', { name: /Group NPI/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /SSN \(FULL/ })).toBeNull();
+    await u.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Generate PDF' })).toBeDisabled();
     await u.click(screen.getByRole('button', { name: 'Groups / Facilities: None' }));
     await u.click(await screen.findByRole('checkbox', { name: /North Austin/ }));
@@ -118,7 +122,7 @@ describe('PDF form filler screen', () => {
     const saved = await within(screen.getByRole('group', { name: 'Saved templates' })).findByRole('button', { name: 'SAMPLE Test Form' });
     expect((await db.pdf_templates.toArray())[0].fill_for).toBe('facility');
     await u.click(screen.getByRole('button', { name: 'Providers' }));
-    expect(screen.getByLabelText('Source for Provider Last Name')).toHaveValue('provider.legal_last_name');
+    expect(screen.getByLabelText('Source for Provider Last Name')).toHaveAttribute('data-value', 'provider.legal_last_name');
     await u.click(saved);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('It is set up for a group or facility only.'));
     expect(screen.getByRole('button', { name: 'Group / Facility only' })).toHaveAttribute('aria-pressed', 'true');
