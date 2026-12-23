@@ -26,7 +26,7 @@ test('phase 3 smoke: readiness pills, findings, pre-export gate, all local', asy
   await page.getByLabel('Facility/Group Name').selectOption('sample-loc-2');
   const matrix = page.getByRole('complementary', { name: 'Payer enrollment matrix' });
   const pill = matrix.getByRole('row', { name: /Medicare/ }).getByRole('button', { name: /Readiness BLOCKED/ });
-  await expect(pill).toHaveCSS('background-color', 'rgb(253, 228, 225)');
+  await expect(pill).toHaveCSS('color', 'rgb(164, 22, 26)'); // words, not a colored badge
   await pill.click();
   await expect(matrix.getByRole('list', { name: 'Medicare readiness issues' })).toContainText('Work history gap of 7 months');
 
