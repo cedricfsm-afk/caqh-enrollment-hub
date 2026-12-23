@@ -3,7 +3,7 @@ import { addCustomPayer, normState } from '../db/payers';
 import { TEMPLATE_LABELS } from '../export/presets';
 import type { PayerPreset } from '../model/types';
 
-const TEMPLATES: PayerPreset[] = ['commercial', 'tx_medicaid', 'medicare', 'none'];
+const TEMPLATES: PayerPreset[] = ['commercial', 'medicaid', 'tx_medicaid', 'medicare', 'none'];
 
 export function AddPayerDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');

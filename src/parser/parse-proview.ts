@@ -128,15 +128,22 @@ export const iso = (s?: string) => {
   return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : (s ?? '').trim();
 };
 
+/** The state most of the CAQH practice locations are in; the first listed wins a tie. '' when none is given. */
+export function homeState(locations: CaqhPracticeLocation[]): string {
+  const states = locations.map((l) => l.state.trim().toUpperCase()).filter((s) => /^[A-Z]{2}$/.test(s));
+  const count = (s: string) => states.filter((x) => x === s).length;
+  return states.reduce((best, s) => (count(s) > count(best) ? s : best), states[0] ?? '');
+}
+
 /**
  * Every active license, main one first. Active = status not inactive/expired, and
- * not past its expiration date. Main = TX, not an RN/LVN base license, practicing there.
+ * not past its expiration date. Main = the state they practice in, not an RN/LVN base license, practicing there.
  */
-export function activeLicenses(all: ProviderLicense[], today: string): ProviderLicense[] {
+export function activeLicenses(all: ProviderLicense[], today: string, home = ''): ProviderLicense[] {
   const active = all.filter((lic) => lic.number && !L.inactiveStatus.test(lic.status)
     && !(/^\d{4}-\d{2}-\d{2}$/.test(lic.exp_date) && lic.exp_date < today));
   const score = (lic: ProviderLicense) =>
-    (lic.state === 'TX' ? 8 : 0) + (/^(RN|LVN|LPN)$/i.test(lic.type) ? 0 : 4) + (lic.practicing === 'Yes' ? 2 : 0) + (/^active$/i.test(lic.status) ? 1 : 0);
+    (home && lic.state === home ? 8 : 0) + (/^(RN|LVN|LPN)$/i.test(lic.type) ? 0 : 4) + (lic.practicing === 'Yes' ? 2 : 0) + (/^active$/i.test(lic.status) ? 1 : 0);
   return active.sort((a, b) => score(b) - score(a));
 }
 
@@ -522,7 +529,8 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
     raw.board_cert_exp = get(board, L.boardExp);
   }
 
-  const licenses = activeLicenses(parseLicenses(ids), today);
+  const practiceLocations = parseLocations(sec.get('locations'));
+  const licenses = activeLicenses(parseLicenses(ids), today, homeState(practiceLocations));
   const dIdx = idx(ids, L.deaHave);
   if (dIdx >= 0) {
     const cds = idx(ids, L.deaEnd, dIdx);
@@ -548,7 +556,7 @@ export function parseProview(lines: TextLine[], today = todayIso()): ParseResult
 
   return {
     ok: true, ...buildProvider(raw, licenses, malpracticePolicies, forced), profile: parseProfile(sec, ids, spec),
-    practiceLocations: parseLocations(sec.get('locations')), workHistory: parseWork(sec.get('work')), licenses, malpracticePolicies,
+    practiceLocations, workHistory: parseWork(sec.get('work')), licenses, malpracticePolicies,
   };
 }
 

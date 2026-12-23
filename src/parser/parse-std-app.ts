@@ -4,7 +4,7 @@ import type { CaqhAddress, CaqhPracticeLocation, CaqhProfile, MalpracticePolicy,
 import { STD_APP_HEADER, STD_APP_LABELS as L } from './caqh-field-map';
 import type { TextCell, TextLine } from './extract';
 import type { ParseResult } from './parse-caqh';
-import { activeLicenses, attachGaps, buildProvider, iso, latestPolicies, year, yes, ym, type RawFields } from './parse-proview';
+import { activeLicenses, attachGaps, buildProvider, homeState, iso, latestPolicies, year, yes, ym, type RawFields } from './parse-proview';
 
 /*
  * CAQH "Provider Application" PDF: a filled paper form. Answers print in one font,
@@ -227,9 +227,15 @@ export function parseStdApp(lines: TextLine[], today = todayIso()): ParseResult 
     return ym(near.above(L.jobEnd));
   }).filter((d) => /^\d{4}-\d{2}$/.test(d)).sort();
 
-  // ---- DEA: Texas registration first, else the first listed ----
+  const locationNos = [...new Set(all.filter((s) => s.no === '4').map((s) => s.location))].sort((a, b) => a - b);
+  // The SSN is passed along so a location's Tax ID that is really the SSN is never kept.
+  const ssn = personal.right(L.ssn, 150);
+  const practiceLocations = locationNos.flatMap((no) => parseLocation(S(4, all.filter((s) => s.location === no)), no, digitsOnly(ssn ?? '')));
+  const licenses = activeLicenses(parseLicenses(ids), today, homeState(practiceLocations));
+
+  // ---- DEA: the registration for the main license's state first, else the first listed ----
   const deas = ids.split(L.deaNumber).filter((d) => d.above(L.deaNumber));
-  const dea = deas.find((d) => d.above(L.deaState)?.toUpperCase() === 'TX') ?? deas[0] ?? ids;
+  const dea = deas.find((d) => !!licenses[0]?.state && d.above(L.deaState)?.toUpperCase() === licenses[0].state) ?? deas[0] ?? ids;
   const cds = ids.split(L.cdsNumber).find((d) => d.above(L.cdsNumber));
 
   const answers = disc.labels.filter((c) => /^\d{1,2}\.$/.test(c.text)).map((c) => disc.yesNo(c)).filter(Boolean);
@@ -244,7 +250,7 @@ export function parseStdApp(lines: TextLine[], today = todayIso()): ParseResult 
   const raw: RawFields = {
     legal_last_name: personal.above(L.lastName), legal_first_name: personal.above(L.firstName), middle_name: personal.above(L.middleName), suffix: personal.above(L.suffix),
     gender: personal.ticked(L.male) ? 'Male' : personal.ticked(L.female) ? 'Female' : '',
-    dob: personal.right(L.dob, 150), ssn: personal.right(L.ssn, 150), individual_npi: ids.above(L.npi),
+    dob: personal.right(L.dob, 150), ssn, individual_npi: ids.above(L.npi),
     degree: school.above(L.schoolDegree) || providerType,
     caqh_id: header.match(STD_APP_HEADER.caqhId)?.[1], caqh_last_attest_date: header.match(STD_APP_HEADER.attestDate)?.[1],
     primary_specialty: specialty, board_certified: certified,
@@ -254,11 +260,9 @@ export function parseStdApp(lines: TextLine[], today = todayIso()): ParseResult 
     adverse_action_disclosed: answers.length ? (answers.includes('Yes') ? 'Yes' : 'No') : undefined,
   };
 
-  const licenses = activeLicenses(parseLicenses(ids), today);
   const malpracticePolicies = latestPolicies(parsePolicies(ins));
   const gaps = work.split(L.gapStart).map((g) => ({ start: ym(g.above(L.gapStart)), end: ym(g.above(L.gapEnd)), explanation: g.below(L.gapStart) }))
     .filter((g) => g.start || g.explanation);
-  const locationNos = [...new Set(all.filter((s) => s.no === '4').map((s) => s.location))].sort((a, b) => a - b);
 
   const med = { mcare: ids.yesNo(L.medicare), mcaid: ids.yesNo(L.medicaid) };
   const home = personal.address(L.homeStreet);
@@ -302,7 +306,7 @@ export function parseStdApp(lines: TextLine[], today = todayIso()): ParseResult 
   }
   return {
     ok: true, ...built, profile, licenses, malpracticePolicies,
-    practiceLocations: locationNos.flatMap((no) => parseLocation(S(4, all.filter((s) => s.location === no)), no, digitsOnly(raw.ssn ?? ''))),
+    practiceLocations,
     workHistory: attachGaps(parseJobs(work), gaps),
   };
 }

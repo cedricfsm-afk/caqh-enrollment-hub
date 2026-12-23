@@ -1,3 +1,5 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
 import { upsert } from '../db/repo';
 import { withoutCaqh, type Location, type Provider } from '../model/types';
 import { defaultText, isProviderDefault, providerDefaultValue } from '../model/defaults';
@@ -9,7 +11,8 @@ import { ExclusionHistory } from '../checks/ExclusionHistory';
 import { ContactCard } from './ContactCard';
 import { StateLicenses } from './StateLicenses';
 import { FieldCard } from './FieldCard';
-import { PROVIDER_CARDS } from './fields';
+import { fieldApplies, PROVIDER_CARDS } from './fields';
+import { cleanState, licensesOf } from '../model/credentials';
 import { flaggedFields } from './missing';
 import type { ReadinessStatus } from '../readiness/types';
 import { SsnField } from './SsnField';
@@ -40,6 +43,10 @@ export function ProviderPanel({ provider, locations, readiness }: {
     ...(isProviderDefault(provider, field) && !String(provider[field] ?? '') ? { [field]: providerDefaultValue(field) } : {}), field_confidence: { ...provider.field_confidence, [field]: 'confirmed' },
   }, 'ui');
 
+  const assigned = useLiveQuery(() => db.assignments.where('provider_id').equals(provider.provider_id).toArray(), [provider.provider_id]) ?? [];
+  const clinics = locations.filter((l) => assigned.some((a) => a.location_id === l.location_id));
+  const states = new Set([provider.primary_license_state, ...licensesOf(provider).map((l) => l.state), ...clinics.map((l) => l.service_state)].map(cleanState));
+
   // Shown here in plain text, not in the provider list, so the list stays quiet.
   const state = [readiness && `Enrollments: ${READY_TEXT[readiness]}`, flagged.size > 0 && `${flagged.size} missing`, withoutCaqh(provider) && 'No CAQH profile'].filter(Boolean).join(' · ');
 
@@ -54,7 +61,7 @@ export function ProviderPanel({ provider, locations, readiness }: {
         {PROVIDER_CARDS.map((card) => (
           <section className="card" key={card.title} aria-label={card.title}>
             <CardTitle title={card.title} />
-            {card.fields.filter((def) => !withoutCaqh(provider) || !def.field.startsWith('caqh_')).map((def) => (
+            {card.fields.filter((def) => fieldApplies(def, provider, states)).filter((def) => !withoutCaqh(provider) || !def.field.startsWith('caqh_')).map((def) => (
               <div key={def.field} className="field-wrap">
                 <FieldCard def={def} value={provider[def.field]} flagged={flagged.has(def.field)}
                   onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)}
