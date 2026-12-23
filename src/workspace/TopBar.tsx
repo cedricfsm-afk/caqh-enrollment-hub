@@ -34,6 +34,7 @@ interface Props {
   onImportPayers: () => void;
   onSample: () => void;
   onBackup: () => void;
+  onAutoBackup: () => void;
   onRestore: () => void;
   onSettings: () => void;
   onLock: () => void;
@@ -86,6 +87,7 @@ export function TopBar(p: Props) {
             <button type="button" aria-current={p.view === 'audit' ? 'page' : undefined} onClick={() => p.onView('audit')}>Audit Log</button>
             <hr />
             <span className="menu-head">Backup</span>
+            <button type="button" onClick={p.onAutoBackup}>Automatic Backups</button>
             <button type="button" onClick={p.onBackup}>Export Encrypted Backup</button>
             <button type="button" onClick={p.onRestore}>Restore Backup</button>
             <hr />

@@ -15,6 +15,7 @@ import { enrollmentKey, loadReadinessIndex } from '../readiness/batch';
 import { DuplicatesDialog } from '../readiness/DuplicatesDialog';
 import { loadSampleData } from '../sample/sample-data';
 import { AuditLogView } from '../audit/AuditLogView';
+import { AutoBackupDialog } from './AutoBackupDialog';
 import { BackupBanner } from './BackupBanner';
 import { BackupDialog } from './BackupDialog';
 import { EnrollmentMatrix } from './EnrollmentMatrix';
@@ -32,7 +33,7 @@ import { providerName } from '../expirations/items';
 const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default: m.EnrollImport })));
 const PayerImport = lazy(() => import('./PayerImport').then((m) => ({ default: m.PayerImport })));
 
-type Dialog = null | 'settings' | 'backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers';
+type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -99,6 +100,7 @@ export function Workspace() {
         view={view}
         todayCount={tasks?.filter((t) => t.when === 'now').length}
         onView={(v) => leave(() => { setFocus(null); setView(v); setTabClicks((n) => n + 1); })}
+        onAutoBackup={() => leave(() => setDialog('auto-backup'))}
         onBackup={() => leave(() => setDialog('backup'))} onRestore={() => leave(() => setDialog('restore'))}
         onSettings={() => leave(() => setDialog('settings'))} onLock={() => leave(lock)}
         onEditLocation={() => editLocation(locations.find((l) => l.location_id === locationId))}
@@ -147,6 +149,7 @@ export function Workspace() {
         </Suspense>
       )}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
+      {dialog === 'auto-backup' && <AutoBackupDialog onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (
         <BackupDialog mode={dialog === 'backup' ? 'export' : 'restore'} onClose={() => setDialog(null)} />
       )}

@@ -1,7 +1,10 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
+import { loadAuto, runAuto } from '../backup/auto';
 import { BACKUP_STATUS_EVENT, reminderReason, snoozeReminder } from '../backup/status';
+import { autoErrorText, pickAndSave } from './AutoBackupDialog';
 
-/** Amber reminder: > 7 days since the last backup or ≥ 15 edits. Rechecks on every edit and once a minute. */
+/** Amber reminder: > 7 days since the last backup or ≥ 15 edits. Rechecks on every edit and once a minute. A failed automatic backup shows first, with its fix. */
 export function BackupBanner({ onExport }: { onExport: () => void }) {
   const [reason, setReason] = useState(() => reminderReason());
   useEffect(() => {
@@ -15,6 +18,27 @@ export function BackupBanner({ onExport }: { onExport: () => void }) {
       window.clearInterval(t);
     };
   }, []);
+  const auto = useLiveQuery(loadAuto, []);
+  const [busy, setBusy] = useState(false);
+  if (auto?.on && auto.error) {
+    const missing = auto.error === 'missing';
+    const fix = async () => {
+      setBusy(true);
+      try {
+        await (missing ? pickAndSave() : runAuto({ force: true, ask: true }));
+      } catch { /* the banner stays, with the reason */ } finally {
+        setBusy(false);
+      }
+    };
+    return (
+      <div className="notice backup-banner" role="status" aria-label="Automatic backup problem">
+        <span><b>Automatic backup did not save.</b> {autoErrorText(auto.error, auto.folder)}</span>
+        <button type="button" className="primary" disabled={busy} onClick={() => void fix()}>
+          {auto.error === 'permission' ? 'Allow folder' : missing ? 'Choose folder' : 'Try again'}
+        </button>
+      </div>
+    );
+  }
   if (!reason) return null;
   return (
     <div className="notice backup-banner" role="status" aria-label="Backup reminder">
