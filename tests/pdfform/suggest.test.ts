@@ -12,7 +12,7 @@ describe('suggestMapping', () => {
       'Provider Last Name': 'provider.legal_last_name', 'Provider First Name': 'provider.legal_first_name',
       'Middle Initial': 'provider.middle_name', Degree: 'provider.degree', 'Date of Birth': 'provider.dob',
       'Individual NPI': 'provider.individual_npi', 'CAQH ID': 'provider.caqh_id',
-      'TX License Number': 'provider.primary_license_number', 'License Expiration Date': 'provider.primary_license_exp',
+      'State License Number': 'provider.primary_license_number', 'License Expiration Date': 'provider.primary_license_exp',
       'DEA Number': 'provider.dea_number', 'Group Name': 'location.group_name', 'Group NPI': 'location.group_npi',
       'Tax ID (TIN)': 'location.ein_tin', 'Practice Address': 'location.service_address_1', City: 'location.service_city',
       State: 'location.service_state', ZIP: 'location.service_zip', Phone: 'location.service_phone',

@@ -63,6 +63,7 @@ export const GETTERS: Record<string, Getter> = {
   Payer_MCO_Name: (r) => r.payer.name,
   Payer_Program: (r) => r.payer.name,
   TMHP_PEMS_Enrollment_Type: (r) => r.provider.tmhp_pems_enrollment_type,
+  Medicaid_ID: (r) => r.provider.medicaid_id,
   Medicaid_TPI_or_API: (r) => r.provider.medicaid_tpi_api || r.provider.medicaid_id,
   PECOS_Enrollment_Status: (r) => pecosStatus(r.provider),
   Medicare_PTAN: (r) => r.provider.ptan_medicare,
@@ -221,6 +222,25 @@ export const PRESETS: Record<ExportPreset, PresetDef> = {
       Recredential: 'Recredential', Termination: 'Term',
     },
   },
+  medicaid: {
+    id: 'medicaid',
+    label: 'State Medicaid & Medicaid plans (any state)',
+    fileStem: 'medicaid',
+    columns: cols('Action_Type,Effective_Date,Payer_MCO_Name,Medicaid_ID,Group_Legal_Name,DBA_Name,Group_TIN_EIN,Group_NPI_Type2,Individual_NPI_Type1,Provider_Last_Name,Provider_First_Name,Provider_Middle_Name,Degree_Suffix,DOB,SSN_Last4_Masked,Primary_Taxonomy_Code,Primary_Specialty,Secondary_Taxonomy_Code,State_License_State,State_License_Number,State_License_Effective_Date,State_License_Expiration_Date,DEA_Number,DEA_Expiration_Date,Malpractice_Carrier,Malpractice_Policy_No,Malpractice_Exp,CLIA_Number_If_Applicable,OIG_SAM_Exclusion_Check_YN,Service_Location_Name,Service_Address_1,Service_Address_2,Service_City,Service_State,Service_Zip,Service_County,Service_Phone,Service_Fax,Correspondence_Address_1,Correspondence_City,Correspondence_State,Correspondence_Zip,PayTo_Address_1,PayTo_City,PayTo_State,PayTo_Zip,Accepting_New_Patients_YN,Age_Range_Served,Office_Hours,After_Hours_Access_YN,Handicap_Accessible_YN,Languages_Spoken,Cultural_Competency_YN'),
+    required: [
+      ...CORE_REQUIRED, 'Action_Type', 'Payer_MCO_Name', 'SSN_Last4_Masked', 'Primary_Specialty',
+      'State_License_State', 'State_License_Number', 'State_License_Expiration_Date', 'OIG_SAM_Exclusion_Check_YN', 'Service_County',
+      'PayTo_Address_1', 'PayTo_City', 'PayTo_State', 'PayTo_Zip', 'Accepting_New_Patients_YN',
+    ],
+    requiredWhen: {
+      // The state gives the ID at first enrollment; rosters need it afterwards.
+      Medicaid_ID: (r) => r.enrollment.enrollment_action !== 'Initial',
+    },
+    actionCodes: {
+      Initial: 'New Enrollment', 'Add Location': 'Add Location', Update: 'Maintenance', Reassignment: 'Maintenance',
+      Recredential: 'Revalidation', Termination: 'Termination',
+    },
+  },
   tx_medicaid: {
     id: 'tx_medicaid',
     label: 'Texas Medicaid & MCO (TMHP, Superior, Molina, Amerigroup/Wellpoint)',
@@ -262,7 +282,7 @@ export const PRESETS: Record<ExportPreset, PresetDef> = {
   },
 };
 
-export const PRESET_ORDER: ExportPreset[] = ['commercial', 'tx_medicaid', 'medicare'];
+export const PRESET_ORDER: ExportPreset[] = ['commercial', 'medicaid', 'tx_medicaid', 'medicare'];
 
 /** Every column the app knows how to fill, A–Z: the choices in the layout editor. */
 export const COLUMN_CATALOG: string[] = Object.keys(GETTERS).sort();
@@ -272,7 +292,8 @@ const FALLBACK_TEMPLATE: ExportPreset = 'commercial';
 
 export const TEMPLATE_LABELS: Record<PayerPreset, string> = {
   commercial: 'Commercial',
-  tx_medicaid: 'Medicaid & MCO (Texas columns)',
+  medicaid: 'Medicaid (any state)',
+  tx_medicaid: 'Texas Medicaid',
   medicare: 'Medicare & Medicare Advantage',
   none: 'Blank (add columns yourself)',
 };

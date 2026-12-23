@@ -15,7 +15,7 @@ import { confirmDiscard } from '../ui/unsaved';
 import { DefaultsUsed } from '../workspace/DefaultsUsed';
 
 type Action = 'CSV' | 'TSV';
-const QUICK: PayerPreset[] = ['commercial', 'tx_medicaid', 'medicare'];
+const QUICK: PayerPreset[] = ['commercial', 'medicaid', 'tx_medicaid', 'medicare'];
 const payerLabel = (p: Payer) => (p.state ? `${p.name} (${p.state})` : p.name);
 /** Status filter entry for providers assigned to a location with no enrollment for the chosen payers. */
 const NO_ENROLLMENT = 'No enrollment';
@@ -172,7 +172,7 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
             <>
               <button type="button" className="link" onClick={() => choose(allPayers.map((p) => p.payer_id), true)}>All payers</button>
               <button type="button" className="link" onClick={() => choose(allPayers.map((p) => p.payer_id), false)}>Clear payers</button>
-              {QUICK.map((q) => (
+              {QUICK.filter((q) => allPayers.some((p) => p.preset === q)).map((q) => (
                 <button key={q} type="button" className="link"
                   onClick={() => choose(allPayers.filter((p) => p.preset === q).map((p) => p.payer_id), true)}>+ {TEMPLATE_LABELS[q].replace(/ \(.*\)$/, '')}</button>
               ))}

@@ -119,7 +119,7 @@ Keep the picked location and providers when switching.
 
 ### Roster Export `[Built]`
 
-- **One editable layout per payer:** add, remove and reorder columns, and mark columns required. The Commercial, Texas Medicaid and Medicare lists are only starting templates.
+- **One editable layout per payer:** add, remove and reorder columns, and mark columns required. The Commercial, Medicaid (any state), Texas Medicaid and Medicare lists are only starting templates.
 - Location, provider and payer pickers, "No enrollment" rows, one CSV per payer (zipped), Copy for Sheets, and yellow for blank required cells.
 - When `Termination` enrollments are left out because the provider is terminated, say how many and offer to include them. `[Built]`
 
@@ -243,6 +243,7 @@ Asked for by Cedric ("Build it all"). It widens the older "Texas license and one
 - **Tabs:** Today | Facility Info | Provider Info (home) | Expirations | Forms & Exports.
 - **Today** (`src/today/`): one list of what needs a person: exclusion matches, follow-ups, denials, packets ready to send, payer renewals (120 days ahead), expiring credentials (30 days ahead) and unfinished records. At most one line per enrollment. Monthly checks sit below it.
 - **Any state** (`src/model/credentials.ts`): readiness, rosters and forms use the license, DEA and state drug permit of the location's state. Texas Medicaid rules run only in Texas. Payers of other states are tucked away.
+- **No Texas-first rules** (12-23-2026, Cedric: "it has to be across all state"): a CAQH import takes the main license from the state most practice locations are in, and the DEA that matches it. New payers can use a Medicaid (any state) roster layout. Fields only Texas asks for (`state: 'TX'` in `src/workspace/fields.ts`) show only for a provider with a Texas license, clinic or saved value. The 14 pre-loaded payers are unchanged.
 - **Enrollments** (`src/enrollments/`): follow-up log, next follow-up date, days with the payer, renewal date (entered, or estimated from the payer's cycle: 60 months for Medicare and state Medicaid, else 36), and past requests.
 - **Checklists** (`src/checklists/`): documents by provider type, editable. They count as missing only after someone sets the type.
 - **Monthly checks** (`src/checks/`): the user downloads the OIG, SAM.gov or CMS file; the app compares it on the computer. A short OIG file is refused, so a cut-off download never reads as "clear".

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { extractLines } from '../../src/parser/extract';
 import { parseCaqh } from '../../src/parser/parse-caqh';
 import { PROVIEW_SAMPLE, makeProviewPdf } from '../../scripts/make-sample-caqh';
+import { activeLicenses, homeState } from '../../src/parser/parse-proview';
 import { fixture, pdfjs } from './pdf-node';
 
 const ab = (u: Uint8Array) => u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength) as ArrayBuffer;
@@ -41,6 +42,17 @@ describe('parseCaqh on the ProView print layout', () => {
       { state: 'TX', number: '900111', type: 'RN', status: 'Active', issue_date: '', exp_date: '2031-06-30', practicing: 'Yes' },
     ]);
     expect(r.confidence.primary_license_number).toBe('parsed');
+  });
+
+  it('takes the main license from the state they practice in, whichever state that is', () => {
+    const lic = (state: string, type = 'MD') => ({ state, number: `${state}1`, type, status: 'Active', issue_date: '', exp_date: '2031-01-01', practicing: 'Yes' as const });
+    const at = (...states: string[]) => homeState(states.map((state) => ({ name: '', address_1: '', address_2: '', city: '', state, zip: '', phone: '' })));
+    const all = [lic('TX'), lic('OH'), lic('FL', 'RN'), lic('FL')];
+    const main = (home: string) => activeLicenses(all, '2026-12-23', home).map((l) => `${l.state} ${l.type}`)[0];
+    expect(at('ohio', 'OH', 'FL', 'fl')).toBe('FL');
+    expect(at('OH', 'TX')).toBe('OH');
+    expect(at()).toBe('');
+    expect([main('FL'), main('OH'), main('TX'), main('')]).toEqual(['FL MD', 'OH MD', 'TX MD', 'TX MD']); // no clinic: first listed
   });
 
   it('keeps the latest malpractice policy and the one before it', async () => {
