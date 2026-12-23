@@ -9,6 +9,7 @@ Backups depend on remembering to click Export. Cedric wants them to happen by th
 ## Goals
 
 - A locked backup saves itself about every 12 hours of use, with no clicks once set up.
+- Each user chooses where backups go: a folder on their computer or a cloud folder (Cedric, 2026-12-23). They can change it any time.
 - Old copies are kept, so there is a version from before a mistake.
 - When a backup can't be saved, the app says so. It never fails silently.
 
@@ -36,14 +37,16 @@ Folder       Hub Backups          [Change folder]
 Last saved   12-23-2026, 9:14 AM
 Next due     12-23-2026, 9:14 PM
 
-Use a folder that syncs, such as one in iCloud Drive,
-so a backup survives a lost Mac.
+On this computer: any folder. Lost if the computer is lost.
+In the cloud: a folder in iCloud Drive, Google Drive,
+OneDrive or Dropbox. Survives a lost computer.
+
 Backups open with the app passcode you had that day.
 
                       [Back Up Now]  [Close]
 ```
 
-Before a folder is picked it shows only a short explanation and **Choose folder**. Picking one saves the first backup right away.
+Before a folder is picked it shows only the two choices explained and one **Choose folder** button; the same folder window reaches both. Picking one saves the first backup right away.
 
 If a backup fails, the existing amber banner says why and offers the fix: **Allow folder**, **Choose folder** or **Try again**.
 
@@ -62,11 +65,12 @@ If a backup fails, the existing amber banner says why and offers the fix: **Allo
 
 ## Limits
 
+- A cloud folder needs that service's own app on the computer. The hub never signs in to a cloud account; that app does the upload.
 - A synced folder puts the locked file on that sync service. It is only as strong as the passcode.
 - A new Mac needs the file and its passcode. A forgotten passcode can't be recovered.
 - Replace All from an old backup also removes good work done since. For one bad edit, use Undo in the Audit Log.
 - Up to about 12 hours of work can be lost. Back Up Now closes that gap.
-- Chrome blocks some folders, such as the top level of Documents or Downloads; a folder inside them is fine. iCloud Drive is allowed. Google Drive, OneDrive and Dropbox folders on a Mac are not confirmed.
+- Chrome blocks some folders, such as the top level of Documents or Downloads; a folder inside them is fine. Chrome's current source code allows iCloud Drive and the Mac's shared cloud folder location (`Library/CloudStorage`), used by Google Drive and others. Not yet tried on a real Mac.
 - If the browser data is wiped, the list of old copies is lost too, so files from before then are never cleared automatically.
 
 ## Size (measured with fake data)
