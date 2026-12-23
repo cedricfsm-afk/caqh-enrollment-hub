@@ -39,9 +39,10 @@ import { providerName } from '../expirations/items';
 
 const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default: m.EnrollImport })));
 const ProviderImport = lazy(() => import('./ProviderImport').then((m) => ({ default: m.ProviderImport })));
+const LocationImport = lazy(() => import('./LocationImport').then((m) => ({ default: m.LocationImport })));
 const PayerImport = lazy(() => import('./PayerImport').then((m) => ({ default: m.PayerImport })));
 
-type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers' | 'send-status';
+type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers' | 'locations' | 'send-status';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -106,6 +107,7 @@ export function Workspace() {
   });
   const addProvider = () => leave(() => setDialog('provider'));
   const importProviders = () => leave(() => setDialog('providers'));
+  const importLocations = () => leave(() => setDialog('locations'));
 
   return (
     <div
@@ -119,7 +121,7 @@ export function Workspace() {
       <TopBar
         locations={locations} locationId={locationId} onLocation={(id) => go({ locationId: id })}
         backTo={backTo && (backTo === true ? 'Back' : `Back to ${describe(backTo)}`)} forwardTo={forwardTo && `Forward to ${describe(forwardTo)}`}
-        onImportPdfs={() => leave(() => setDialog('caqh'))} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
+        onImportPdfs={() => leave(() => setDialog('caqh'))} onImportProviders={importProviders} onImportLocations={importLocations} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
         view={view}
         todayCount={tasks?.filter((t) => t.when === 'now').length}
         onView={(v) => leave(() => { setFocus(null); go({ view: v }); setTabClicks((n) => n + 1); })}
@@ -146,14 +148,14 @@ export function Workspace() {
             : view === 'expirations' ? <ExpirationsDashboard />
             : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
             : view === 'audit' ? <AuditLogView />
-            : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} />}
+            : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} onImport={importLocations} />}
         </main>
       ) : (
       <div className="panes">
         <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => { setFocus(null); go({ providerId: id }); }} onAdd={addProvider}
           duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
-          <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onSample={() => void loadSampleData()} onImportPdfs={() => leave(() => setDialog('caqh'))}
+          <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onImportLocations={importLocations} onSample={() => void loadSampleData()} onImportPdfs={() => leave(() => setDialog('caqh'))}
             onAddProvider={addProvider} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
           {provider ? <ProviderPanel provider={provider} locations={locations} readiness={readiness?.byProvider.get(provider.provider_id)}
             onLogins={() => { preset(LOGINS_PROVIDER, provider.provider_id); preset(LOGINS_SEARCH, ''); go({ view: 'logins' }, { top: true }); }} /> : <p className="empty">Select or add a provider.</p>}
@@ -180,6 +182,12 @@ export function Workspace() {
         <Suspense fallback={null}>
           <ProviderImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} onAddOne={() => setDialog('provider')}
             onOpen={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
+        </Suspense>
+      )}
+      {dialog === 'locations' && (
+        <Suspense fallback={null}>
+          <LocationImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} onAddOne={() => editLocation(blankLocation(newId()))}
+            onOpen={(id) => go({ view: 'facility', locationId: id }, { top: true })} />
         </Suspense>
       )}
       {dialog === 'enrollments' && (

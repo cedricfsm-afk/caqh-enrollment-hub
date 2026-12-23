@@ -16,8 +16,8 @@ import { SectionNav } from '../ui/SectionNav';
 const text = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
 
 /** Facility Info screen: every facility/group field with its own Copy button. */
-export function FacilityDetails({ location }: { location: Location | undefined }) {
-  if (!location) return <section className="facility" aria-label="Facility/Group details"><p className="empty">No Facility/Group yet. Add one with + Add Location.</p></section>;
+export function FacilityDetails({ location, onImport }: { location: Location | undefined; onImport?: () => void }) {
+  if (!location) return <section className="facility" aria-label="Facility/Group details"><p className="empty">No Facility/Group yet. Add one with + Add Location{onImport ? <>, or <button type="button" onClick={onImport}>Import a list</button></> : '.'}</p></section>;
   const l = applySameAsService(location);
   const listed = new Set(LOCATION_SECTIONS.flatMap((s) => s.fields));
   const sections = [...LOCATION_SECTIONS, { title: 'Other', fields: LOCATION_FIELDS.map((f) => f.field).filter((f) => !listed.has(f)) }];

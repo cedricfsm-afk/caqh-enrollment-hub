@@ -596,6 +596,8 @@ export type AuditAction =
   /** One entry for a whole Add Payers import. */
   | 'BULK_PAYER_IMPORT'
   | 'BULK_PROVIDER_IMPORT'
+  /** One entry for a whole Groups and Facilities import: added and updated locations. */
+  | 'BULK_LOCATION_IMPORT'
   /** One entry for a check of everyone against an exclusion list. */
   | 'EXCLUSION_CHECK'
   /** One entry for due dates read from the CMS revalidation list. */
