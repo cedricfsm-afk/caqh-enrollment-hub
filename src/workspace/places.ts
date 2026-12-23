@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { forgetScreens } from '../ui/remember';
 
-export type View = 'today' | 'facility' | 'workspace' | 'expirations' | 'forms' | 'audit';
+export type View = 'today' | 'facility' | 'workspace' | 'logins' | 'expirations' | 'forms' | 'audit';
 export type FormChoice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find';
 
 /** Where the user is: enough to open the same screen again. Holds ids only, never names. */

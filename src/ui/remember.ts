@@ -10,4 +10,7 @@ export function useRemembered<T>(key: string, initial: T | (() => T)): [T, Dispa
   return [value, setValue];
 }
 
+/** Sets what a screen will show when it opens next, e.g. a filter. */
+export const preset = (key: string, value: unknown): void => void kept.set(key, value);
+
 export const forgetScreens = (): void => kept.clear();

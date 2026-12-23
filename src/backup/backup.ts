@@ -5,6 +5,8 @@ import { clearBackupStatus } from './status';
 import { APP_VERSION } from '../version';
 import { fromB64, randomBytes, toB64 } from '../crypto/b64';
 import { IV_BYTES, SALT_BYTES, deriveKey } from '../crypto/kdf';
+import { openSecret, openWho } from '../logins/store';
+import type { ProviderLogin } from '../logins/types';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
 import { isoDate } from '../model/dates';
 import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, OwnershipInterest, Payer, PdfTemplate, Provider, SheetTemplate } from '../model/types';
@@ -22,6 +24,8 @@ type BackupProvider = Omit<Provider, 'ssn_encrypted'> & { ssn_plain: string };
 /** Owner SSNs travel as plain digits inside the encrypted file (the device key does not leave the device). */
 type BackupOwner = Omit<OwnershipInterest, 'ssn_encrypted'> & { ssn_plain: string };
 type BackupLocation = Omit<Location, 'ownership_interests'> & { ownership_interests?: BackupOwner[] };
+/** Logins travel readable inside the encrypted file, like SSNs. The two values are the JSON that is encrypted on the device. */
+type BackupLogin = Omit<ProviderLogin, 'who_encrypted' | 'secret_encrypted'> & { who_plain: string; secret_plain: string };
 type BackupTemplate = Omit<PdfTemplate, 'pdf_bytes'> & { pdf_b64: string };
 type BackupSheetTemplate = Omit<SheetTemplate, 'file_bytes'> & { file_b64: string };
 
@@ -40,11 +44,13 @@ export interface Payload {
   pdf_templates?: BackupTemplate[];
   /** Excel/CSV roster templates; older backups lack it (restore then leaves them alone). */
   sheet_templates?: BackupSheetTemplate[];
+  /** Provider logins; older backups lack it (restore then leaves them alone). */
+  logins?: BackupLogin[];
 }
 
 interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
 
-/** Full snapshot: everything but the local keyring. Holds plain SSNs, so it must only leave memory encrypted. */
+/** Full snapshot: everything but the local keyring. Holds plain SSNs and passwords, so it must only leave memory encrypted. */
 export async function buildPayload(): Promise<Payload> {
   const providers: BackupProvider[] = [];
   for (const { ssn_encrypted, ...p } of await db.providers.toArray()) {
@@ -58,6 +64,13 @@ export async function buildPayload(): Promise<Payload> {
     for (const { ssn_encrypted, ...o } of ownership_interests) owners.push({ ...o, ssn_plain: ssn_encrypted ? await decryptSsn(ssn_encrypted) : '' });
     locations.push({ ...rest, ownership_interests: owners });
   }
+  const logins: BackupLogin[] = [];
+  for (const l of await db.logins.toArray()) {
+    const { who_encrypted, secret_encrypted, ...rest } = l;
+    const who = who_encrypted && await openWho(l);
+    const secret = secret_encrypted && await openSecret(l);
+    logins.push({ ...rest, who_plain: who ? JSON.stringify(who) : '', secret_plain: secret ? JSON.stringify(secret) : '' });
+  }
   return {
     exported_at: new Date().toISOString(), app_version: APP_VERSION, providers,
     locations, assignments: await db.assignments.toArray(),
@@ -66,6 +79,7 @@ export async function buildPayload(): Promise<Payload> {
     meta: (await db.meta.bulkGet(BACKED_UP_META)).filter((r): r is MetaRow => !!r),
     pdf_templates: (await db.pdf_templates.toArray()).map(({ pdf_bytes, ...t }) => ({ ...t, pdf_b64: toB64(pdf_bytes) })),
     sheet_templates: (await db.sheet_templates.toArray()).map(({ file_bytes, ...t }) => ({ ...t, file_b64: toB64(file_bytes) })),
+    logins,
   };
 }
 
@@ -94,7 +108,7 @@ const isPayload = (p: unknown): p is Payload =>
 export type RestoreMode = 'replace' | 'merge';
 export type BackupError = 'wrong_passphrase' | 'corrupt' | 'unsupported_version';
 export type BackupKind = 'encrypted' | 'plain' | 'corrupt';
-export const BACKUP_TABLES = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log', 'pdf_templates', 'sheet_templates'] as const;
+export const BACKUP_TABLES = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log', 'pdf_templates', 'sheet_templates', 'logins'] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 export interface RestorePreview {
   /** Rows in the file, per table. */
@@ -157,7 +171,7 @@ export async function readBackup(file: Blob, passphrase = ''): Promise<ReadResul
 const rowsOf = (p: Payload): Record<BackupTable, Array<Record<string, unknown>>> => ({
   providers: p.providers, locations: p.locations, assignments: p.assignments, enrollments: p.enrollments,
   payers: p.payers, audit_log: p.audit_log, pdf_templates: p.pdf_templates ?? [],
-  sheet_templates: p.sheet_templates ?? [],
+  sheet_templates: p.sheet_templates ?? [], logins: p.logins ?? [],
 } as unknown as Record<BackupTable, Array<Record<string, unknown>>>);
 
 function rowKey(t: BackupTable, r: Record<string, unknown>): string | string[] {
@@ -217,8 +231,13 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
   const sheets = Array.isArray(payload.sheet_templates)
     ? payload.sheet_templates.map(({ file_b64, ...t }) => ({ ...t, file_bytes: fromB64(file_b64) }))
     : null;
+  const logins: ProviderLogin[] | null = Array.isArray(payload.logins) ? [] : null;
+  for (const { who_plain, secret_plain, ...l } of payload.logins ?? []) {
+    logins!.push({ ...l, who_encrypted: who_plain ? await encryptSsn(who_plain) : null, secret_encrypted: secret_plain ? await encryptSsn(secret_plain) : null,
+      ...(secret_plain ? {} : { has_password: false, has_notes: false, password_set_on: '' }) });
+  }
   const incoming: Record<BackupTable, Array<Record<string, unknown>>> = {
-    ...rowsOf(payload), providers, locations, pdf_templates: templates ?? [], sheet_templates: sheets ?? [],
+    ...rowsOf(payload), providers, locations, pdf_templates: templates ?? [], sheet_templates: sheets ?? [], logins: logins ?? [],
   } as unknown as Record<BackupTable, Array<Record<string, unknown>>>;
   const counts: Record<string, number> = {};
   try {
@@ -227,6 +246,7 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
         for (const t of BACKUP_TABLES) {
           if (t === 'pdf_templates' && !templates) { counts[t] = 0; continue; } // older backup: leave saved templates alone
           if (t === 'sheet_templates' && !sheets) { counts[t] = 0; continue; }
+          if (t === 'logins' && !logins) { counts[t] = 0; continue; }
           await tbl(t).clear();
           await tbl(t).bulkAdd(incoming[t]);
           counts[t] = incoming[t].length;

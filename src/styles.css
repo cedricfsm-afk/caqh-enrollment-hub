@@ -788,3 +788,24 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .ask-state { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); min-width: 9rem; } .provider .card > p.ask-open { font-size: 0.8125rem; }
 .auto-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s2); font-size: 0.8125rem; } .auto-note b { font-weight: 600; } .auto-note button { min-height: var(--control-sm); font-size: 0.75rem; }
 .pdf-map td:has(> .auto-tag) { white-space: nowrap; } .pdf-map td:has(> .auto-tag) select { width: calc(100% - 3.5rem); } .auto-tag { margin-left: var(--s2); }
+
+/* Logins: one table, grouped by provider. Usernames and passwords stay as dots until asked for. */
+.logins { padding: var(--s5); display: grid; align-content: start; gap: var(--s3); overflow: auto; } .logins > * { min-width: 0; }
+.logins-note { margin: 0; max-width: 75ch; font-size: 0.8125rem; text-wrap: pretty; } .logins .exp-filters :is(select, input[type=search]) { max-width: 16rem; }
+.login-table { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.login-table table { font-size: 0.8125rem; } .login-table :is(th, td) { padding: 3px var(--s3); vertical-align: middle; } .login-table tbody:last-child tr:last-child > * { border-bottom: 0; }
+.login-table thead th { background: var(--band); color: var(--muted); font-size: 0.75rem; font-weight: 600; padding-block: var(--s2); white-space: nowrap; }
+.login-table tbody th[scope=row] { font-weight: 400; padding-left: var(--s5); } .login-table th a { display: inline-flex; align-items: center; gap: var(--s1); } .login-table th a .icon { width: 13px; height: 13px; }
+.login-table .copy-value { overflow-wrap: anywhere; } .login-table .end { text-align: right; white-space: nowrap; } .login-table .end button + button { margin-left: var(--s1); }
+.login-group > th { padding-top: var(--s3); font-weight: 600; } .login-group > th > div { display: flex; align-items: center; gap: var(--s3); }
+.login-group button.link { padding: 0; border: 0; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 600; } .login-group button.link:hover { color: var(--brand); text-decoration: underline; }
+.login-group button.quiet { min-height: 1.625rem; padding: 0 var(--s2); font-size: 0.75rem; gap: var(--s1); }
+.login-value { display: inline-flex; align-items: center; gap: var(--s2); } .login-value code { font: 0.8125rem ui-monospace, Menlo, monospace; overflow-wrap: anywhere; } .login-value .dots { color: var(--muted); letter-spacing: .08em; }
+.view .login-table .copy .copy-btn { min-width: 1.75rem; min-height: 1.75rem; padding: 0 var(--s1); } .login-table .copy .copy-btn.idle:not(:hover) { border-color: transparent; background: none; }
+.login-notes td { white-space: pre-wrap; background: var(--bg); padding-block: var(--s2); }
+.masked { -webkit-text-security: disc; }
+.login-dialog .pass-row { display: flex; align-items: center; gap: var(--s2); } .login-dialog .pass-row label { flex: 1; } .login-dialog .pass-row button { min-height: 1.75rem; font-size: 0.8125rem; }
+.login-dialog .hint.beside { margin: 0 0 var(--s1) calc(10.5rem + var(--s3)); font-size: 0.8125rem; } .modal .form-section label.tall { align-items: start; }
+.login-dialog .row-actions { align-items: center; } .login-dialog .row-actions :is(.danger-quiet, p) { margin: 0 auto 0 0; }
+.login-dialog textarea { border: 1px solid var(--control-line); border-radius: var(--radius); resize: vertical; } .login-dialog textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+@media (max-width: 860px) { .login-table .saved { display: none; } .login-table :is(th, td) { padding-inline: var(--s2); } } /* Show and Edit stay in view in a half-screen window. */

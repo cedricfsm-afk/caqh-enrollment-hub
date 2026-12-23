@@ -35,7 +35,7 @@ export async function terminateProvider(provider: Provider, date: string, enroll
 }
 
 /** Terminate (soft: status + date, hidden from active rosters) or Delete (hard, logged so it can be undone). */
-export function ProviderActions({ provider, onDeleted }: { provider: Provider; onDeleted?: () => void }) {
+export function ProviderActions({ provider, onDeleted, onLogins }: { provider: Provider; onDeleted?: () => void; onLogins?: () => void }) {
   const [mode, setMode] = useState<null | 'terminate' | 'delete'>(null);
   const [date, setDate] = useState(todayIso());
   const terminated = isTerminated(provider);
@@ -45,6 +45,7 @@ export function ProviderActions({ provider, onDeleted }: { provider: Provider; o
   const ending = live.filter((x) => !off.has(x.key));
   return (
     <div className="provider-actions">
+      {onLogins && <button type="button" onClick={onLogins}>Logins</button>}
       {terminated && <span className="badge bad" data-testid="terminated-badge">Terminated {fmtDate(provider.termination_date ?? '')}</span>}
       {terminated
         ? <button type="button" onClick={() => void upsert('providers', { ...provider, status: 'Active', termination_date: '' }, 'ui')}>Reactivate</button>
@@ -76,7 +77,7 @@ export function ProviderActions({ provider, onDeleted }: { provider: Provider; o
       {mode === 'delete' && (
         <Modal label="Delete provider" onClose={() => setMode(null)}>
           <h2>Delete {name(provider)}?</h2>
-          <p>This removes the provider and their location assignments and payer enrollments.
+          <p>This removes the provider and their location assignments, payer enrollments and saved logins.
             A snapshot is saved in the Audit Log, so you can undo it there with Revert.</p>
           <p className="hint">To keep the record but take it off rosters, use Terminate instead.</p>
           <div className="row-actions">

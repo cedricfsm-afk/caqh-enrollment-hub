@@ -23,10 +23,11 @@ describe('Dexie v4 upgrade', () => {
     old.close();
     const db = new HubDB(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(await db.locations.get('a')).toMatchObject({ ein_tin: '991234567', group_name: 'SAMPLE A' });
     expect((await db.locations.get('b'))?.ein_tin).toBe('Pending');
     expect(await db.providers.count()).toBe(1);
+    expect(await db.logins.count()).toBe(0);
     db.close();
     await Dexie.delete(name);
   });

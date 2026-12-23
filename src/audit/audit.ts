@@ -1,6 +1,7 @@
 import { db } from '../db/db';
 import { BATCH_ENTITY, DELETE_PROVIDER_SOURCE, ENTITY_TABLES, logAction, logBatch, parseKey, remove, upsert, type EntityTable } from '../db/repo';
 import { toCsv } from '../export/format';
+import { LOGIN_SECRET_FIELDS } from '../logins/types';
 import { newId } from '../model/id';
 import { maskSsn } from '../model/ssn';
 import type { AuditAction, AuditEntry, EncryptedValue } from '../model/types';
@@ -34,7 +35,7 @@ export const laterChanges = (e: AuditEntry, all: AuditEntry[]): number =>
   all.filter((x) => x.entity_type === e.entity_type && x.entity_id === e.entity_id && x.timestamp > e.timestamp && !x.reverted).length;
 
 export type RevertResult =
-  | { ok: true; changed: boolean; ssnKept: boolean; readiness: ReadinessStatus | null }
+  | { ok: true; changed: boolean; ssnKept: boolean; loginKept: boolean; readiness: ReadinessStatus | null }
   | { ok: false; error: string };
 
 /**
@@ -52,11 +53,12 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   const key = parseKey(t, entry.entity_id);
   let changed = false;
   let ssnKept = false;
-  // Undoing a provider hard delete also brings back its assignments and enrollments.
+  let loginKept = false;
+  // Undoing a provider hard delete also brings back its assignments, enrollments and logins.
   const cascade = t === 'providers' && entry.action_type === 'DELETE' && entry.source === DELETE_PROVIDER_SOURCE
     ? (await db.audit_log.where('timestamp').belowOrEqual(entry.timestamp).toArray()).filter((x) => !x.reverted
-      && x.action_type === 'DELETE' && x.source === DELETE_PROVIDER_SOURCE && (x.entity_type === 'assignments' || x.entity_type === 'enrollments')
-      && x.entity_id.startsWith(`${entry.entity_id}|`))
+      && x.action_type === 'DELETE' && x.source === DELETE_PROVIDER_SOURCE && (x.entity_type === 'logins' ? (x.snapshot_before as { provider_id?: string } | null)?.provider_id === entry.entity_id
+        : (x.entity_type === 'assignments' || x.entity_type === 'enrollments') && x.entity_id.startsWith(`${entry.entity_id}|`)))
     : [];
   // The kept ciphertext only opens with this device's key (a snapshot from a restored backup may not): check before the transaction.
   const snapEnc = (entry.snapshot_before as Record<string, unknown> | null)?.ssn_encrypted as EncryptedValue | undefined;
@@ -64,7 +66,7 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   if (t === 'providers' && entry.action_type === 'DELETE' && snapEnc) {
     try { await decryptSsn(snapEnc); snapSsnOk = true; } catch { snapSsnOk = false; }
   }
-  await db.transaction('rw', [...new Set([db.table(t), db.assignments, db.enrollments, db.audit_log])], async () => {
+  await db.transaction('rw', [...new Set([db.table(t), db.providers, db.assignments, db.enrollments, db.logins, db.audit_log])], async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const current = (await (db.table(t) as any).get(key)) as Record<string, unknown> | undefined;
     const before = await db.audit_log.count();
@@ -77,6 +79,12 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
         snap.ssn_encrypted = current?.ssn_encrypted ?? null;
         snap.ssn_last4 = current?.ssn_last4 ?? '';
         ssnKept = !!current && current.ssn_last4 !== (entry.snapshot_before as Record<string, unknown>).ssn_last4;
+      }
+      // Same for a login: the log has no username or password to put back, so the current ones stay.
+      if (t === 'logins' && entry.action_type !== 'DELETE') {
+        const blank = { who_encrypted: null, secret_encrypted: null, has_password: false, has_notes: false, password_set_on: '' };
+        for (const f of LOGIN_SECRET_FIELDS) snap[f] = current ? current[f] : blank[f];
+        loginKept = entry.changes.some((c) => c.field === 'username or code contact' || c.field === 'password or notes');
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await upsert(t, snap as any, 'revert', 'REVERT');
@@ -92,7 +100,7 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   });
   const pid = t === 'providers' ? entry.entity_id : t === 'assignments' || t === 'enrollments' ? entry.entity_id.split('|')[0] : null;
   const readiness = pid ? (await loadReadinessIndex()).byProvider.get(pid) ?? null : null;
-  return { ok: true, changed, ssnKept, readiness };
+  return { ok: true, changed, ssnKept, loginKept, readiness };
 }
 
 const recordKey = (e: AuditEntry) => `${e.entity_type}:${e.entity_id}`;
@@ -112,7 +120,7 @@ export type RevertBatchResult = { ok: true; undone: number; kept: number } | { o
  * provider or location was deleted since.
  */
 export async function revertBatch(logId: string): Promise<RevertBatchResult> {
-  return db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.audit_log], async (): Promise<RevertBatchResult> => {
+  return db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.logins, db.audit_log], async (): Promise<RevertBatchResult> => {
     const head = await db.audit_log.get(logId);
     if (!head || !isBatchImport(head)) return { ok: false, error: 'Entry not found.' };
     if (head.reverted) return { ok: false, error: 'Already reverted.' };
@@ -122,9 +130,9 @@ export async function revertBatch(logId: string): Promise<RevertBatchResult> {
     const undoId = newId();
     let undone = 0;
     let kept = 0;
-    // A provider this import added stays, with their locations, once they have enrollments.
+    // A provider this import added stays, with their locations, once they have enrollments or logins.
     const added = new Set(parts.filter((e) => e.entity_type === 'providers' && e.action_type === 'CREATE').map((e) => e.entity_id));
-    const inUse = async (id: string) => added.has(id) && (await db.enrollments.where('provider_id').equals(id).count()) > 0;
+    const inUse = async (id: string) => added.has(id) && ((await db.enrollments.where('provider_id').equals(id).count()) > 0 || (await db.logins.where('provider_id').equals(id).count()) > 0);
     // Enrollments first, so an assignment can be checked for what still uses it.
     for (const e of [...parts.filter((x) => x.entity_type === 'enrollments'), ...parts.filter((x) => x.entity_type !== 'enrollments')]) {
       const t = e.entity_type as EntityTable;

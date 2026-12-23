@@ -29,7 +29,7 @@ export function FirstRun() {
     <form className="gate" onSubmit={submit}>
       <h1>Welcome to ProviderKeep</h1>
       <p>Everything you enter stays in this browser on this computer. Set a passcode to protect it.</p>
-      <p className="warning">If you forget this passcode, stored SSNs cannot be recovered. All other data stays available.</p>
+      <p className="warning">If you forget this passcode, stored SSNs and saved logins cannot be recovered. All other data stays available.</p>
       <label>New passcode<input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
       <label>Confirm passcode<input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
       {error && <p role="alert" className="error">{error}</p>}
