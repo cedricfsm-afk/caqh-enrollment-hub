@@ -121,11 +121,11 @@ export function Workspace() {
       ) : (
       <div className="panes">
         <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => { setFocus(null); setProviderId(id); }} onAdd={() => void addProvider()}
-          readiness={readiness?.byProvider} duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
+          duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
           <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onSample={() => void loadSampleData()} onImportPdfs={importFiles}
             onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
-          {provider ? <ProviderPanel provider={provider} locations={locations} /> : <p className="empty">Select or add a provider.</p>}
+          {provider ? <ProviderPanel provider={provider} locations={locations} readiness={readiness?.byProvider.get(provider.provider_id)} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">
           {provider && locationId ? <EnrollmentMatrix key={`${provider.provider_id}|${locationId}`} state={location?.service_state} focus={focus} who={providerName(provider)} where={location ? location.service_location_name || location.group_name : ''}

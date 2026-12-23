@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
@@ -20,8 +20,9 @@ beforeEach(async () => {
 });
 
 describe('roster sidebar', () => {
-  it('lists providers with name, NPI, license exp and missing badge', async () => {
+  it('lists only name, title and NPI; the open provider says what is missing', async () => {
     await upsert('providers', { ...blankProvider('incomplete'), legal_last_name: 'SAMPLE-Incomplete', legal_first_name: 'Ivy' }, 'ui');
+    const u = userEvent.setup();
     render(<Workspace />);
     const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
     const rows = await within(roster).findAllByRole('button', { name: /SAMPLE-/ });
@@ -29,11 +30,11 @@ describe('roster sidebar', () => {
     expect(rows).toHaveLength(5);
     expect(within(roster).getByRole('region', { name: 'No location assigned providers' })).toHaveTextContent('SAMPLE-Incomplete');
     const okafor = within(roster).getByRole('button', { name: /SAMPLE-Okafor, Daniel/ });
-    expect(okafor).toHaveTextContent('1456789019');
-    expect(okafor).toHaveTextContent(/Lic exp \d{2}-\d{2}-\d{4}/);
-    expect(within(okafor).queryByTestId('missing-badge')).toBeNull();
+    expect(okafor.textContent).toBe('SAMPLE-Okafor, Daniel, DONPI 1456789019');
     const ivy = within(roster).getByRole('button', { name: /SAMPLE-Incomplete, Ivy/ });
-    expect(within(ivy).getByTestId('missing-badge')).toHaveTextContent('5 missing');
+    expect(ivy).not.toHaveTextContent('missing');
+    await u.click(ivy);
+    await waitFor(() => expect(screen.getByTestId('provider-state')).toHaveTextContent('5 missing'));
   });
 
   it('filters by name or NPI, case-insensitively', async () => {
