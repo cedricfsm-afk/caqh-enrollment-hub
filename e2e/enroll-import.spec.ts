@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 const ORIGIN = 'http://localhost:4173';
 
@@ -10,9 +11,7 @@ test('import existing enrollments from a CSV file, then undo it; add payers from
     if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
   });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('enroll import pass');
-  await page.getByLabel('Confirm passcode').fill('enroll import pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'enroll import pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Rivera/ }).click();

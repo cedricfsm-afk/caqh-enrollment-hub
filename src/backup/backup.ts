@@ -1,6 +1,7 @@
 import { db } from '../db/db';
 import { keyOf } from '../db/repo';
-import { lock } from '../crypto/keyring';
+import { lock, recoveryCode, unwrapWith, wrapWith, type WrappedKey } from '../crypto/keyring';
+import { normalizeCode } from '../crypto/recovery-code';
 import { clearBackupStatus } from './status';
 import { APP_VERSION } from '../version';
 import { fromB64, randomBytes, toB64 } from '../crypto/b64';
@@ -48,7 +49,11 @@ export interface Payload {
   logins?: BackupLogin[];
 }
 
-interface Envelope { version: 1; encrypted: true; salt: string; iv: string; ciphertext: string }
+interface Envelope {
+  version: 1; encrypted: true; salt: string; iv: string; ciphertext: string;
+  /** The file's key again, locked by the recovery code. Missing in older files and when no code was made. */
+  recovery?: WrappedKey;
+}
 
 /** Full snapshot: everything but the local keyring. Holds plain SSNs and passwords, so it must only leave memory encrypted. */
 export async function buildPayload(): Promise<Payload> {
@@ -91,13 +96,14 @@ export async function fingerprint({ exported_at: _at, app_version: _v, ...data }
 export async function encryptPayload(payload: Payload, passphrase: string): Promise<Blob> {
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
-  const key = await deriveKey(passphrase, salt);
+  const code = await recoveryCode();
+  const key = await deriveKey(passphrase, salt, code !== null);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(payload)));
-  const env: Envelope = { version: 1, encrypted: true, salt: toB64(salt), iv: toB64(iv), ciphertext: toB64(ct) };
+  const env: Envelope = { version: 1, encrypted: true, salt: toB64(salt), iv: toB64(iv), ciphertext: toB64(ct), ...(code ? { recovery: await wrapWith(key, code) } : {}) };
   return new Blob([JSON.stringify(env)], { type: 'application/json' });
 }
 
-/** Full snapshot, encrypted under a backup passphrase. */
+/** Full snapshot, encrypted under a backup passphrase (and the recovery code, when there is one). */
 export const exportBackup = async (passphrase: string): Promise<Blob> => encryptPayload(await buildPayload(), passphrase);
 
 const isPayload = (p: unknown): p is Payload =>
@@ -151,13 +157,16 @@ export async function readBackup(file: Blob, passphrase = ''): Promise<ReadResul
   if (!env || typeof env !== 'object' || typeof env.ciphertext !== 'string') return { ok: false, error: 'corrupt' };
   if (env.version !== 1) return { ok: false, error: 'unsupported_version' };
 
-  let plain: ArrayBuffer;
+  const open = async (key: CryptoKey | null) => {
+    if (!key) return null;
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(env.iv) }, key, fromB64(env.ciphertext)).catch(() => null);
+  };
+  let plain: ArrayBuffer | null = null;
   try {
-    const key = await deriveKey(passphrase, fromB64(env.salt));
-    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(env.iv) }, key, fromB64(env.ciphertext));
-  } catch {
-    return { ok: false, error: 'wrong_passphrase' };
-  }
+    plain = await open(await deriveKey(passphrase, fromB64(env.salt)))
+      ?? await open(await unwrapWith(env.recovery, normalizeCode(passphrase)));
+  } catch { /* unreadable parts: same answer as a wrong passphrase */ }
+  if (!plain) return { ok: false, error: 'wrong_passphrase' };
   let payload: unknown;
   try {
     payload = JSON.parse(new TextDecoder().decode(plain));

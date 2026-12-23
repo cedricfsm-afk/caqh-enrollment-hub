@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 import { PDFDocument } from 'pdf-lib';
 import { readFileSync } from 'node:fs';
 
@@ -10,9 +11,7 @@ test('TSCA: recognized, mapped from CAQH data, SSN left unmapped, fills', async 
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage();
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('tsca test pass');
-  await page.getByLabel('Confirm passcode').fill('tsca test pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'tsca test pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();

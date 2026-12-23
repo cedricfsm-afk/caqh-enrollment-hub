@@ -4,20 +4,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import { IDLE_LOCK_MS, useIdleLock } from '../../src/app/useIdleLock';
 import { UpdateToast } from '../../src/app/UpdateToast';
+import { saveUsername } from '../../src/app/username';
+import { newRecoveryCode } from '../../src/crypto/recovery-code';
 import { db } from '../../src/db/db';
-import { LockedError, getDataKey, isPasscodeSet, lock, setupPasscode } from '../../src/crypto/keyring';
+import { LockedError, getDataKey, isPasscodeSet, lock, setRecoveryCode, setupPasscode } from '../../src/crypto/keyring';
 
 beforeEach(async () => {
+  sessionStorage.clear();
   lock();
   await db.delete();
   await db.open();
 });
 afterEach(() => vi.useRealTimers());
 
-const WARNING = 'If you forget this passcode, stored SSNs and saved logins cannot be recovered. All other data stays available.';
+const WARNING = 'Next you get a recovery code, in case you forget the passcode.';
 
 describe('first run', () => {
-  it('shows passcode setup with the exact warning', async () => {
+  it('shows passcode setup and says a recovery code comes next', async () => {
     render(<App />);
     expect(await screen.findByText(WARNING)).toBeInTheDocument();
   });
@@ -35,6 +38,7 @@ describe('first run', () => {
   it('rejects mismatched confirmation, then accepts a valid passcode', async () => {
     const u = userEvent.setup();
     render(<App />);
+    await u.type(await screen.findByLabelText('Username'), 'Test User');
     await u.type(await screen.findByLabelText('New passcode'), 'long enough');
     await u.type(screen.getByLabelText('Confirm passcode'), 'long enougH');
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));
@@ -43,6 +47,7 @@ describe('first run', () => {
     await u.type(screen.getByLabelText('Confirm passcode'), 'long enough');
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));
     await waitFor(async () => expect(await isPasscodeSet()).toBe(true));
+    await u.click(await screen.findByRole('button', { name: 'Do this later' }));
     expect(await screen.findByTestId('workspace', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });
@@ -50,6 +55,8 @@ describe('first run', () => {
 describe('lock screen', () => {
   it('shows when a passcode exists and unlocks with it', async () => {
     await setupPasscode('long enough');
+    await saveUsername('Test User');
+    await setRecoveryCode(newRecoveryCode());
     lock();
     const u = userEvent.setup();
     render(<App />);

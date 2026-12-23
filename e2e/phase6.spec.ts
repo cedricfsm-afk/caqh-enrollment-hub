@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 const ORIGIN = 'http://localhost:4173';
 
@@ -12,9 +13,7 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
     if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
   });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('phase six pass');
-  await page.getByLabel('Confirm passcode').fill('phase six pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'phase six pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
@@ -76,9 +75,7 @@ test('phase 6 smoke: backup banner, audit diff + revert, CSV, plain-JSON merge, 
   await settings.getByLabel('Type DELETE to confirm').fill('DELETE');
   await settings.getByRole('button', { name: 'Clear All Data' }).click();
   await expect(page.getByLabel('New passcode')).toBeVisible();
-  await page.getByLabel('New passcode').fill('phase six again');
-  await page.getByLabel('Confirm passcode').fill('phase six again');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'phase six again');
   await expect(page.getByTestId('workspace')).toBeVisible();
   await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(0);
   await expect(banner).toHaveCount(0);

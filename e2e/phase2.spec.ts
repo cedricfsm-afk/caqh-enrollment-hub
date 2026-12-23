@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 import JSZip from 'jszip';
 
 const ORIGIN = 'http://localhost:4173';
@@ -13,9 +14,7 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
     if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
   });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('phase two pass');
-  await page.getByLabel('Confirm passcode').fill('phase two pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'phase two pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations

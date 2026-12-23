@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 test('jump buttons bring a far section into view, below the pinned header', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('jump test pass');
-  await page.getByLabel('Confirm passcode').fill('jump test pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'jump test pass');
   await page.getByRole('button', { name: 'Load sample data' }).click();
 
   const details = page.getByRole('region', { name: 'Provider details' });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { setUp } from './setup';
 
 const ORIGIN = 'http://localhost:4173';
 const FIXTURE = 'tests/fixtures/caqh_sample_a.pdf';
@@ -12,9 +13,7 @@ function guardNetwork(page: Page, offenders: string[]) {
 
 async function setPasscode(page: Page, pass: string) {
   await page.goto('/');
-  await page.getByLabel('New passcode').fill(pass);
-  await page.getByLabel('Confirm passcode').fill(pass);
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, pass);
   await expect(page.getByTestId('workspace')).toBeVisible();
 }
 

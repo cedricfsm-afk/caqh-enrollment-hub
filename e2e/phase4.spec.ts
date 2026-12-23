@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 const ORIGIN = 'http://localhost:4173';
 
@@ -12,9 +13,7 @@ test('phase 4 smoke: expirations KPIs, calendar, inline edit, CSV + PHI-free ics
     if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
   });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('phase four pass');
-  await page.getByLabel('Confirm passcode').fill('phase four pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'phase four pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();

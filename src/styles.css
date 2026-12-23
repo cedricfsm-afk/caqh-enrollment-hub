@@ -789,6 +789,22 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .auto-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s2); font-size: 0.8125rem; } .auto-note b { font-weight: 600; } .auto-note button { min-height: var(--control-sm); font-size: 0.75rem; }
 .pdf-map td:has(> .auto-tag) { white-space: nowrap; } .pdf-map td:has(> .auto-tag) select { width: calc(100% - 3.5rem); } .auto-tag { margin-left: var(--s2); }
 
+/* Username, forgotten passcode, recovery code */
+.gate button.link { background: none; border-color: transparent; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+.gate-form, .account-form, .recovery-code { display: grid; gap: var(--s3); } .recovery-code p { margin: 0; }
+.gate label.inline, .recovery-code label.inline { display: flex; align-items: center; gap: var(--s2); }
+.recovery-value { border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--select-bg); padding: var(--s3); }
+.recovery-value .copy { width: 100%; justify-content: space-between; } .recovery-value .copy-value { font: 600 1.125rem/1.5 ui-monospace, Menlo, monospace; max-width: 15ch; white-space: normal; overflow: visible; user-select: all; }
+.recovery-actions { display: flex; flex-wrap: wrap; gap: var(--s2); } .code-input { font-family: ui-monospace, Menlo, monospace; text-transform: uppercase; }
+.start-over { border-top: 1px solid var(--line); padding-top: var(--s3); } .start-over summary { cursor: pointer; } .start-over > :not(summary) { margin-top: var(--s3); }
+.account { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s3); min-width: 0; } .account > p { margin: 0; } .account > p:empty { display: none; }
+.account-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s3); } .account-row > :nth-child(2) { font-size: 0.8125rem; }
+.account-form { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); background: var(--bg); } .account-form p { margin: 0; }
+.appbar .username { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bar-muted); }
+@media (max-width: 1399px) { .appbar .username { display: none; } }
+.print-sheet { display: none; }
+@media print { body:has(.print-sheet) * { visibility: hidden; } body .print-sheet { display: block; visibility: visible; position: fixed; inset: 0; margin: 0; padding: 2rem; background: #fff; color: #000; font: 1rem/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; } }
+
 /* Logins: one table, grouped by provider. Usernames and passwords stay as dots until asked for. */
 .logins { padding: var(--s5); display: grid; align-content: start; gap: var(--s3); overflow: auto; } .logins > * { min-width: 0; }
 .logins-note { margin: 0; max-width: 75ch; font-size: 0.8125rem; text-wrap: pretty; } .logins .exp-filters :is(select, input[type=search]) { max-width: 16rem; }

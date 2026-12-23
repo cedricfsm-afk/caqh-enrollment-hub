@@ -8,7 +8,7 @@ import { hasSessionPasscode, sessionPasscode } from '../crypto/keyring';
 import { Modal } from '../ui/Modal';
 
 const RESTORE_ERRORS = {
-  wrong_passphrase: 'That backup passphrase is not right.',
+  wrong_passphrase: 'That passphrase or recovery code is not right.',
   corrupt: 'This file is damaged or is not a ProviderKeep backup.',
   unsupported_version: 'This backup was made by a newer version of ProviderKeep.',
 };
@@ -61,7 +61,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
         if (!r.ok && r.error === 'wrong_passphrase' && reuse) {
           // Older backups may use a different passphrase: ask for it.
           setUseApp(false);
-          return setMsg('This backup does not use your app passcode. Enter its backup passphrase.');
+          return setMsg('This backup does not use your app passcode. Enter its backup passphrase or your recovery code.');
         }
         if (!r.ok) return setMsg(RESTORE_ERRORS[r.error]);
         setPayload(r.payload);
@@ -131,12 +131,12 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
     <Modal label={mode === 'export' ? 'Export backup' : 'Restore backup'} onClose={onClose} onSubmit={submit}>
       <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Restore Backup'}</h2>
       {mode === 'export'
-        ? <p>{reuse ? 'The backup is encrypted with your app passcode. You will need it to restore.' : 'Choose a backup passphrase. You will need it to restore. It can differ from your app passcode.'}</p>
+        ? <p>{reuse ? 'The backup is encrypted with your app passcode. You need it, or your recovery code, to restore.' : 'Choose a backup passphrase. You need it, or your recovery code, to restore. It can differ from your app passcode.'}</p>
         : <p>Pick a backup file. You will see what is in it before anything changes.</p>}
       {mode === 'restore' && (
         <label>Backup file<input type="file" accept=".json,application/json" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} /></label>
       )}
-      {mode === 'restore' && kind === 'encrypted' && <p className="hint">{reuse ? 'Encrypted backup: your app passcode will be tried.' : 'Encrypted backup: enter its passphrase.'}</p>}
+      {mode === 'restore' && kind === 'encrypted' && <p className="hint">{reuse ? 'Encrypted backup: your app passcode will be tried.' : 'Encrypted backup: enter its passphrase or your recovery code.'}</p>}
       {askPass && canReuse && (
         <label className="inline">
           <input type="checkbox" checked={useApp} onChange={(e) => { setUseApp(e.target.checked); setMsg(''); }} />

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 const ORIGIN = 'http://localhost:4173';
 const TSCA = fileURLToPath(new URL('../tests/fixtures/tsca_blank.pdf', import.meta.url));
@@ -12,9 +13,7 @@ test('first-run card ticks itself off; a form lists its defaults; terminating li
     if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== ORIGIN) offenders.push(r.url());
   });
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('safeguards pass');
-  await page.getByLabel('Confirm passcode').fill('safeguards pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'safeguards pass');
 
   const card = page.getByRole('region', { name: 'Get started' });
   await card.getByRole('button', { name: 'Load sample data' }).click();

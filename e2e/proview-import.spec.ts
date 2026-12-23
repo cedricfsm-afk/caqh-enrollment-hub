@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 // Synthetic copies of the two real CAQH PDF layouts (fake values only). PROVIEW_PDF tries a local file instead.
 const LAYOUTS = process.env.PROVIEW_PDF ? [['local', process.env.PROVIEW_PDF, '']] : [
@@ -8,9 +9,7 @@ const LAYOUTS = process.env.PROVIEW_PDF ? [['local', process.env.PROVIEW_PDF, ''
 
 for (const [layout, file, name] of LAYOUTS) test(`imports a CAQH ${layout} PDF`, async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('proview passcode');
-  await page.getByLabel('Confirm passcode').fill('proview passcode');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'proview passcode');
   await expect(page.getByTestId('workspace')).toBeVisible();
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   await page.getByRole('button', { name: /CAQH PDFs/ }).click();

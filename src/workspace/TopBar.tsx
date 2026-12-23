@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useUsername } from '../app/username';
 import type { Location } from '../model/types';
 import type { View } from './places';
 import { CopyButton } from '../ui/CopyButton';
@@ -48,6 +49,7 @@ interface Props {
 
 export function TopBar(p: Props) {
   const loc = p.locations.find((l) => l.location_id === p.locationId);
+  const username = useUsername();
   const ref = useRef<HTMLElement>(null);
   // Dialogs open below the (pinned) top bar: publish its height for the CSS.
   useEffect(() => {
@@ -102,6 +104,7 @@ export function TopBar(p: Props) {
             <button type="button" onClick={p.onSample}>Load Synthetic Sample Data</button>
           </Disclosure>
           <span className="divider" aria-hidden="true" />
+          {username && <span className="username" title={username}>{username}</span>}
           <button type="button" className="icon-btn" aria-label="Settings" title="Settings" onClick={p.onSettings}><GearIcon /></button>
           <button type="button" className="icon-btn" aria-label="Lock" title="Lock" onClick={p.onLock}><LockIcon /></button>
         </div>

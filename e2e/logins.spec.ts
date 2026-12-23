@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { setUp } from './setup';
 
 test('logins: save, find from the provider, show, copy, edit, delete and undo', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.clock.install();
   await page.goto('/');
-  await page.getByLabel('New passcode').fill('logins pass');
-  await page.getByLabel('Confirm passcode').fill('logins pass');
-  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await setUp(page, 'logins pass');
   await page.getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ }).click();
