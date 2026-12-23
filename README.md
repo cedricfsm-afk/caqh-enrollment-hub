@@ -33,3 +33,9 @@ New versions show a "Reload to update" toast; the app never reloads mid-edit.
 ## Hosting (GitHub Pages)
 
 `.github/workflows/deploy-pages.yml` builds with `BASE_PATH=/caqh-enrollment-hub/`, runs the unit tests and deploys `dist` on every push to `main`. One-time setup: repo Settings → Pages → Source: **GitHub Actions**. Live at https://cedricfsm-afk.github.io/caqh-enrollment-hub/. Data still stays only in each user's browser.
+
+## Copyright
+
+This is not open-source software. The code is public to view, but it may not be copied, changed, shared, sold or reused without written permission from the owner. See [LICENSE](LICENSE).
+
+Outside libraries keep their own licenses, listed in [THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt).
