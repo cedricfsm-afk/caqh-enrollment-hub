@@ -9,8 +9,8 @@ import { Modal } from '../ui/Modal';
 
 const RESTORE_ERRORS = {
   wrong_passphrase: 'That backup passphrase is not right.',
-  corrupt: 'This file is damaged or is not a hub backup.',
-  unsupported_version: 'This backup was made by a newer version of the hub.',
+  corrupt: 'This file is damaged or is not a ProviderKeep backup.',
+  unsupported_version: 'This backup was made by a newer version of ProviderKeep.',
 };
 
 const TABLE_LABELS: Record<string, string> = {

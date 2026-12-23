@@ -27,8 +27,8 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'CAQH Enrollment Hub',
-        short_name: 'Enrollment Hub',
+        name: 'ProviderKeep',
+        short_name: 'ProviderKeep',
         start_url: base,
         scope: base,
         display: 'standalone',
