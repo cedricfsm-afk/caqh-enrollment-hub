@@ -1,21 +1,21 @@
 :root {
-  --ink: #1b2624; --muted: #56635f; --line: #dedfd6; --control-line: #c0c5ba; --bg: #f7f6f1; --panel: #fff;
-  --brand: #17605c; --brand-ink: #fff;
-  /* App bar and gate screens: deep pine, with sand gold for where you are and the one main action. */
-  --bar: #123f3d; --bar-ink: #fff; --bar-muted: #b4d0cc; --bar-soft: rgba(255,255,255,.1); --bar-soft-hover: rgba(255,255,255,.18); --bar-control: rgba(255,255,255,.28);
-  --accent-ink: #123f3d; --gate: var(--bar); --gate-ink: #fff; --accent: #eec27a; --accent-hover: #f6d298; --review: #fff6c7; --review-line: #e2c94a;
+  --ink: #18222f; --muted: #536074; --line: #dce2eb; --control-line: #b9c4d3; --bg: #f5f7fb; --panel: #fff;
+  --brand: #1f4f94; --brand-ink: #fff;
+  /* App bar and gate screens: deep blue, with sky blue for where you are and the one main action. Never gold: it reads as the warning color. */
+  --bar: #17335c; --bar-ink: #fff; --bar-muted: #bccde6; --bar-soft: rgba(255,255,255,.1); --bar-soft-hover: rgba(255,255,255,.18); --bar-control: rgba(255,255,255,.28);
+  --accent-ink: #17335c; --gate: var(--bar); --gate-ink: #fff; --accent: #bcd7ff; --accent-hover: #d6e6ff; --review: #fff6c7; --review-line: #e2c94a;
   /* Status: one hue per meaning; -bg tints and -line borders pair with the ink. */
   --ok: #146c2e; --ok-bg: #dcf5e3; --ok-line: #9fd9b0;
   --warn: #7a4b00; --warn-bg: #fff1d1; --warn-line: #f0c766;
   --bad: #a4161a; --bad-bg: #fde4e1; --bad-line: #f2a39b;
-  --info: #1d5fa8; --info-bg: #e1edfb; --select-bg: #e2efed; --chip-bg: #e9eae2; --band: #eef0e8; --blank: #fff8cf;
+  --info: #0b6a80; --info-bg: #dcf0f4; --select-bg: #e4edfa; --chip-bg: #e5eaf2; --band: #ebf0f7; --blank: #fff8cf;
   --soon: #9a3412; --soon-bg: #ffe8d6;
   --violet: #5846ad; --violet-bg: #ebe8fb;
-  --scrim: rgba(14, 36, 34, .45);
+  --scrim: rgba(15, 28, 48, .45);
   /* Spacing (4px base), control size, radius: shared by every bar, card and control. */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
   --control-h: 2rem; --control-sm: 1.625rem; --radius: 6px; --gutter: var(--s4);
-  --brand-hover: #0f4b48; --bar-line: rgba(255,255,255,.16);
+  --brand-hover: #173d74; --bar-line: rgba(255,255,255,.16);
   font: 87.5%/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   color: var(--ink); background: var(--bg); color-scheme: light; accent-color: var(--brand);
 }
