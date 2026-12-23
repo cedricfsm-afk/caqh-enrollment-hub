@@ -38,6 +38,8 @@ async function wrapAndStore(key: CryptoKey, passcode: string) {
 }
 
 export const isPasscodeSet = async (): Promise<boolean> => (await readKeyring()) !== undefined;
+/** Changes whenever the passcode does. The salt is not secret. */
+export const keyringId = async (): Promise<string> => (await readKeyring())?.salt ?? '';
 export const isUnlocked = (): boolean => dataKey !== null;
 
 export async function setupPasscode(passcode: string): Promise<void> {
