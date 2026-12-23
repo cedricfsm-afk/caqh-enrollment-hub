@@ -67,6 +67,15 @@ const RULES: Array<[RegExp, string]> = [
   [/\b(date|signed date|today)\b/, TODAY],
 ];
 
+/** "Reference 2 phone" and the like. Without this, a reference's boxes would be offered the clinic's own phone and address. */
+const REF_PARTS: Array<[RegExp, string]> = [[/\be ?mail\b/, 'email'], [/\bfax\b/, 'fax'], [/\b(phone|telephone)\b/, 'phone'], [/\bcity\b/, 'city'], [/\bstate\b/, 'state'], [/\b(zip|postal)\b/, 'zip'], [/\b(address|street)\b/, 'street'], [/\bname\b/, 'name']];
+function referenceKey(n: string): string | undefined {
+  if (!/\breferences?\b/.test(n) || /\breference (number|no|id)\b/.test(n)) return undefined;
+  const no = n.match(/\breferences? ?([1-3])\b/)?.[1] ?? n.match(/\b([1-3])$/)?.[1];
+  const part = REF_PARTS.find(([re]) => re.test(n))?.[1];
+  return no && part ? `caqh.ref.${Number(no) - 1}.${part}` : '';
+}
+
 /** Splits camelCase, snake_case, dotted names into lower-case words. */
 export const normalize = (name: string): string =>
   name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za-z0-9]+/g, ' ').trim().toLowerCase();
@@ -87,7 +96,7 @@ export function suggestMapping(fields: PdfFieldInfo[], current: Mapping = {}): M
   for (const f of tsca ? [] : fields) {
     if (out[f.name]) continue;
     const n = normalize(f.name);
-    const hit = RULES.find(([re]) => re.test(n))?.[1];
+    const hit = referenceKey(n) ?? RULES.find(([re]) => re.test(n))?.[1];
     // A tick box only takes a Yes/No source.
     const box = f.type === 'checkbox' || f.type === 'radio';
     if (hit && hit !== SSN_FULL && KNOWN.has(hit) && (!box || KIND.get(hit) === 'yesno')) out[f.name] = hit;

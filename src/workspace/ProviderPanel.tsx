@@ -16,6 +16,8 @@ import { cleanState, licensesOf } from '../model/credentials';
 import { flaggedFields } from './missing';
 import type { ReadinessStatus } from '../readiness/types';
 import { SsnField } from './SsnField';
+import { DisclosuresCard } from './DisclosuresCard';
+import { EducationCard, ReferencesCard } from './ApplicationLists';
 import { WorkHistoryEditor } from './WorkHistoryEditor';
 import { ProviderActions } from './ProviderActions';
 import { HospitalPrivilegesEditor, TaxonomiesEditor } from './ProviderLists';
@@ -87,6 +89,9 @@ export function ProviderPanel({ provider, locations, readiness }: {
       <ProviderDocuments key={`doc-${provider.provider_id}`} provider={provider} />
       <CaqhCredentialsCard provider={provider} />
       <WorkHistoryEditor provider={provider} />
+      <EducationCard provider={provider} />
+      <ReferencesCard provider={provider} />
+      <DisclosuresCard provider={provider} />
       <TaxonomiesEditor provider={provider} />
       <HospitalPrivilegesEditor provider={provider} />
       <CaqhLocationsCard provider={provider} locations={locations} />

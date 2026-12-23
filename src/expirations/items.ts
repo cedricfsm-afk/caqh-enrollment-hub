@@ -1,5 +1,6 @@
 import { addDays, fmtDate, todayIso } from '../model/dates';
 import { MAIN_DEA, cdsList, deaApplies, deaList, licensesOf } from '../model/credentials';
+import { facilityDocs, type ChecklistEdits } from '../checklists/store';
 import { recredDue } from '../enrollments/lifecycle';
 import { GROUP_DOC_TYPES, isTerminated, type Enrollment, type Location, type Payer, type Provider } from '../model/types';
 import type { ReadinessIndex } from '../readiness/batch';
@@ -154,12 +155,12 @@ export function collectExpirations(providers: Provider[], locations: Location[],
 }
 
 /**
- * Documents not on file that a payer needs, taken from the readiness findings (rules `doc.*`).
+ * Documents not on file that a payer needs, taken from the readiness findings (rules `doc.*`), plus what a facility's own checklist needs.
  * One row per document: a provider document once per provider, a group document once per location.
  * A document on file but past its date is a dated item (Expired), not a missing one.
  */
 export function collectMissingDocs(
-  providers: Provider[], locations: Location[], enrollments: Enrollment[], readiness: Pick<ReadinessIndex, 'byEnrollment'>,
+  providers: Provider[], locations: Location[], enrollments: Enrollment[], readiness: Pick<ReadinessIndex, 'byEnrollment'>, checklists: ChecklistEdits = {},
 ): ExpirationItem[] {
   const prov = new Map(providers.map((p) => [p.provider_id, p]));
   const loc = new Map(locations.map((l) => [l.location_id, l]));
@@ -183,6 +184,17 @@ export function collectMissingDocs(
         ...(group
           ? { provider_id: null, location_id: l.location_id, owner: locationName(l), initials: 'Group', npi: l.group_npi }
           : { provider_id: p.provider_id, location_id: null, owner: providerName(p), initials: initialsOf(p), npi: p.individual_npi }),
+      });
+    }
+  }
+  // A facility that enrolls as itself needs its own papers, whether or not any provider is enrolled there.
+  for (const l of locations) {
+    for (const doc of facilityDocs(l, checklists)) {
+      const id = `loc:${l.location_id}|doc|${doc}`;
+      if (out.has(id) || l.documents.some((d) => d.doc_type === doc && d.file_present)) continue;
+      out.set(id, {
+        id, type: 'Document', detail: doc, payer_ids: [], stored_date: '', due: '', days: null, window: MISSING_DOCS,
+        provider_id: null, location_id: l.location_id, owner: locationName(l), initials: 'Group', npi: l.group_npi,
       });
     }
   }

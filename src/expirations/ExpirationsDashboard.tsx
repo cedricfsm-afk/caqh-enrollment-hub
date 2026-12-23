@@ -1,3 +1,4 @@
+import { loadChecklistEdits } from '../checklists/store';
 import { useRemembered } from '../ui/remember';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
@@ -28,10 +29,10 @@ function download(text: string, type: string, name: string) {
 export function ExpirationsDashboard() {
   const today = todayIso();
   const data = useLiveQuery(async () => {
-    const [providers, locations, enrollments, payers, renewals, readiness] = await Promise.all([
-      db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.orderBy('sort_order').toArray(), loadRenewals(), loadReadinessIndex(),
+    const [providers, locations, enrollments, payers, renewals, readiness, checklists] = await Promise.all([
+      db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.orderBy('sort_order').toArray(), loadRenewals(), loadReadinessIndex(), loadChecklistEdits(),
     ]);
-    return { providers, locations, enrollments, payers, renewals, readiness };
+    return { providers, locations, enrollments, payers, renewals, readiness, checklists };
   }, []);
   const [f, setF] = useRemembered<Filters>('exp.filters', NO_FILTERS);
   const [sort, setSort] = useRemembered<{ key: SortKey; dir: 1 | -1 }>('exp.sort', { key: 'due', dir: 1 });
@@ -40,7 +41,7 @@ export function ExpirationsDashboard() {
 
   const all = useMemo(() => (data ? [
     ...collectExpirations(data.providers, data.locations, data.enrollments, today, data.payers),
-    ...collectMissingDocs(data.providers, data.locations, data.enrollments, data.readiness),
+    ...collectMissingDocs(data.providers, data.locations, data.enrollments, data.readiness, data.checklists),
   ] : []), [data, today]);
   // KPIs count everything except the window filter itself, so a tile shows what clicking it will list.
   const base = useMemo(() => applyFilters(all, { ...f, window: null, day: '' }), [all, f]);

@@ -11,3 +11,10 @@ export interface ProviderType {
   label: string;
   items: ChecklistItem[];
 }
+/** A kind of facility that enrolls as an organization, not as a person. */
+export interface FacilityType extends ProviderType {
+  /** The Medicare application for this kind of facility. */
+  medicare: string;
+  /** Needs a CLIA number to work at all. */
+  clia?: boolean;
+}

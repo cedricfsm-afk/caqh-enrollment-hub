@@ -12,7 +12,7 @@ export const DOC_TYPES = [
 ] as const;
 export type DocType = (typeof DOC_TYPES)[number] | string;
 
-/** Issued per group/TIN: tracked on Location.documents, not Provider.documents. */
+/** Issued per group/TIN: tracked on Location.documents, not Provider.documents. A facility checklist adds its own there. */
 export const GROUP_DOC_TYPES = [
   'W-9', 'IRS CP-575/147C', 'EFT / Voided Check', '5%+ Ownership Disclosure',
 ] as const;
@@ -173,7 +173,26 @@ export interface CaqhEducation extends CaqhAddress {
   end: string; // YYYY-MM
   graduation_date: string; // YYYY-MM-DD
   completed: YesNo;
+  /** Typed or edited here: a CAQH import keeps it. */
+  manual?: boolean;
 }
+
+export const TRAINING_KINDS = ['Internship', 'Residency', 'Fellowship', 'Teaching Appointment'] as const;
+/** One postgraduate program. Always typed in: the CAQH reader does not pick these up. */
+export interface PostgradTraining extends CaqhAddress {
+  kind: (typeof TRAINING_KINDS)[number] | '';
+  specialty: string;
+  institution: string;
+  start: string; // YYYY-MM
+  end: string; // YYYY-MM ('' = still there)
+  completed: YesNo;
+  director: string;
+  /** Only when it is someone else now. */
+  current_director: string;
+}
+
+/** A professional reference. `manual` = typed or edited here: a CAQH import keeps it. */
+export type Reference = CaqhContact & { manual?: boolean };
 
 export interface CaqhHospital extends CaqhAddress {
   name: string;
@@ -192,7 +211,7 @@ export interface CaqhBoard {
 
 /**
  * Extra CAQH details kept for filling long forms (e.g. the Texas Standardized Credentialing Application).
- * A snapshot of the last ProView import: replaced on each re-import. Never holds the SSN.
+ * Replaced on each CAQH import, except what was typed in here (see keepTyped). Never holds the SSN.
  */
 export interface CaqhProfile {
   /** e.g. "Advanced Practice Nurse" (PREPARE section). */
@@ -228,7 +247,10 @@ export interface CaqhProfile {
   ecfmg_have: YesNo;
   ecfmg_number: string;
   ecfmg_issue_date: string; // YYYY-MM-DD
+  /** Professional schools, main degree first. */
   education: CaqhEducation[];
+  /** Internships, residencies, fellowships. Missing on older records. */
+  training?: PostgradTraining[];
   primary_board: CaqhBoard | null;
   /** "Do you wish to be listed in the directory under this primary specialty?" by plan type. */
   directory: { hmo: YesNo; ppo: YesNo; pos: YesNo };
@@ -237,11 +259,13 @@ export interface CaqhProfile {
   military_served: YesNo;
   military_active: YesNo;
   gaps: Array<{ start: string; end: string; explanation: string }>; // YYYY-MM
-  references: CaqhContact[];
+  references: Reference[];
   /** Credentialing contacts, with the CAQH practice names each covers ('' = all). */
   credentialing_contacts: Array<CaqhContact & { primary: YesNo; locations: string }>;
   /** Disclosure answers by question number (CAQH TX set = TSCA order). */
   disclosures: Record<string, YesNo>;
+  /** Explanations of Yes answers, by question number. Missing on older records. */
+  disclosure_notes?: Record<string, string>;
 }
 
 export type ProviderStatus = 'Active' | 'Terminated';
@@ -405,6 +429,8 @@ export interface Location {
   cultural_competency: YesNo;
   panel_id_or_ipa_site_code: string;
   documents: DocItem[];
+  /** Id of the facility checklist (src/checklists), for a facility that enrolls as itself. Missing or '' = it does not. */
+  facility_type?: string;
   // ---- Facility/Group details. All optional: older records lack them (read with `?? ''` / `?? []`). ----
   /** e.g. Solo, Group, FQHC, Clinic, Hospital-Owned, IPA. */
   group_type?: string;
@@ -609,6 +635,10 @@ export interface PdfTemplate {
   pdf_bytes: Uint8Array;
   /** PDF field name → source key (e.g. 'provider.individual_npi'); '' = leave blank. */
   mapping: Record<string, string>;
+  /** Fields the app matched and nobody has checked yet. */
+  auto_matched?: string[];
+  /** Fields the user set to blank by hand: never matched again. */
+  left_blank?: string[];
   created_at: string; // ISO
   updated_at: string; // ISO
 }
@@ -630,6 +660,9 @@ export interface SheetTemplate {
   row_mode: 'provider' | 'provider_location';
   /** Column letter (A, B, …, AB) → source key; '' = leave blank. */
   mapping: Record<string, string>;
+  /** Same as on PdfTemplate, by column letter. */
+  auto_matched?: string[];
+  left_blank?: string[];
   created_at: string; // ISO
   updated_at: string; // ISO
 }

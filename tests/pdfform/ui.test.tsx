@@ -45,12 +45,12 @@ describe('PDF form filler screen', () => {
     expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');
     expect(screen.getByLabelText('Source for SSN')).toHaveValue('');
 
-    await u.click(screen.getByRole('button', { name: 'Auto-Suggest Matches' }));
     expect(screen.getByLabelText('Source for Group NPI')).toHaveValue('location.group_npi');
     expect(screen.getByLabelText('Source for SSN')).toHaveValue('');
-    expect(screen.queryByRole('note')).toBeNull();
+    const auto = screen.getByRole('note', { name: 'Auto-suggested matches' });
+    expect(auto).toHaveTextContent(/fields were matched automatically/);
     await u.selectOptions(screen.getByLabelText('Source for SSN'), 'provider.ssn_full');
-    expect(screen.getByRole('note')).toHaveTextContent(/FULL SSN/);
+    expect(screen.getByText(/FULL SSN/)).toBeInTheDocument();
 
     await u.click(screen.getByRole('button', { name: 'Save Template' }));
     const saved = within(screen.getByRole('group', { name: 'Saved templates' }));

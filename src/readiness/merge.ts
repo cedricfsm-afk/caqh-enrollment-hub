@@ -1,3 +1,4 @@
+import { mergeProfiles } from '../model/caqh-profile';
 import { db } from '../db/db';
 import { remove, upsert } from '../db/repo';
 import { newId } from '../model/id';
@@ -72,7 +73,7 @@ export function mergedProvider(keep: Provider, drop: Provider, choices: Record<s
   if (!out.provider_type && drop.provider_type) out.provider_type = drop.provider_type;
   if (drop.exclusion_checks?.length) out.exclusion_checks = [...(keep.exclusion_checks ?? []), ...drop.exclusion_checks].sort((a, b) => b.checked_on.localeCompare(a.checked_on));
   if (!(out.malpractice_policies ?? []).length) out.malpractice_policies = drop.malpractice_policies ?? [];
-  if (!out.caqh_profile && drop.caqh_profile) out.caqh_profile = drop.caqh_profile;
+  if (drop.caqh_profile) out.caqh_profile = mergeProfiles(keep.caqh_profile, drop.caqh_profile);
   if (choices.languages !== 'drop') out.languages = [...new Set([...keep.languages, ...drop.languages])];
   return out;
 }

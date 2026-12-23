@@ -45,7 +45,8 @@ describe('Excel / CSV form filler screen', () => {
     expect(screen.getByLabelText('Source for column E')).toHaveValue('provider.legal_first_name');
     expect(screen.getByLabelText('Source for column I')).toHaveValue(''); // SSN never suggested
     await u.selectOptions(screen.getByLabelText('Source for column I'), 'provider.ssn_full');
-    expect(screen.getByRole('note')).toHaveTextContent(/FULL SSN/);
+    expect(screen.getByText(/FULL SSN/)).toBeInTheDocument();
+    expect(screen.getByRole('note', { name: 'Auto-suggested matches' })).toHaveTextContent(/columns were matched automatically/);
 
     await u.click(screen.getByRole('button', { name: 'Save Template' }));
     const saved = within(screen.getByRole('group', { name: 'Saved spreadsheet templates' }));

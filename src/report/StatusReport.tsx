@@ -1,3 +1,4 @@
+import { loadChecklistEdits } from '../checklists/store';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { db } from '../db/db';
@@ -17,8 +18,8 @@ import { reportXlsx } from './xlsx';
 export function StatusReport() {
   const today = todayIso();
   const data = useLiveQuery(async () => {
-    const [providers, locations, enrollments, payers, assignments, readiness] = await Promise.all([db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray(), db.assignments.toArray(), loadReadinessIndex()]);
-    return { providers, locations, enrollments, payers, assignments, items: [...collectExpirations(providers, locations, enrollments, today, payers), ...collectMissingDocs(providers, locations, enrollments, readiness)] };
+    const [providers, locations, enrollments, payers, assignments, readiness, checklists] = await Promise.all([db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray(), db.assignments.toArray(), loadReadinessIndex(), loadChecklistEdits()]);
+    return { providers, locations, enrollments, payers, assignments, items: [...collectExpirations(providers, locations, enrollments, today, payers), ...collectMissingDocs(providers, locations, enrollments, readiness, checklists)] };
   }, [today]);
   const [kind, setKind] = useState<ReportScope['kind']>('location');
   const [picked, setPicked] = useState('');

@@ -3,6 +3,7 @@ import { upsert } from '../db/repo';
 import { encryptSsn } from '../crypto/ssn-crypto';
 import { newId } from '../model/id';
 import { blankProvider } from '../model/factories';
+import { keepTyped } from '../model/caqh-profile';
 import { withCaqhCds } from '../model/credentials';
 import { maskSsn } from '../model/ssn';
 import type { Provider } from '../model/types';
@@ -130,7 +131,7 @@ export async function applyImport(items: ImportPlanItem[], accepted: Record<stri
     next.cds_registrations = withCaqhCds(current.cds_registrations, parsed.profile?.cds ?? null, newId());
     if (!next.cds_registrations) delete next.cds_registrations;
     next.malpractice_policies = parsed.malpracticePolicies;
-    if (parsed.profile) next.caqh_profile = parsed.profile;
+    if (parsed.profile) next.caqh_profile = keepTyped(parsed.profile, current.caqh_profile);
     // Add CAQH jobs not already listed; never drop or change what the user has (only blank address details are filled in).
     const jobKey = (w: { organization: string; start_date: string }) => `${w.organization.trim().toLowerCase()}|${w.start_date}`;
     const incoming = new Map(parsed.workHistory.map((w) => [jobKey(w), w]));

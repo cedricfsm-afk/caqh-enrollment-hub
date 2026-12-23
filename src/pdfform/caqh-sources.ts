@@ -1,7 +1,8 @@
 import { fmtDate } from '../model/dates';
 import type {
-  Assignment, CaqhAddress, CaqhPracticeLocation, CaqhProfile, Location, MalpracticePolicy, Provider, ProviderLicense, WorkHistoryItem,
+  Assignment, CaqhAddress, CaqhPracticeLocation, CaqhProfile, Location, MalpracticePolicy, PostgradTraining, Provider, ProviderLicense, WorkHistoryItem,
 } from '../model/types';
+import { EXPLAIN_LINES, QUESTION_NOS, answerFor, explainLines, explained } from '../model/disclosures';
 import { normalizeAddress } from '../readiness/hygiene';
 import { formatSchedule } from '../model/schedule';
 import { digitsOnly, maskSsn } from '../model/ssn';
@@ -171,7 +172,7 @@ export const EXTRA_SOURCES: ExtraSource[] = [
   S('caqh.military_active', 'Active / reserve military duty (Yes/No)', (c) => prof(c).military_active ?? ''),
   // ---- education ----
   ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [
-    S(`caqh.edu.${i}.school`, `School ${n(i)} name`, (c) => prof(c).education?.[i]?.school ?? ''),
+    S(`caqh.edu.${i}.school`, `School ${n(i)} name`, (c) => prof(c).education?.[i]?.school ?? (i === 0 && !prof(c).education?.length ? c.provider.medical_school : '')),
     S(`caqh.edu.${i}.street`, `School ${n(i)} address`, (c) => street(prof(c).education?.[i])),
     S(`caqh.edu.${i}.city`, `School ${n(i)} city`, (c) => prof(c).education?.[i]?.city ?? ''),
     S(`caqh.edu.${i}.state`, `School ${n(i)} state`, (c) => prof(c).education?.[i]?.state ?? ''),
@@ -183,6 +184,24 @@ export const EXTRA_SOURCES: ExtraSource[] = [
     }),
   ]),
   S('caqh.edu_more', 'More schools than the form has room for (Yes/No)', (c) => yesIf((prof(c).education ?? []).length > 1)),
+  // ---- internships, residencies, fellowships ----
+  ...Array.from({ length: 7 }, (_, i) => {
+    const t = (c: ExtraContext): Partial<PostgradTraining> => prof(c).training?.[i] ?? {};
+    return [
+      S(`caqh.train.${i}.kind`, `Training ${n(i)} type`, (c) => t(c).kind ?? ''),
+      S(`caqh.train.${i}.specialty`, `Training ${n(i)} specialty`, (c) => t(c).specialty ?? ''),
+      S(`caqh.train.${i}.institution`, `Training ${n(i)} institution`, (c) => t(c).institution ?? ''),
+      S(`caqh.train.${i}.street`, `Training ${n(i)} address`, (c) => street(t(c))),
+      S(`caqh.train.${i}.city`, `Training ${n(i)} city`, (c) => t(c).city ?? ''),
+      S(`caqh.train.${i}.state`, `Training ${n(i)} state`, (c) => t(c).state ?? ''),
+      S(`caqh.train.${i}.zip`, `Training ${n(i)} ZIP`, (c) => t(c).zip ?? ''),
+      S(`caqh.train.${i}.dates`, `Training ${n(i)} dates (MM/YYYY to MM/YYYY)`, (c) => range(t(c).start, t(c).end)),
+      S(`caqh.train.${i}.completed`, `Training ${n(i)} completed (Yes/No)`, (c) => t(c).completed ?? ''),
+      S(`caqh.train.${i}.director`, `Training ${n(i)} program director`, (c) => t(c).director ?? ''),
+      S(`caqh.train.${i}.current_director`, `Training ${n(i)} current program director`, (c) => t(c).current_director ?? ''),
+    ];
+  }).flat(),
+  S('caqh.train_more', 'More training than the form has room for (Yes/No)', (c) => yesIf((prof(c).training ?? []).length > 2)),
   // ---- licenses (main first) ----
   ...[0, 1, 2, 3].flatMap((i) => [
     S(`caqh.lic.${i}.type`, `License ${n(i)} type`, (c) => lic(c, i).type ?? ''),
@@ -273,6 +292,8 @@ export const EXTRA_SOURCES: ExtraSource[] = [
     S(`caqh.ref.${i}.state`, `Reference ${n(i)} state`, (c) => prof(c).references?.[i]?.state ?? ''),
     S(`caqh.ref.${i}.zip`, `Reference ${n(i)} ZIP`, (c) => prof(c).references?.[i]?.zip ?? ''),
     S(`caqh.ref.${i}.phone`, `Reference ${n(i)} phone`, (c) => prof(c).references?.[i]?.phone ?? ''),
+    S(`caqh.ref.${i}.fax`, `Reference ${n(i)} fax`, (c) => prof(c).references?.[i]?.fax ?? ''),
+    S(`caqh.ref.${i}.email`, `Reference ${n(i)} email`, (c) => prof(c).references?.[i]?.email ?? ''),
   ]),
   // ---- malpractice: 0 = latest policy, 1 = the one before ----
   ...[0, 1].flatMap((i) => [
@@ -291,11 +312,13 @@ export const EXTRA_SOURCES: ExtraSource[] = [
     S(`caqh.ins.${i}.individual`, `Malpractice ${i ? 'previous' : 'current'} individual coverage (Yes/No)`, (c) => pol(c, i).individual ?? ''),
   ]),
   // ---- disclosure answers 1..23 ----
-  ...Array.from({ length: 23 }, (_, i) => S(`caqh.q.${i + 1}`, `Disclosure question ${i + 1} (Yes/No)`, (c) => prof(c).disclosures?.[String(i + 1)] ?? '')),
-  S('caqh.q.any_yes', 'Any disclosure answered Yes', (c) => {
-    const d = prof(c).disclosures;
-    return d && Object.keys(d).length ? yesIf(Object.values(d).includes('Yes')) : '';
-  }),
+  ...Array.from({ length: 23 }, (_, i) => S(`caqh.q.${i + 1}`, `Disclosure question ${i + 1} (Yes/No)`, (c) => answerFor(prof(c), String(i + 1)))),
+  S('caqh.q.any_yes', 'Any disclosure answered Yes', (c) => yesIf(QUESTION_NOS.some((no) => answerFor(prof(c), no) === 'Yes'))),
+  S('caqh.why.all', 'Explanations of Yes answers (all)', (c) => explained(prof(c)).map((x) => `${x.no}: ${x.note}`).join(' ')),
+  ...Array.from({ length: EXPLAIN_LINES }, (_, i) => [
+    S(`caqh.why.${i}.no`, `Explanation line ${i + 1}: question number`, (c) => explainLines(prof(c))[i]?.no ?? ''),
+    S(`caqh.why.${i}.text`, `Explanation line ${i + 1}: text`, (c) => explainLines(prof(c))[i]?.text ?? ''),
+  ]).flat(),
   // ---- the chosen location, with CAQH practice-location details ----
   S('location.directory_name', 'Practice name for directory (DBA, else site, else group)', (c) => c.location ? c.location.dba_name || c.location.service_location_name || c.location.group_name : '', 'Location'),
   S('location.service_street', 'Service address (street + suite)', (c) => (c.location ? join(c.location.service_address_1, c.location.service_address_2) : ''), 'Location'),
