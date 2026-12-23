@@ -25,7 +25,9 @@ async function readable(): Promise<{ table: string; ids: IndexableType[] }[]> {
   return out;
 }
 
-export const countReadable = async (): Promise<number> => (await readable()).reduce((n, t) => n + t.ids.length, 0);
+/** In one transaction, so a record saved halfway through the count is not taken for an unencrypted one. */
+export const countReadable = async (): Promise<number> =>
+  (await db.transaction('r', db.tables, readable)).reduce((n, t) => n + t.ids.length, 0);
 
 /**
  * Encrypts whatever was saved before encryption covered everything. One transaction, and each row is opened again
