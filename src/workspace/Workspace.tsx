@@ -31,6 +31,7 @@ import { usePlaces, type Place } from './places';
 import { TABS, TopBar } from './TopBar';
 import { TodayView, useTodayTasks, type OpenTarget } from '../today/TodayView';
 import { LOGINS_PROVIDER, LOGINS_SEARCH, LoginsView } from '../logins/LoginsView';
+import { SendStatus } from '../team/SendStatus';
 import { preset } from '../ui/remember';
 import { providerName } from '../expirations/items';
 
@@ -38,7 +39,7 @@ const EnrollImport = lazy(() => import('./EnrollImport').then((m) => ({ default:
 const ProviderImport = lazy(() => import('./ProviderImport').then((m) => ({ default: m.ProviderImport })));
 const PayerImport = lazy(() => import('./PayerImport').then((m) => ({ default: m.PayerImport })));
 
-type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers';
+type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers' | 'send-status';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -121,7 +122,7 @@ export function Workspace() {
         todayCount={tasks?.filter((t) => t.when === 'now').length}
         onView={(v) => leave(() => { setFocus(null); go({ view: v }); setTabClicks((n) => n + 1); })}
         onAutoBackup={() => leave(() => setDialog('auto-backup'))}
-        onBackup={() => leave(() => setDialog('backup'))} onRestore={() => leave(() => setDialog('restore'))}
+        onBackup={() => leave(() => setDialog('backup'))} onRestore={() => leave(() => setDialog('restore'))} onSendStatus={() => leave(() => setDialog('send-status'))}
         onSettings={() => leave(() => setDialog('settings'))} onLock={() => leave(lock)}
         onEditLocation={() => editLocation(locations.find((l) => l.location_id === locationId))}
         onAddLocation={() => editLocation(blankLocation(newId()))}
@@ -188,6 +189,7 @@ export function Workspace() {
         </Suspense>
       )}
       {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
+      {dialog === 'send-status' && <SendStatus onClose={() => setDialog(null)} />}
       {dialog === 'auto-backup' && <AutoBackupDialog onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (
         <BackupDialog mode={dialog === 'backup' ? 'export' : 'restore'} onClose={() => setDialog(null)} />

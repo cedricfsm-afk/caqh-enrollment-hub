@@ -37,6 +37,8 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const locationName = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 export const dueWords = (d: number): string => (d < 0 ? `${plural(-d, 'day')} late` : d === 0 ? 'due today' : `due in ${plural(d, 'day')}`);
 
+export const expiryWords = (d: number): string => (d < 0 ? `Expired ${plural(-d, 'day')} ago` : d === 0 ? 'Expires today' : `Expires in ${plural(d, 'day')}`);
+
 export interface TodayInput {
   providers: Provider[];
   locations: Location[];
@@ -100,7 +102,7 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
     out.push({
       id: i.id, type: i.type === 'Payer Renewal' ? 'Payer renewal' : 'Expiring credential', due: i.due, when: 'now', provider_id: i.provider_id, location_id: i.location_id, payer_id: null,
       who: i.owner, what: i.type === 'Document' ? i.detail : i.type, where: i.type === 'Document' ? '' : i.detail,
-      why: `${i.days < 0 ? `Expired ${plural(-i.days, 'day')} ago` : i.days === 0 ? 'Expires today' : `Expires in ${plural(i.days, 'day')}`}${status && status !== 'Not Started' ? ` · renewal ${status.toLowerCase()}` : ''}`,
+      why: `${expiryWords(i.days)}${status && status !== 'Not Started' ? ` · renewal ${status.toLowerCase()}` : ''}`,
       waiting: null, owner: '',
     });
   }

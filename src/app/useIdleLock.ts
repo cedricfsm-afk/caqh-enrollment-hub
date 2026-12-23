@@ -6,21 +6,21 @@ const EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] 
 const CHECK_MS = 30_000;
 
 /**
- * Locks the keyring after IDLE_LOCK_MS with no user input. Timers can stall
+ * Locks after IDLE_LOCK_MS with no user input. Timers can stall
  * while a Mac sleeps, so the wall clock is also checked on wake/focus and every 30 s.
  */
-export function useIdleLock(ms = IDLE_LOCK_MS): void {
+export function useIdleLock(ms = IDLE_LOCK_MS, lockNow: () => void = lock): void {
   useEffect(() => {
     let last = Date.now();
-    let t = setTimeout(lock, ms);
+    let t = setTimeout(lockNow, ms);
     const check = () => {
-      if (Date.now() - last >= ms) lock();
+      if (Date.now() - last >= ms) lockNow();
     };
     const reset = () => {
       check(); // input right after waking must not extend an expired session
       last = Date.now();
       clearTimeout(t);
-      t = setTimeout(lock, ms);
+      t = setTimeout(lockNow, ms);
     };
     const iv = setInterval(check, CHECK_MS);
     EVENTS.forEach((e) => window.addEventListener(e, reset, { passive: true }));
@@ -33,5 +33,5 @@ export function useIdleLock(ms = IDLE_LOCK_MS): void {
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
     };
-  }, [ms]);
+  }, [ms, lockNow]);
 }

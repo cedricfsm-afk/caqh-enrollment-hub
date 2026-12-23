@@ -7,6 +7,7 @@ A local-only, offline-capable web app for managing multi-provider CAQH credentia
 - **Screens**: Today (what needs you, monthly checks), Facility Info, Provider Info (home), Expirations, and Forms & Exports (PDF Forms, Payer Spreadsheets, Roster Export, Find a Form, Status Report). The Import menu adds data; the Data menu has the Audit Log, backups (by hand, or saved automatically into a folder you pick) and sample data.
 - **Roster Export**: one editable column layout per payer, one row per provider × location × payer enrollment. Export CSV or Copy for Sheets (TSV). Yellow cells = required but blank. Column getters, required columns and action codes live in `src/export/presets.ts`.
 - **Readiness checks** (Phase 3): READY / WARN / BLOCKED pills per provider × location × payer (sidebar shows the worst). Click a pill for issues + fixes. Rules in `src/readiness/` (hygiene, global, TMHP/MCO, Medicare, TriWest/Tricare, WellMed). Duplicate finder with a Merge / Resolve window. Exports with BLOCKED rows ask Fix First or Export Anyway (Flagged).
+- **Admin HQ** (`/hq/`): a separate page for whoever leads a team. My Team shows each person's work from the locked status file they save with Data → Send Status to HQ. Customers is a typed-in list. It has its own database, passcode, recovery code and backup. Code: `src/hq/`, `src/team/`. Design: `docs/superpowers/specs/2026-12-23-admin-hq-design.md`.
 
 ## Develop
 

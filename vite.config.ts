@@ -18,6 +18,8 @@ const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
   base,
+  // Two pages: the app, and Admin HQ at /hq/.
+  build: { rolldownOptions: { input: { main: 'index.html', hq: 'hq/index.html' } } },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
@@ -38,6 +40,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,webmanifest}'],
+        // /hq without its last slash must reach the host, which adds it. The saved app shell would open the wrong page.
+        navigateFallbackDenylist: [/\/hq$/],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
     }),
