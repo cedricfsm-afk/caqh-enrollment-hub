@@ -106,7 +106,7 @@ describe('terminating a provider', () => {
 });
 
 describe('first-run card', () => {
-  const card = () => render(<SetupCard onAddLocation={vi.fn()} onSample={vi.fn()} onImportPdfs={vi.fn()} onAddProvider={vi.fn()} onImportProviders={vi.fn()} onImportEnrollments={vi.fn()} onImportPayers={vi.fn()} />);
+  const card = () => render(<SetupCard onAddLocation={vi.fn()} onImportLocations={vi.fn()} onSample={vi.fn()} onImportPdfs={vi.fn()} onAddProvider={vi.fn()} onImportProviders={vi.fn()} onImportEnrollments={vi.fn()} onImportPayers={vi.fn()} />);
 
   it('shows in an empty workspace, ticks steps off from real data, hides and comes back', async () => {
     const u = userEvent.setup();

@@ -17,7 +17,7 @@ const REVERTIBLE: ReadonlySet<AuditAction> = new Set(['CREATE', 'UPDATE', 'DELET
 const isEntityTable = (t: string): t is EntityTable => (ENTITY_TABLES as string[]).includes(t);
 
 /** The one entry that stands for a whole bulk import. */
-export const isBatchImport = (e: AuditEntry): boolean => e.entity_type === BATCH_ENTITY && ['BULK_ENROLLMENT_IMPORT', 'BULK_PAYER_IMPORT', 'BULK_PROVIDER_IMPORT'].includes(e.action_type);
+export const isBatchImport = (e: AuditEntry): boolean => e.entity_type === BATCH_ENTITY && ['BULK_ENROLLMENT_IMPORT', 'BULK_PAYER_IMPORT', 'BULK_PROVIDER_IMPORT', 'BULK_LOCATION_IMPORT'].includes(e.action_type);
 /** An entry that belongs to a batch, listed under the batch's own entry. */
 export const isBatchPart = (e: AuditEntry): boolean => !!e.batch_id && e.entity_type !== BATCH_ENTITY;
 
@@ -116,8 +116,8 @@ export type RevertBatchResult = { ok: true; undone: number; kept: number } | { o
 
 /**
  * Undoes a whole bulk import in one transaction: added rows go, updated rows get their old values back.
- * Left alone (`kept`): a location assignment or payer that other enrollments now depend on, and rows whose
- * provider or location was deleted since.
+ * Left alone (`kept`): a location assignment or payer that other enrollments now depend on, a location that has
+ * providers now, and rows whose provider or location was deleted since.
  */
 export async function revertBatch(logId: string): Promise<RevertBatchResult> {
   return db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.logins, db.audit_log], async (): Promise<RevertBatchResult> => {
@@ -143,9 +143,11 @@ export async function revertBatch(logId: string): Promise<RevertBatchResult> {
         if (t === 'providers') for (const a of await db.assignments.where('provider_id').equals(provider_id).toArray()) await remove('assignments', [a.provider_id, a.location_id], 'revert', 'REVERT', false, undoId);
         if (t === 'assignments' && await db.enrollments.where({ provider_id, location_id }).count()) { kept++; continue; }
         if (t === 'payers' && await db.enrollments.where('payer_id').equals(e.entity_id).count()) { kept++; continue; }
+        if (t === 'locations' && (await db.assignments.where('location_id').equals(e.entity_id).count() || await db.enrollments.where('location_id').equals(e.entity_id).count())) { kept++; continue; }
         await remove(t, parseKey(t, e.entity_id), 'revert', 'REVERT', false, undoId);
       } else {
-        if (!(await db.providers.get(provider_id)) || !(await db.locations.get(location_id))) { kept++; continue; }
+        const still = t === 'locations' ? await db.locations.get(e.entity_id) : (await db.providers.get(provider_id)) && (await db.locations.get(location_id));
+        if (!still) { kept++; continue; }
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await upsert(t, e.snapshot_before as any, 'revert', 'REVERT', undoId);
       }

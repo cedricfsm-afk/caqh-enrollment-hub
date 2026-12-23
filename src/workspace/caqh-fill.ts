@@ -60,7 +60,7 @@ export function locationPatch(c: CaqhPracticeLocation): Patch {
 }
 
 /** Address groups: while a group's street line is blank, its other fields ("same" flags) are only defaults. */
-const GROUPS: Array<{ street: keyof Location; fields: Array<keyof Location> }> = [
+export const ADDRESS_GROUPS: Array<{ street: keyof Location; fields: Array<keyof Location> }> = [
   { street: 'service_address_1', fields: ['service_address_2', 'service_city', 'service_state', 'service_zip', 'service_county'] },
   { street: 'billing_address_1', fields: ['billing_address_same', 'billing_city', 'billing_state', 'billing_zip'] },
   { street: 'correspondence_address_1', fields: ['correspondence_address_same', 'correspondence_city', 'correspondence_state', 'correspondence_zip'] },
@@ -71,7 +71,7 @@ const norm = (v: unknown) => str(v).toLowerCase().replace(/[^a-z0-9@]/g, '');
 
 /** Fill blank fields; a field that already holds a different value becomes a conflict for the user to decide. */
 export function planFill(current: Location, patch: Patch): FillPlan {
-  const defaults = new Set<keyof Location>(GROUPS.filter((g) => !str(current[g.street])).flatMap((g) => g.fields));
+  const defaults = new Set<keyof Location>(ADDRESS_GROUPS.filter((g) => !str(current[g.street])).flatMap((g) => g.fields));
   const updates: Patch = {};
   const conflicts: FillConflict[] = [];
   for (const [k, v] of Object.entries(patch) as Array<[keyof Location, string]>) {

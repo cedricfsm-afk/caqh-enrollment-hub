@@ -1,0 +1,32 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { db } from '../../src/db/db';
+import { blankLocation } from '../../src/model/factories';
+import { LocationImport } from '../../src/workspace/LocationImport';
+import { unlocked } from '../unlocked';
+
+it('imports a pasted list, step by step', async () => {
+  await unlocked();
+  await db.locations.add({ ...blankLocation('n'), service_location_name: 'SAMPLE North', service_phone: '1' });
+  const u = userEvent.setup();
+  const onOpen = vi.fn();
+  render(<LocationImport onClose={vi.fn()} onAudit={vi.fn()} onAddOne={vi.fn()} onOpen={onOpen} />);
+  await u.click(await screen.findByLabelText(/Or paste rows/));
+  await u.paste('Clinic\tPhone\tCLIA\nSAMPLE North\t2\t45D\nSAMPLE East\t3\t');
+  await u.click(screen.getByRole('button', { name: 'Use pasted rows' }));
+  expect(await screen.findByLabelText('CLIA number')).toHaveValue('2');
+  expect(screen.queryByLabelText('Office manager')).toBeNull();
+  await u.selectOptions(screen.getByLabelText('CLIA number'), '');
+  expect(screen.getByLabelText('CLIA number')).toBeInTheDocument();
+  await u.click(screen.getByRole('button', { name: /^Show \d+ more fields$/ }));
+  expect(screen.getByLabelText('Office manager')).toBeInTheDocument();
+  await u.click(screen.getByRole('button', { name: 'Preview' }));
+  expect(await screen.findByRole('button', { name: 'Add 1 location' })).toBeInTheDocument();
+  await u.selectOptions(screen.getByLabelText('Row 2 decision'), 'replace');
+  await u.click(screen.getByRole('button', { name: 'Add 1 location, update 1' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('Added 1 location. Updated 1 location.');
+  await u.click(screen.getByRole('button', { name: 'Open the first one' }));
+  expect(onOpen).toHaveBeenCalledWith('n');
+  expect((await db.locations.get('n'))?.service_phone).toBe('2');
+});

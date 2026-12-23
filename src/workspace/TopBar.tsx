@@ -36,6 +36,7 @@ interface Props {
   forwardTo?: string;
   onImportPdfs: () => void;
   onImportProviders: () => void;
+  onImportLocations: () => void;
   onImportEnrollments: () => void;
   onImportPayers: () => void;
   onSample: () => void;
@@ -76,6 +77,9 @@ export function TopBar(p: Props) {
             </button>
             <button type="button" onClick={p.onImportProviders}>
               <span className="menu-item"><b>Providers Without CAQH</b><span>Excel, CSV or a pasted list</span></span>
+            </button>
+            <button type="button" onClick={p.onImportLocations}>
+              <span className="menu-item"><b>Groups and Facilities</b><span>Excel, CSV or a pasted list</span></span>
             </button>
             <button type="button" onClick={p.onImportEnrollments}>
               <span className="menu-item"><b>Existing Enrollments</b><span>Excel, CSV or a pasted table</span></span>

@@ -130,7 +130,7 @@ export function AuditLogView() {
     if (!r.ok) return setMsg(r.error);
     setMsg([
       `Undid the import of ${e.entity_label}.`,
-      r.kept ? `${r.kept} record${r.kept === 1 ? ' was' : 's were'} left as is, because newer enrollments or logins use ${r.kept === 1 ? 'it' : 'them'} or the provider or location is gone.` : '',
+      r.kept ? `${r.kept} record${r.kept === 1 ? ' was' : 's were'} left as is, because newer records use ${r.kept === 1 ? 'it' : 'them'} or the provider or location is gone.` : '',
     ].filter(Boolean).join(' '));
   };
   const [pruning, setPruning] = useState(0);

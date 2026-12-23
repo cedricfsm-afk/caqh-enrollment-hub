@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ImportSource } from '../enroll-import/read';
 import { colLetter } from '../sheetform/xlsx';
 
@@ -25,10 +26,16 @@ export function SheetBar({ source, sheet, onSheet, headerRow, onHeaderRow }: {
 }
 
 /** One line per field in the app: pick its column, and see the first value in it. */
-export function ColumnMatch<K extends string>({ fields, rows, headerRow, columns, onColumns }: {
+export function ColumnMatch<K extends string>({ fields, main, rows, headerRow, columns, onColumns }: {
   fields: ReadonlyArray<{ key: K; label: string }>; rows: string[][]; headerRow: number;
   columns: Partial<Record<K, number>>; onColumns: (c: Partial<Record<K, number>>) => void;
+  /** With a long field list: the ones always shown. The others show once they have a column, or on request. */
+  main?: readonly K[];
 }) {
+  const [all, setAll] = useState(!main);
+  // A field the user just cleared stays in place.
+  const [cleared, setCleared] = useState<K[]>([]);
+  const shown = all ? fields : fields.filter((f) => main!.includes(f.key) || columns[f.key] !== undefined || cleared.includes(f.key));
   const width = rows.reduce((n, r) => Math.max(n, r?.length ?? 0), 0);
   const header = (i: number) => (headerRow ? (rows[headerRow - 1]?.[i] ?? '').replace(/\s+/g, ' ').trim() : '');
   const cols = Array.from({ length: width }, (_, i) => i)
@@ -41,13 +48,13 @@ export function ColumnMatch<K extends string>({ fields, rows, headerRow, columns
       <table className="imp">
         <thead><tr><th>Field in the app</th><th>Column in your file</th><th>First value</th></tr></thead>
         <tbody>
-          {fields.map((f) => (
+          {shown.map((f) => (
             <tr key={f.key}>
               <th scope="row">{f.label}</th>
               <td>
                 <select aria-label={f.label} value={columns[f.key] ?? ''} onChange={(e) => {
                   const next = { ...columns };
-                  if (e.target.value === '') delete next[f.key]; else next[f.key] = Number(e.target.value);
+                  if (e.target.value === '') { delete next[f.key]; setCleared([...cleared, f.key]); } else next[f.key] = Number(e.target.value);
                   onColumns(next);
                 }}>
                   <option value="">Not in my file</option>
@@ -59,6 +66,7 @@ export function ColumnMatch<K extends string>({ fields, rows, headerRow, columns
           ))}
         </tbody>
       </table>
+      {shown.length < fields.length && <button type="button" className="quiet" style={{ justifySelf: 'start' }} onClick={() => setAll(true)}>Show {fields.length - shown.length} more fields</button>}
       {!!ignored.length && <p className="hint">Not imported: {ignored.join(', ')}.</p>}
     </>
   );
