@@ -57,7 +57,7 @@ export function FacilityChecklist({ location: l }: { location: Location }) {
   };
   return (
     <div className="facility-list">
-      <DocumentsChecklist title="Facility enrollment checklist" types={items.map((i) => i.doc)} docs={l.documents} tagFor={tag}
+      <DocumentsChecklist title="Facility enrollment checklist" owner={{ owner_type: 'location', owner_id: l.location_id }} types={items.map((i) => i.doc)} docs={l.documents} tagFor={tag}
         onChange={(documents) => void patch(() => ({ documents }))}
         head={(
           <>

@@ -1,4 +1,5 @@
 import { FacilityChecklist } from '../checklists/FacilityChecklist';
+import { GroupDocuments } from '../docs/GroupDocuments';
 import { ExclusionHistory } from '../checks/ExclusionHistory';
 import { upsert } from '../db/repo';
 import { confirmLocationDefault, defaultText, isLocationDefault } from '../model/defaults';
@@ -93,6 +94,7 @@ export function FacilityDetails({ location, onAdd, onImport }: { location: Locat
           ))}
         </section>
       </div>
+      <GroupDocuments key={`docs-${l.location_id}`} location={location} />
       <FacilityChecklist key={`list-${l.location_id}`} location={location} />
       <ExclusionHistory key={l.location_id} checks={l.exclusion_checks} />
     </section>

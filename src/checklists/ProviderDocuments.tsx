@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { upsert } from '../db/repo';
 import { DOC_TYPES, GROUP_DOC_TYPES, type Provider } from '../model/types';
+import { filesOf } from '../docs/store';
 import { DocumentsChecklist } from '../workspace/DocumentsChecklist';
 import { ChecklistEditor } from './ChecklistEditor';
 import { PROVIDER_TYPES, guessType } from './catalog';
@@ -20,7 +21,8 @@ export function ProviderDocuments({ provider: p }: { provider: Provider }) {
   const items = list?.items ?? [];
   const listed = [...items].sort((a, b) => Number(a.need !== 'required') - Number(b.need !== 'required'));
   const names = listed.map((i) => i.doc);
-  const onFile = p.documents.filter((d) => d.file_present || d.expires_on).map((d) => d.doc_type);
+  const attached = useLiveQuery(() => filesOf(p.provider_id), [p.provider_id]) ?? [];
+  const onFile = [...p.documents.filter((d) => d.file_present || d.expires_on), ...attached].map((d) => d.doc_type);
   const rest = [...new Set([...STANDARD, ...onFile])].filter((d) => !names.includes(d));
   const tucked = list ? rest.filter((d) => !onFile.includes(d)) : [];
   const shown = [...names, ...rest.filter((d) => all || !tucked.includes(d))];
@@ -30,7 +32,7 @@ export function ProviderDocuments({ provider: p }: { provider: Provider }) {
   };
   return (
     <>
-      <DocumentsChecklist title="Provider documents" types={shown} docs={p.documents} tagFor={list ? tag : undefined}
+      <DocumentsChecklist title="Provider documents" owner={{ owner_type: 'provider', owner_id: p.provider_id }} types={shown} docs={p.documents} tagFor={list ? tag : undefined}
         onChange={(documents) => void upsert('providers', { ...p, documents }, 'ui')}
         head={(
           <div className="detail-row">

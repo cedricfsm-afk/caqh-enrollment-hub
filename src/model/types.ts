@@ -24,6 +24,19 @@ export interface DocItem {
   verified_at: string | null; // YYYY-MM-DD
 }
 
+/** A file kept for a provider or facility. Its content is in the `doc_blobs` table and never changes: a new version is a new file. */
+export interface StoredFile {
+  file_id: string;
+  owner_type: 'provider' | 'location';
+  owner_id: string;
+  doc_type: DocType;
+  file_name: string;
+  mime: string;
+  size: number; // bytes
+  added_at: string; // ISO
+}
+export interface StoredBlob { file_id: string; bytes: Uint8Array }
+
 export interface WorkHistoryItem {
   id: string;
   organization: string;

@@ -28,7 +28,7 @@ export function ProviderActions({ provider, onDeleted, onLogins }: { provider: P
       {mode === 'delete' && (
         <Modal label="Delete provider" onClose={() => setMode(null)}>
           <h2>Delete {name(provider)}?</h2>
-          <p>This removes the provider and their location assignments, payer enrollments and saved logins.
+          <p>This removes the provider and their location assignments, payer enrollments, saved logins and files.
             A snapshot is saved in the Audit Log, so you can undo it there with Revert.</p>
           <p className="hint">To keep the record but take it off rosters, use Terminate instead.</p>
           <div className="row-actions">

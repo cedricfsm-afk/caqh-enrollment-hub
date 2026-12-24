@@ -4,14 +4,14 @@ import { maskSsn } from '../model/ssn';
 import { countEdit } from '../backup/status';
 import { LOGIN_SECRET_FIELDS, type ProviderLogin } from '../logins/types';
 import {
-  isTerminated, type Assignment, type AuditAction, type AuditChange, type AuditEntry, type Enrollment, type Location, type Payer, type Provider,
+  isTerminated, type Assignment, type AuditAction, type AuditChange, type AuditEntry, type Enrollment, type Location, type Payer, type Provider, type StoredFile,
 } from '../model/types';
 
-export type EntityTable = 'providers' | 'locations' | 'assignments' | 'enrollments' | 'payers' | 'logins';
+export type EntityTable = 'providers' | 'locations' | 'assignments' | 'enrollments' | 'payers' | 'logins' | 'doc_files';
 export type Source = 'ui' | 'import' | 'sample' | 'restore' | 'revert';
-export const ENTITY_TABLES: EntityTable[] = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'logins'];
+export const ENTITY_TABLES: EntityTable[] = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'logins', 'doc_files'];
 type EntityOf<T extends EntityTable> = {
-  providers: Provider; locations: Location; assignments: Assignment; enrollments: Enrollment; payers: Payer; logins: ProviderLogin;
+  providers: Provider; locations: Location; assignments: Assignment; enrollments: Enrollment; payers: Payer; logins: ProviderLogin; doc_files: StoredFile;
 }[T];
 export type Key = string | [string, string] | [string, string, string];
 
@@ -21,6 +21,7 @@ export function keyOf(table: EntityTable, e: Record<string, unknown>): Key {
     case 'locations': return e.location_id as string;
     case 'payers': return e.payer_id as string;
     case 'logins': return e.login_id as string;
+    case 'doc_files': return e.file_id as string;
     case 'assignments': return [e.provider_id as string, e.location_id as string];
     case 'enrollments': return [e.provider_id as string, e.location_id as string, e.payer_id as string];
   }
@@ -33,16 +34,19 @@ function labelOf(table: EntityTable, e: Record<string, unknown>): string {
   if (table === 'locations') return String(e.service_location_name || e.group_name || '');
   if (table === 'payers') return String(e.name ?? '');
   if (table === 'logins') return String(e.site ?? '');
+  if (table === 'doc_files') return String(e.doc_type ?? '');
   return idString(keyOf(table, e));
 }
 
-/** A login is named after its site and its provider: "CAQH, Rivera, Alicia". */
+/** A login is named after its site and its provider: "CAQH, Rivera, Alicia". A file, after its document and its owner. */
 async function fullLabel(t: EntityTable, e: Record<string, unknown>): Promise<string> {
-  const p = t === 'logins' ? await db.providers.get(e.provider_id as string) : undefined;
-  return [labelOf(t, e), p && labelOf('providers', p as unknown as Record<string, unknown>)].filter(Boolean).join(', ');
+  const of: EntityTable = t === 'doc_files' && e.owner_type === 'location' ? 'locations' : 'providers';
+  const id = t === 'logins' ? e.provider_id : t === 'doc_files' ? e.owner_id : undefined;
+  const owner = id ? await db.table(of).get(id as string) as Record<string, unknown> | undefined : undefined;
+  return [labelOf(t, e), owner && labelOf(of, owner)].filter(Boolean).join(', ');
 }
 /** Tables one write needs. */
-const scope = (t: EntityTable) => (t === 'logins' ? [db.logins, db.providers, db.audit_log] : [db.table(t), db.audit_log]);
+const scope = (t: EntityTable) => (t === 'logins' ? [db.logins, db.providers, db.audit_log] : t === 'doc_files' ? [db.doc_files, db.providers, db.locations, db.audit_log] : [db.table(t), db.audit_log]);
 
 /** Copy safe for the audit log: no SSN ciphertext, no full SSN, nothing encrypted of a login. */
 function scrub(e: Record<string, unknown> | undefined): Record<string, unknown> | null {
@@ -159,12 +163,18 @@ export async function remove(
   });
 }
 
-/** Source on the audit entries of a provider hard delete (the provider and its assignments, enrollments and logins). */
+/** Source on the audit entries of a provider hard delete (the provider and its assignments, enrollments, logins and files). */
 export const DELETE_PROVIDER_SOURCE = 'delete-provider';
 
-/** Hard delete: the provider, its assignments, enrollments and logins, each logged so one revert brings all back. */
+/** Takes an owner's files off the list. The files themselves stay until the log entry that can bring them back is gone (purgeFiles). */
+async function removeFiles(ownerId: string, source: string): Promise<void> {
+  for (const f of await db.doc_files.where('owner_id').equals(ownerId).toArray()) await remove('doc_files', f.file_id, source);
+}
+
+/** Hard delete: the provider, its assignments, enrollments, logins and files, each logged so one revert brings all back. */
 export async function deleteProvider(providerId: string): Promise<void> {
-  await db.transaction('rw', [db.providers, db.assignments, db.enrollments, db.logins, db.audit_log], async () => {
+  await db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.logins, db.doc_files, db.audit_log], async () => {
+    await removeFiles(providerId, DELETE_PROVIDER_SOURCE);
     for (const l of await db.logins.where('provider_id').equals(providerId).toArray()) {
       await remove('logins', l.login_id, DELETE_PROVIDER_SOURCE, 'DELETE', true);
     }
@@ -178,15 +188,16 @@ export async function deleteProvider(providerId: string): Promise<void> {
   });
 }
 
-/** Source on the audit entries of a facility delete (the facility and its assignments and enrollments). */
+/** Source on the audit entries of a facility delete (the facility and its assignments, enrollments and files). */
 export const DELETE_LOCATION_SOURCE = 'delete-facility';
 
 /**
- * Deletes a facility with its assignments and enrollments, each logged so one revert brings all back.
+ * Deletes a facility with its assignments, enrollments and files, each logged so one revert brings all back.
  * Providers stay. One whose primary location this was gets another as primary.
  */
 export async function deleteLocation(locationId: string): Promise<void> {
-  await db.transaction('rw', [db.locations, db.assignments, db.enrollments, db.audit_log], async () => {
+  await db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.doc_files, db.audit_log], async () => {
+    await removeFiles(locationId, DELETE_LOCATION_SOURCE);
     for (const e of await db.enrollments.where('location_id').equals(locationId).toArray()) {
       await remove('enrollments', keyOf('enrollments', e as unknown as Record<string, unknown>), DELETE_LOCATION_SOURCE);
     }

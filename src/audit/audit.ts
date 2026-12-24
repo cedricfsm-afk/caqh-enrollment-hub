@@ -1,5 +1,6 @@
 import { db } from '../db/db';
 import { BATCH_ENTITY, DELETE_LOCATION_SOURCE, DELETE_PROVIDER_SOURCE, ENTITY_TABLES, logAction, logBatch, parseKey, remove, upsert, type EntityTable } from '../db/repo';
+import { purgeFiles } from '../docs/store';
 import { toCsv } from '../export/format';
 import { LOGIN_SECRET_FIELDS } from '../logins/types';
 import { newId } from '../model/id';
@@ -54,17 +55,18 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   let changed = false;
   let ssnKept = false;
   let loginKept = false;
-  // Undoing a provider hard delete also brings back its assignments, enrollments and logins.
-  // Undoing a facility delete brings back its assignments and enrollments.
+  // Undoing a provider hard delete also brings back its assignments, enrollments, logins and files.
+  // Undoing a facility delete brings back its assignments, enrollments and files.
+  const ownFile = (x: AuditEntry) => x.entity_type === 'doc_files' && (x.snapshot_before as { owner_id?: string } | null)?.owner_id === entry.entity_id;
   const wholeLocation = t === 'locations' && entry.action_type === 'DELETE' && entry.source === DELETE_LOCATION_SOURCE;
   const cascade = t === 'providers' && entry.action_type === 'DELETE' && entry.source === DELETE_PROVIDER_SOURCE
     ? (await db.audit_log.where('timestamp').belowOrEqual(entry.timestamp).toArray()).filter((x) => !x.reverted
-      && x.action_type === 'DELETE' && x.source === DELETE_PROVIDER_SOURCE && (x.entity_type === 'logins' ? (x.snapshot_before as { provider_id?: string } | null)?.provider_id === entry.entity_id
-        : (x.entity_type === 'assignments' || x.entity_type === 'enrollments') && x.entity_id.startsWith(`${entry.entity_id}|`)))
+      && x.action_type === 'DELETE' && x.source === DELETE_PROVIDER_SOURCE && (ownFile(x) || (x.entity_type === 'logins' ? (x.snapshot_before as { provider_id?: string } | null)?.provider_id === entry.entity_id
+        : (x.entity_type === 'assignments' || x.entity_type === 'enrollments') && x.entity_id.startsWith(`${entry.entity_id}|`))))
     : wholeLocation
       ? (await db.audit_log.where('timestamp').belowOrEqual(entry.timestamp).toArray()).filter((x) => !x.reverted
-        && x.action_type === 'DELETE' && x.source === DELETE_LOCATION_SOURCE && (x.entity_type === 'assignments' || x.entity_type === 'enrollments')
-        && x.entity_id.split('|')[1] === entry.entity_id)
+        && x.action_type === 'DELETE' && x.source === DELETE_LOCATION_SOURCE && (ownFile(x) || ((x.entity_type === 'assignments' || x.entity_type === 'enrollments')
+        && x.entity_id.split('|')[1] === entry.entity_id)))
       : [];
   // The kept ciphertext only opens with this device's key (a snapshot from a restored backup may not): check before the transaction.
   const snapEnc = (entry.snapshot_before as Record<string, unknown> | null)?.ssn_encrypted as EncryptedValue | undefined;
@@ -72,7 +74,7 @@ export async function revertEntry(logId: string): Promise<RevertResult> {
   if (t === 'providers' && entry.action_type === 'DELETE' && snapEnc) {
     try { await decryptSsn(snapEnc); snapSsnOk = true; } catch { snapSsnOk = false; }
   }
-  await db.transaction('rw', [...new Set([db.table(t), db.providers, db.assignments, db.enrollments, db.logins, db.audit_log])], async () => {
+  await db.transaction('rw', [...new Set([db.table(t), db.providers, db.locations, db.assignments, db.enrollments, db.logins, db.doc_files, db.audit_log])], async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const current = (await (db.table(t) as any).get(key)) as Record<string, unknown> | undefined;
     const before = await db.audit_log.count();
@@ -132,7 +134,7 @@ export type RevertBatchResult = { ok: true; undone: number; kept: number } | { o
  * providers now, and rows whose provider or location was deleted since.
  */
 export async function revertBatch(logId: string): Promise<RevertBatchResult> {
-  return db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.logins, db.audit_log], async (): Promise<RevertBatchResult> => {
+  return db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.payers, db.logins, db.doc_files, db.audit_log], async (): Promise<RevertBatchResult> => {
     const head = await db.audit_log.get(logId);
     if (!head || !isBatchImport(head)) return { ok: false, error: 'Entry not found.' };
     if (head.reverted) return { ok: false, error: 'Already reverted.' };
@@ -142,9 +144,9 @@ export async function revertBatch(logId: string): Promise<RevertBatchResult> {
     const undoId = newId();
     let undone = 0;
     let kept = 0;
-    // A provider this import added stays, with their locations, once they have enrollments or logins.
+    // A provider this import added stays, with their locations, once they have enrollments, logins or files.
     const added = new Set(parts.filter((e) => e.entity_type === 'providers' && e.action_type === 'CREATE').map((e) => e.entity_id));
-    const inUse = async (id: string) => added.has(id) && ((await db.enrollments.where('provider_id').equals(id).count()) > 0 || (await db.logins.where('provider_id').equals(id).count()) > 0);
+    const inUse = async (id: string) => added.has(id) && ((await db.enrollments.where('provider_id').equals(id).count()) > 0 || (await db.logins.where('provider_id').equals(id).count()) > 0 || (await db.doc_files.where('owner_id').equals(id).count()) > 0);
     // Enrollments first, so an assignment can be checked for what still uses it.
     for (const e of [...parts.filter((x) => x.entity_type === 'enrollments'), ...parts.filter((x) => x.entity_type !== 'enrollments')]) {
       const t = e.entity_type as EntityTable;
@@ -155,7 +157,7 @@ export async function revertBatch(logId: string): Promise<RevertBatchResult> {
         if (t === 'providers') for (const a of await db.assignments.where('provider_id').equals(provider_id).toArray()) await remove('assignments', [a.provider_id, a.location_id], 'revert', 'REVERT', false, undoId);
         if (t === 'assignments' && await db.enrollments.where({ provider_id, location_id }).count()) { kept++; continue; }
         if (t === 'payers' && await db.enrollments.where('payer_id').equals(e.entity_id).count()) { kept++; continue; }
-        if (t === 'locations' && (await db.assignments.where('location_id').equals(e.entity_id).count() || await db.enrollments.where('location_id').equals(e.entity_id).count())) { kept++; continue; }
+        if (t === 'locations' && (await db.assignments.where('location_id').equals(e.entity_id).count() || await db.enrollments.where('location_id').equals(e.entity_id).count() || await db.doc_files.where('owner_id').equals(e.entity_id).count())) { kept++; continue; }
         await remove(t, parseKey(t, e.entity_id), 'revert', 'REVERT', false, undoId);
       } else {
         const still = t === 'locations' ? await db.locations.get(e.entity_id) : (await db.providers.get(provider_id)) && (await db.locations.get(location_id));
@@ -176,9 +178,11 @@ const pruneCutoff = (days: number, now: Date) => new Date(now.getTime() - days *
 /** How many entries a prune would delete. */
 export const countOlderThan = (days = PRUNE_DAYS, now = new Date()): Promise<number> => db.audit_log.where('timestamp').below(pruneCutoff(days, now)).count();
 
-/** Deletes entries older than `days`. Returns how many went. */
+/** Deletes entries older than `days`, and the removed files only they could bring back. Returns how many entries went. */
 export async function pruneOlderThan(days = PRUNE_DAYS, now = new Date()): Promise<number> {
-  return db.audit_log.where('timestamp').below(pruneCutoff(days, now)).delete();
+  const gone = await db.audit_log.where('timestamp').below(pruneCutoff(days, now)).delete();
+  await purgeFiles();
+  return gone;
 }
 
 const SSN_DIGITS = /\b(\d{3})-?(\d{2})-?(\d{4})\b/g;

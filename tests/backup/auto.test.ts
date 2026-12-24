@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTO_KEY, EVERY_MS, autoFileName, chooseFolder, dirStore, loadAuto, runAuto, setAutoOn, toKeep, type AutoFile, type AutoState } from '../../src/backup/auto';
 import { buildPayload, readBackup } from '../../src/backup/backup';
 import * as keyring from '../../src/crypto/keyring';
+import { attachFile } from '../../src/docs/store';
 import { db } from '../../src/db/db';
 import { upsert } from '../../src/db/repo';
 import { blankProvider } from '../../src/model/factories';
@@ -111,6 +112,48 @@ describe('saving', () => {
   it('keeps its settings out of the backup', async () => {
     await runAuto();
     expect((await buildPayload()).meta!.map((m) => m.key)).not.toContain(AUTO_KEY);
+  });
+});
+
+describe('attached files', () => {
+  const add = (name: string) => attachFile({ owner_type: 'provider', owner_id: 'sample-prov-1' }, 'CV', name, new Uint8Array(40).fill(1));
+  const packs = () => names().filter((n) => n.startsWith('providerkeep-documents-'));
+
+  it('saves each file once, in a file of its own, and never in the regular backup', async () => {
+    await add('a.pdf');
+    expect(await runAuto()).toBe('saved');
+    expect(packs()).toHaveLength(1);
+    const main = await readBackup(dir.files.get(names().find((n) => n.includes('auto-backup'))!)!, 'first passcode');
+    expect(main.ok && [main.payload.doc_files!.length, main.payload.doc_blobs]).toEqual([1, undefined]);
+    later(EVERY_MS);
+    expect(await runAuto()).toBe('unchanged');
+    await add('b.pdf');
+    later(EVERY_MS);
+    expect(await runAuto()).toBe('saved');
+    expect(packs()).toHaveLength(2);
+    const second = await readBackup(dir.files.get(packs()[1])!, 'first passcode');
+    expect(second.ok && second.payload.doc_blobs!.length).toBe(1);
+  });
+
+  it('saves them again after a passcode change, then clears the ones with the old passcode', async () => {
+    await add('a.pdf');
+    await runAuto();
+    const old = packs()[0];
+    await keyring.changePasscode('first passcode', 'second passcode');
+    later(60_000);
+    expect(await runAuto()).toBe('saved');
+    expect(packs()).toHaveLength(1);
+    expect(packs()[0]).not.toBe(old);
+    expect((await readBackup(dir.files.get(packs()[0])!, 'second passcode')).ok).toBe(true);
+  });
+
+  it('saves them again when the document backup was deleted from the folder', async () => {
+    await add('a.pdf');
+    await runAuto();
+    dir.files.delete(packs()[0]);
+    later(EVERY_MS);
+    await runAuto();
+    expect(packs()).toHaveLength(1);
   });
 });
 

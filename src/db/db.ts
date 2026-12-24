@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { ProviderLogin } from '../logins/types';
 import type {
-  Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider, SheetTemplate,
+  Assignment, AuditEntry, Enrollment, Location, MetaRow, Payer, PdfTemplate, Provider, SheetTemplate, StoredBlob, StoredFile,
 } from '../model/types';
 import { sealedMiddleware } from './sealed';
 
@@ -21,6 +21,11 @@ export class HubDB extends Dexie {
 
   /** Website logins. Usernames, passwords and notes are encrypted (src/logins). */
   logins!: EntityTable<ProviderLogin, 'login_id'>;
+
+  /** Files attached to a provider or facility: what they are. */
+  doc_files!: EntityTable<StoredFile, 'file_id'>;
+  /** The files themselves, apart so that a list never has to open them. */
+  doc_blobs!: EntityTable<StoredBlob, 'file_id'>;
 
   // The app is called ProviderKeep now. This name must stay: changing it would hide everyone's saved data.
   constructor(name = 'caqh-hub') {
@@ -55,6 +60,7 @@ export class HubDB extends Dexie {
       sheet_templates: 'template_id, e',
       logins: 'login_id, provider_id, e',
     });
+    this.version(7).stores({ doc_files: 'file_id, owner_id, e', doc_blobs: 'file_id, e' });
     this.use(sealedMiddleware);
   }
 }

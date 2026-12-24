@@ -37,7 +37,7 @@ export function FacilityActions({ location }: { location: Location }) {
         <Modal label="Delete facility" onClose={() => setMode(null)}>
           <h2>Delete {name}?</h2>
           <p>This removes the facility{uses && (uses.providers || uses.enrollments)
-            ? `, takes ${count(uses.providers, 'provider')} off it and deletes ${count(uses.enrollments, 'payer enrollment')} there` : ''}.
+            ? `, takes ${count(uses.providers, 'provider')} off it and deletes ${count(uses.enrollments, 'payer enrollment')} there` : ''}. Its saved files go too.
             The providers themselves stay. You can undo it in the Audit Log with Revert.</p>
           <p className="hint">Facility closed or left the group? Use Terminate instead. It keeps the record and lets you send termination requests to payers.</p>
           <div className="row-actions">

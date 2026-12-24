@@ -10,12 +10,16 @@ export interface PdfjsLike {
   }> };
 }
 
-async function browserPdfjs(): Promise<PdfjsLike> {
+async function loadPdfjs() {
   const lib = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   lib.GlobalWorkerOptions.workerSrc = worker.default;
-  return lib as unknown as PdfjsLike;
+  return lib;
 }
+const browserPdfjs = async () => (await loadPdfjs()) as unknown as PdfjsLike;
+
+/** Opens a PDF to draw its pages. The bytes are copied: pdf.js takes over what it is given. */
+export const openPdf = async (bytes: Uint8Array) => (await loadPdfjs()).getDocument({ data: new Uint8Array(bytes) }).promise;
 
 /** Text items grouped into lines by page and baseline, top to bottom. */
 export async function extractLines(pdf: ArrayBuffer, lib?: PdfjsLike): Promise<TextLine[]> {
