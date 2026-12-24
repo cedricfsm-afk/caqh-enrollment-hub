@@ -15,6 +15,7 @@ import { daysWaiting, inNetworkSince, recredDue, startRound, withStatus } from '
 import { patchEnrollment } from '../enrollments/store';
 import { PayerSettings } from './PayerSettings';
 import { DateInput } from '../ui/DateInput';
+import { PlusIcon } from '../ui/icons';
 
 interface Props {
   providerId: string;
@@ -200,7 +201,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor, state =
           }}>Remove</button>
         </div>
       )}
-      {adding ? <AddPayerDialog onClose={() => setAdding(false)} /> : <button type="button" className="quiet add-payer" onClick={() => setAdding(true)}>+ Add Custom Payer</button>}
+      {adding ? <AddPayerDialog onClose={() => setAdding(false)} /> : <button type="button" className="quiet add-payer" onClick={() => setAdding(true)}><PlusIcon />Add Custom Payer</button>}
     </section>
   );
 }

@@ -115,7 +115,7 @@ describe('going back', () => {
   it('closes an open dialog first and stays on the screen', async () => {
     const { u, bar } = await open();
     await u.click(screens().getByRole('button', { name: 'Facility Info' }));
-    await u.click(within(bar).getByRole('button', { name: '+ Add Location' }));
+    await u.click(within(bar).getByRole('button', { name: 'Add Location' }));
     window.history.back();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screens().getByRole('button', { name: 'Facility Info' })).toHaveAttribute('aria-current', 'page');
@@ -130,7 +130,7 @@ describe('closing a dialog', () => {
   it('a tab closes an untouched dialog without asking', async () => {
     const { u, bar } = await open();
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    await u.click(within(bar).getByRole('button', { name: '+ Add Location' }));
+    await u.click(within(bar).getByRole('button', { name: 'Add Location' }));
     expect(dialog()).toBeInTheDocument();
     await u.click(screens().getByRole('button', { name: 'Provider Info' }));
     expect(dialog()).toBeNull();
@@ -140,7 +140,7 @@ describe('closing a dialog', () => {
   it('unsaved edits ask first on a tab, a menu item, Esc and Cancel', async () => {
     const { u, bar } = await open();
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    await u.click(within(bar).getByRole('button', { name: '+ Add Location' }));
+    await u.click(within(bar).getByRole('button', { name: 'Add Location' }));
     await u.type(within(dialog()!).getByLabelText('Facility/Group type'), 'FQHC');
     await u.keyboard('{Escape}');
     await u.click(within(dialog()!).getByRole('button', { name: 'Cancel' }));
@@ -160,7 +160,7 @@ describe('closing a dialog', () => {
   it('saving does not ask', async () => {
     const { u, bar } = await open();
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    await u.click(within(bar).getByRole('button', { name: '+ Add Location' }));
+    await u.click(within(bar).getByRole('button', { name: 'Add Location' }));
     await u.type(within(dialog()!).getByLabelText('Facility/Group type'), 'FQHC');
     await u.click(within(dialog()!).getByRole('button', { name: 'Save location' }));
     await waitFor(() => expect(dialog()).toBeNull());

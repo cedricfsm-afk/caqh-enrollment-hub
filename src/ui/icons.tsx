@@ -16,6 +16,11 @@ export const BackIcon = () => <Icon><path d="M19 12H5M11 6l-6 6 6 6" /></Icon>;
 export const ForwardIcon = () => <Icon><path d="M5 12h14M13 6l6 6-6 6" /></Icon>;
 export const ChevronDown = () => <Icon><path d="m6 9 6 6 6-6" /></Icon>;
 export const ChevronRight = () => <Icon><path d="m9 6 6 6-6 6" /></Icon>;
+export const ChevronLeft = () => <Icon><path d="m15 6-6 6 6 6" /></Icon>;
+export const ChevronUp = () => <Icon><path d="m6 15 6-6 6 6" /></Icon>;
+export const UpIcon = () => <Icon><path d="M12 19V5M6 11l6-6 6 6" /></Icon>;
+export const DownIcon = () => <Icon><path d="M12 5v14M6 13l6 6 6-6" /></Icon>;
+export const CloseIcon = () => <Icon><path d="m6 6 12 12M18 6 6 18" /></Icon>;
 export const LockIcon = () => <Icon><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Icon>;
 export const GearIcon = () => (
   <Icon>

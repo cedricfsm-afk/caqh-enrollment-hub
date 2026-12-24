@@ -4,6 +4,7 @@ import { isTerminated, type Location } from '../model/types';
 import type { View } from './places';
 import { CopyButton } from '../ui/CopyButton';
 import { digitsOnly } from '../model/ssn';
+import { SkipLink } from '../ui/SkipLink';
 import { useTopbarHeight } from '../ui/topbar-height';
 import { Disclosure } from '../ui/Disclosure';
 import { BackIcon, DatabaseIcon, ForwardIcon, GearIcon, KeepMark, LockIcon, PlusIcon, UploadIcon } from '../ui/icons';
@@ -59,6 +60,7 @@ export function TopBar(p: Props) {
   useTopbarHeight(ref);
   return (
     <header className="topbar" role="banner" ref={ref}>
+      <SkipLink />
       <h1 className="sr-only">ProviderKeep</h1>
       <div className="appbar">
         <span className="wordmark" aria-hidden="true"><KeepMark /><span>ProviderKeep</span></span>
@@ -123,7 +125,7 @@ export function TopBar(p: Props) {
           </label>
           <div className="seg" role="group" aria-label="Location">
             {loc && <button type="button" aria-label="Edit location" onClick={p.onEditLocation}>Edit</button>}
-            <button type="button" aria-label="+ Add Location" title="Add location" onClick={p.onAddLocation}><PlusIcon /><span>Add</span></button>
+            <button type="button" aria-label="Add Location" title="Add location" onClick={p.onAddLocation}><PlusIcon /><span>Add</span></button>
           </div>
           {loc && (
             <dl className="quick">

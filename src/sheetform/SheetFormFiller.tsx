@@ -20,6 +20,7 @@ import { WhoBar } from '../workspace/WhoBar';
 import { HEAD_ROWS, colLetter, inspectXlsx, type SheetInfo } from './xlsx';
 import { SearchSelect } from '../ui/SearchSelect';
 import { EmptyState } from '../ui/topics';
+import { CloseIcon } from '../ui/icons';
 
 interface Draft extends TwoSided {
   file_name: string;
@@ -237,7 +238,7 @@ export function SheetFormFiller({ picks }: { picks?: Picks }) {
             <button type="button" aria-label={`Delete template ${t.name}`} onClick={() => {
               if (!window.confirm(`Delete template "${t.name}"?`)) return;
               void deleteSheetTemplate(t.template_id).then(() => { if (draft?.template_id === t.template_id) setDraft(null); say(`Deleted "${t.name}".`); });
-            }}>✕</button>
+            }}><CloseIcon /></button>
           </span>
         ))}
       </div>

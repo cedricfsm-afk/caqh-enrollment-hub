@@ -19,6 +19,7 @@ import { usePicks, type Picks } from '../workspace/picks';
 import { WhoBar } from '../workspace/WhoBar';
 import { SearchSelect } from '../ui/SearchSelect';
 import { EmptyState } from '../ui/topics';
+import { CloseIcon } from '../ui/icons';
 
 interface Draft extends TwoSided {
   file_name: string;
@@ -195,7 +196,7 @@ export function PdfFormFiller({ picks }: { picks?: Picks }) {
             <button type="button" aria-label={`Delete template ${t.name}`} onClick={() => {
               if (!window.confirm(`Delete template "${t.name}"?`)) return;
               void deleteTemplate(t.template_id).then(() => { if (draft?.template_id === t.template_id) setDraft(null); say(`Deleted "${t.name}".`); });
-            }}>✕</button>
+            }}><CloseIcon /></button>
           </span>
         ))}
       </div>

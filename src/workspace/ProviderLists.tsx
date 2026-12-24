@@ -12,6 +12,7 @@ import { newId } from '../model/id';
 import { digitsOnly } from '../model/ssn';
 import type { HospitalPrivilege, Provider, Taxonomy } from '../model/types';
 import { CardTitle } from '../ui/topics';
+import { PlusIcon } from '../ui/icons';
 
 type Col<T> = [keyof T & string, string, ((v: string) => string)?];
 
@@ -48,7 +49,7 @@ export function HospitalPrivilegesEditor({ provider }: { provider: Provider }) {
         </table>
       )}
       {list.some((h) => h.hospital_npi && h.hospital_npi.length !== 10) && <p className="hint warning">A hospital NPI should be 10 digits.</p>}
-      <button type="button" onClick={() => edit((l) => [...l, { id: newId(), hospital_name: '', hospital_npi: '', hospital_ein: '', hospital_address: '' }])}>+ Add hospital</button>
+      <button type="button" onClick={() => edit((l) => [...l, { id: newId(), hospital_name: '', hospital_npi: '', hospital_ein: '', hospital_address: '' }])}><PlusIcon />Add hospital</button>
     </section>
   );
 }
@@ -81,7 +82,7 @@ export function TaxonomiesEditor({ provider }: { provider: Provider }) {
           </tbody>
         </table>
       )}
-      <button type="button" onClick={() => edit((l) => [...l, { id: newId(), code: '', desc: '', state: '', license: '', primary: !l.length }])}>+ Add taxonomy</button>
+      <button type="button" onClick={() => edit((l) => [...l, { id: newId(), code: '', desc: '', state: '', license: '', primary: !l.length }])}><PlusIcon />Add taxonomy</button>
     </section>
   );
 }

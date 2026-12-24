@@ -4,6 +4,7 @@ import { useIdleLock } from '../app/useIdleLock';
 import { fmtDate, isoDate, todayIso } from '../model/dates';
 import { daysUntil } from '../readiness/engine';
 import { GearIcon, KeepMark, LockIcon } from '../ui/icons';
+import { SkipLink } from '../ui/SkipLink';
 import { useTopbarHeight } from '../ui/topbar-height';
 import { confirmDiscard } from '../ui/unsaved';
 import { LAST_BACKUP } from './backup';
@@ -52,6 +53,7 @@ function Hq() {
   return (
     <div className="workspace" data-testid="hq">
       <header className="topbar" role="banner" ref={bar}>
+        <SkipLink />
         <h1 className="sr-only">ProviderKeep HQ</h1>
         <div className="appbar">
           <span className="wordmark" aria-hidden="true"><KeepMark /><span>ProviderKeep HQ</span></span>

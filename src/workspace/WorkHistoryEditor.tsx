@@ -2,6 +2,7 @@ import { upsert } from '../db/repo';
 import { newId } from '../model/id';
 import type { Provider, WorkHistoryItem } from '../model/types';
 import { CardTitle } from '../ui/topics';
+import { PlusIcon } from '../ui/icons';
 
 const COLS: Array<[keyof WorkHistoryItem, string, string]> = [
   ['organization', 'Organization', 'text'], ['role', 'Role', 'text'],
@@ -31,7 +32,7 @@ export function WorkHistoryEditor({ provider }: { provider: Provider }) {
       </table>
       <button type="button" onClick={() => save([...provider.work_history, {
         id: newId(), organization: '', role: '', start_date: '', end_date: '', gap_explanation: '',
-      }])}>+ Add work history</button>
+      }])}><PlusIcon />Add work history</button>
     </section>
   );
 }

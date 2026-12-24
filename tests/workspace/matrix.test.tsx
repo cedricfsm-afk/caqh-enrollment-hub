@@ -85,7 +85,7 @@ describe('enrollment matrix', () => {
   it('adds a custom payer row immediately', async () => {
     const u = userEvent.setup();
     render(<EnrollmentMatrix providerId="sample-prov-1" locationId="sample-loc-1" />);
-    await u.click(await screen.findByRole('button', { name: '+ Add Custom Payer' }));
+    await u.click(await screen.findByRole('button', { name: 'Add Custom Payer' }));
     await u.type(screen.getByLabelText('Payer name'), 'SAMPLE Community Health Choice');
     await u.type(screen.getByLabelText('Category'), 'Medicaid MCO');
     await u.selectOptions(screen.getByLabelText('Roster preset'), 'tx_medicaid');

@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { unlock } from '../crypto/keyring';
+import { useFieldError } from '../ui/field-error';
 import { ForgotPasscode } from './ForgotPasscode';
 import { useUsername } from './username';
 
 export function LockScreen() {
   const name = useUsername();
   const [pass, setPass] = useState('');
-  const [error, setError] = useState('');
+  const { fail, mark, message } = useFieldError();
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
 
@@ -16,7 +17,7 @@ export function LockScreen() {
     const ok = await unlock(pass);
     setBusy(false);
     if (!ok) {
-      setError('Incorrect passcode.');
+      fail('Incorrect passcode.', 'passcode');
       setPass('');
     }
   }
@@ -28,8 +29,8 @@ export function LockScreen() {
       <h1>{name ? `Welcome back, ${name}` : 'ProviderKeep is locked'}</h1>
       {/* For Chrome's password manager, which files a passcode under a username. */}
       {name && <input hidden readOnly autoComplete="username" value={name} />}
-      <label>Passcode<input type="password" autoFocus autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
-      {error && <p role="alert" className="error">{error}</p>}
+      <label>Passcode<input {...mark('passcode')} type="password" autoFocus autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+      {message}
       <button type="submit" disabled={busy || !pass}>{busy ? 'Unlocking…' : 'Unlock'}</button>
       <button type="button" className="link" onClick={() => setForgot(true)}>Forgot passcode?</button>
     </form>

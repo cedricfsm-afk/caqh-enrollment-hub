@@ -34,7 +34,7 @@ test('logins: save, find from the provider, show, copy, edit, delete and undo', 
   await view.getByRole('button', { name: 'Copy pecos username' }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('sample.surrogate');
   await expect(view.getByText('sample.surrogate')).toHaveCount(0);
-  await view.getByRole('button', { name: 'Show pecos login' }).click();
+  await view.getByRole('button', { name: 'Show with notes: pecos login' }).click();
   await expect(view.getByText('sample.surrogate')).toBeVisible();
   await expect(view.getByText('Sample-Only-9!')).toBeVisible();
   await expect(view.getByText('PIN 0000')).toBeVisible();

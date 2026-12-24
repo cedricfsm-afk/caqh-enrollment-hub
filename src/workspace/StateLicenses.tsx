@@ -5,6 +5,7 @@ import { newId } from '../model/id';
 import type { Provider, ProviderLicense, StateRegistration } from '../model/types';
 import { DateInput } from '../ui/DateInput';
 import { CardTitle } from '../ui/topics';
+import { PlusIcon } from '../ui/icons';
 
 const state2 = (v: string) => cleanState(v).replace(/[^A-Z]/g, '').slice(0, 2);
 
@@ -44,7 +45,7 @@ function Registrations({ title, hint, what, list, onEdit }: {
           ))}</tbody>
         </table>
       )}
-      <button type="button" onClick={() => onEdit((l) => [...l, { id: newId(), state: '', number: '', exp_date: '' }])}>+ Add {what}</button>
+      <button type="button" onClick={() => onEdit((l) => [...l, { id: newId(), state: '', number: '', exp_date: '' }])}><PlusIcon />Add {what}</button>
     </div>
   );
 }
@@ -93,7 +94,7 @@ export function StateLicenses({ provider: p }: { provider: Provider }) {
             </tbody>
           </table>
         )}
-        <button type="button" onClick={() => edit((l) => [...l, { state: '', number: '', type: p.degree, status: 'Active', issue_date: '', exp_date: '', compact: 'No', manual: true }])}>+ Add license</button>
+        <button type="button" onClick={() => edit((l) => [...l, { state: '', number: '', type: p.degree, status: 'Active', issue_date: '', exp_date: '', compact: 'No', manual: true }])}><PlusIcon />Add license</button>
       </div>
       <Registrations title="Other DEA registrations" what="DEA registration" hint="DEA wants a separate registration in each state where the provider prescribes or stores controlled drugs."
         list={p.dea_registrations ?? []} onEdit={(fn) => void patch(p.provider_id, (cur) => ({ dea_registrations: fn(cur.dea_registrations ?? []) }))} />

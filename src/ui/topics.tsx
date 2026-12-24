@@ -91,6 +91,6 @@ export const Avatar = ({ first, last }: { first: string; last: string }) => (
 );
 
 /** Fills an empty screen with what to do first. */
-export const EmptyState = ({ icon, title, children }: { icon: Art; title: string; children: ReactNode }) => (
-  <div className="empty-state"><Symbol art={icon} /><h3>{title}</h3><p>{children}</p></div>
+export const EmptyState = ({ icon, title, actions, children }: { icon: Art; title: string; /** Buttons that do it. */ actions?: ReactNode; children: ReactNode }) => (
+  <div className="empty-state"><Symbol art={icon} /><h3>{title}</h3><p>{children}</p>{actions && <div className="empty-actions">{actions}</div>}</div>
 );

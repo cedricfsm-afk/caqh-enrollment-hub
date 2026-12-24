@@ -29,12 +29,15 @@ export function Settings({ onClose }: { onClose: () => void }) {
       <HqShareSetting />
       {persisted === true && <p>Storage: persistent. Chrome will not clear this data on its own.</p>}
       {persisted === false && (
-        <p className="warning">
-          Storage: not persistent. Chrome may clear this data if the disk fills up. Install the app and export backups regularly.{' '}
+        <div className="setting-row">
+          <p className="warning">Storage: not persistent. Chrome may clear this data if the disk fills up. Install the app and export backups regularly.</p>
           <button type="button" onClick={() => void requestPersistence()}>Ask again</button>
-        </p>
+        </div>
       )}
-      <p><button type="button" onClick={() => void setSetupCard('open').then(onClose)}>Show setup steps</button></p>
+      <div className="setting-row">
+        <p>The Get started steps on Provider Info.</p>
+        <button type="button" onClick={() => void setSetupCard('open').then(onClose)}>Show setup steps</button>
+      </div>
       <fieldset className="clear-all">
         <legend>Clear All Data</legend>
         <p className="warning">

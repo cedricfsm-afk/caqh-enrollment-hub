@@ -32,10 +32,10 @@ function DisclosuresDialog({ provider: p, onClose }: { provider: Provider; onClo
   const confirm = (nos: string[]) => setA((c) => ({ ...c, ...Object.fromEntries(nos.map((no) => [no, CLEAN_ANSWER])) }));
   return (
     <Modal label="Disclosure questions" onClose={close} className="wide form-modal disclosures" onSubmit={(e) => void submit(e)}>
-      <header className="jump-head">
+      <div className="jump-head">
         <h2>Disclosure questions</h2>
         <p className="hint">Each question starts on &quot;{CLEAN_ANSWER}&quot;, the clean-record answer, and is marked Default until you confirm or change it. The provider signs for these, so check with them. Wording and numbers follow the Texas standard application. Match the wording on another form before you rely on the number.</p>
-      </header>
+      </div>
       {DISCLOSURE_GROUPS.map((g) => (
         <section key={g.title} aria-label={g.title}>
           <h3>{g.title}</h3>

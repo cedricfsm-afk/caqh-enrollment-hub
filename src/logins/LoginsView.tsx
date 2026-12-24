@@ -54,7 +54,7 @@ function LoginRow({ login, who, onEdit }: Opened & { onEdit: () => void }) {
         <td>{who?.code_to}</td>
         <td className="saved">{login.password_set_on && fmtDate(login.password_set_on)}</td>
         <td className="end">
-          {!bad && <button type="button" className="quiet" aria-expanded={!!shown} aria-label={`${shown ? 'Hide' : 'Show'} ${login.site} login`}
+          {!bad && <button type="button" className="quiet" aria-expanded={!!shown} aria-label={`${shown ? 'Hide' : login.has_notes ? 'Show with notes:' : 'Show'} ${login.site} login`}
             onClick={() => (shown ? setShown(null) : void reveal())}>{shown ? 'Hide' : login.has_notes ? 'Show with notes' : 'Show'}</button>}
           <button type="button" aria-label={`Edit ${login.site} login`} onClick={onEdit}>Edit</button>
         </td>
@@ -65,7 +65,7 @@ function LoginRow({ login, who, onEdit }: Opened & { onEdit: () => void }) {
 }
 
 /** Saved website logins, grouped by provider. Usernames and passwords are shown one login at a time and hide again by themselves. */
-export function LoginsView({ onOpenProvider }: { onOpenProvider: (providerId: string) => void }) {
+export function LoginsView({ onOpenProvider, onAddProvider }: { onOpenProvider: (providerId: string) => void; onAddProvider?: () => void }) {
   const providers = useLiveQuery(async () => (await db.providers.toArray()).sort((a, b) => providerName(a).localeCompare(providerName(b))), []);
   const rows = useLiveQuery(() => db.logins.toArray(), []);
   const [opened, setOpened] = useState<Opened[] | null>(null);
@@ -131,7 +131,11 @@ export function LoginsView({ onOpenProvider }: { onOpenProvider: (providerId: st
         </div>
       )}
       <p role="status" className={msg ? 'exp-msg' : 'sr-only'}>{msg}</p>
-      {!providers.length && !opened.length ? <EmptyState icon="key" title="Add a provider first">Each login belongs to a provider. Add one in Provider Info, then save their logins here.</EmptyState>
+      {!providers.length && !opened.length ? (
+        <EmptyState icon="key" title="Add a provider first" actions={onAddProvider && <button type="button" className="primary" onClick={onAddProvider}><PlusIcon />Add Provider</button>}>
+          Each login belongs to a provider. Add one, then save their logins here.
+        </EmptyState>
+      )
         : !opened.length ? <EmptyState icon="key" title="No logins yet">Save a provider's CAQH, PECOS or payer portal login once, then copy it from here when you need it.</EmptyState>
         : !groups.length ? (
           <EmptyState icon="key" title={search ? 'No login matches' : `No logins for ${pickedName}`}>

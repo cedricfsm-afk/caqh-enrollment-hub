@@ -60,7 +60,7 @@ export function StatusReport() {
           {report.sections.map((s) => (
             <section key={s.name + s.npi} className="card" aria-label={s.name}>
               <h3>{s.name}</h3>
-              <div className="roster-preview"><table>
+              <div className="roster-preview" tabIndex={0} role="group" aria-label={`${s.name}: enrollments (scroll)`}><table>
                 <thead><tr>{REPORT_COLUMNS.map((c) => <th key={c}>{c}</th>)}</tr></thead>
                 <tbody>{s.rows.map((r, i) => <tr key={i}>{r.map((c, n) => <td key={n}>{c}</td>)}</tr>)}</tbody>
               </table></div>

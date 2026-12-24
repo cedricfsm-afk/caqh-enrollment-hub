@@ -11,6 +11,7 @@ import { isTerminated, type Location, type Provider } from '../model/types';
 import { findKnown, locationLabel, money } from '../provider-import/plan';
 import { addProvider } from '../provider-import/save';
 import { DateInput } from '../ui/DateInput';
+import { useFieldError } from '../ui/field-error';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 import { isValidNpi } from '../validation/npi';
@@ -44,7 +45,7 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
   const [d, setD] = useState<Draft>({});
   const [noCaqh, setNoCaqh] = useState(true);
   const [at, setAt] = useState<string[]>(locationId && !locations.some((l) => l.location_id === locationId && isTerminated(l)) ? [locationId] : []);
-  const [error, setError] = useState('');
+  const { error, fail, clear, mark, message } = useFieldError();
   const [added, setAdded] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
@@ -54,7 +55,7 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
   useEffect(() => first.current?.focus(), []);
 
   const get = (k: string) => (d[k] ?? '').trim();
-  const set = (k: string, v: string) => { setD((c) => ({ ...c, [k]: v })); setError(''); };
+  const set = (k: string, v: string) => { setD((c) => ({ ...c, [k]: v })); clear(); };
   const npi = get('individual_npi').replace(/[\s-]/g, '');
   const npiBad = npi.length > 0 && !isValidNpi(npi);
   const caqh = noCaqh ? '' : digitsOnly(get('caqh_id'));
@@ -70,9 +71,9 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
     if (busy) return;
     const more = another.current;
     another.current = false;
-    if (!get('legal_last_name') || !get('legal_first_name')) return setError('Enter the last name and the first name.');
-    if (npiBad) return setError('This NPI is not valid. Check the digits, or leave it blank for now.');
-    if (known?.sure) return setError(`${providerName(known.provider)} is already in the app with this number.`);
+    if (!get('legal_last_name') || !get('legal_first_name')) return fail('Enter the last name and the first name.', ...['legal_last_name', 'legal_first_name'].filter((k) => !get(k)));
+    if (npiBad) return fail('This NPI is not valid. Check the digits, or leave it blank for now.', 'individual_npi');
+    if (known?.sure) return fail(`${providerName(known.provider)} is already in the app with this number.`);
     const typed = Object.fromEntries([...NAME, ...WORK, ...LICENSE, ...MALPRACTICE].map(({ field, kind }) => [field, kind === 'money' ? money(get(field)) : kind === 'state' ? cleanState(get(field)) : get(field)]).filter(([, v]) => v));
     const values = { ...typed, ...(npi ? { individual_npi: npi } : {}), ...(caqh ? { caqh_id: caqh } : {}) };
     const id = newId();
@@ -85,7 +86,7 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
     try {
       await db.transaction('rw', db.providers, db.assignments, db.audit_log, () => addProvider(provider, at, 'ui'));
     } catch (err) {
-      return setError(`Could not save: ${err instanceof Error ? err.message : String(err)}`);
+      return fail(`Could not save: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);
     }
@@ -99,20 +100,20 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
   const input = ({ field, label, kind }: Item, needed = false) => (
     <label key={field}><span>{label}{needed && <span className="needed"> (needed)</span>}</span>
       {kind === 'date' ? <DateInput key={`${field}${added.length}`} value={d[field] ?? ''} onChange={(v) => set(field, v)} />
-        : <input ref={field === 'legal_last_name' ? first : undefined} value={d[field] ?? ''} maxLength={kind === 'state' ? 2 : undefined}
+        : <input ref={field === 'legal_last_name' ? first : undefined} aria-required={needed || undefined} {...mark(field)} value={d[field] ?? ''} maxLength={kind === 'state' ? 2 : undefined}
             placeholder={kind === 'state' ? 'TX' : undefined} onChange={(e) => set(field, e.target.value)} />}
     </label>
   );
   return (
     <Modal label="Add provider" onClose={close} className="wide form-modal add-provider" onSubmit={(e) => void save(e)}>
-      <header className="jump-head">
+      <div className="jump-head">
         <h2>Add Provider</h2>
         <ol className="imp-steps plain" aria-label="How it works">
           <li><span aria-hidden="true">1</span>Type the name. The rest can wait.</li>
           <li><span aria-hidden="true">2</span>Tick where they work.</li>
           <li><span aria-hidden="true">3</span>Save. Then finish the rest on their page.</li>
         </ol>
-      </header>
+      </div>
       {added.length > 0 && <p role="status" className="hint">Saved {added.at(-1)}. {added.length > 1 && `${added.length} added so far. `}Type the next one.</p>}
       <div className="form-sections">
         <div className="form-section">
@@ -130,7 +131,7 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
         </div>
         <div className="form-section">
           <h3>IDs</h3>
-          <label>Individual NPI<input inputMode="numeric" aria-invalid={npiBad || undefined} value={d.individual_npi ?? ''} onChange={(e) => set('individual_npi', e.target.value)} /></label>
+          <label>Individual NPI<input inputMode="numeric" aria-invalid={npiBad || undefined} {...mark('individual_npi')} value={d.individual_npi ?? ''} onChange={(e) => set('individual_npi', e.target.value)} /></label>
           <label className="same-as"><span><input type="checkbox" checked={noCaqh} onChange={(e) => setNoCaqh(e.target.checked)} /> No CAQH profile</span></label>
           {!noCaqh && <label>CAQH ID<input inputMode="numeric" value={d.caqh_id ?? ''} onChange={(e) => set('caqh_id', e.target.value)} /></label>}
         </div>
@@ -146,7 +147,7 @@ export function AddProvider({ locations, locationId, onClose, onAdded, onImport 
         <div className="form-section"><h3>Malpractice</h3>{MALPRACTICE.map((f) => input(f))}</div>
       </div>
       {known && !error && <p className="hint" role="status">{known.sure ? 'Already in the app: ' : 'Looks like '}<b>{providerName(known.provider)}{known.provider.individual_npi && `, NPI ${known.provider.individual_npi}`}{isTerminated(known.provider) && ' (terminated)'}</b>{known.sure ? '.' : '. Save only if this is someone else.'}</p>}
-      {error && <p role="alert" className="error">{error}</p>}
+      {message}
       <div className="row-actions form-foot">
         <button type="button" className="quiet add-many" onClick={() => { if (confirmDiscard()) onImport(); }}>Many to add? Import a list</button>
         <button type="button" onClick={close}>{added.length ? 'Close' : 'Cancel'}</button>
