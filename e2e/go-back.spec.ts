@@ -12,11 +12,19 @@ test('Back returns to the same spot, also with the browser button, after a lock 
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
   await roster.getByRole('button', { name: /SAMPLE-Okafor/ }).click();
+  // The sample data arrives in steps. What lands above the spot later would change its number.
+  await expect(page.locator('.setup-card li.done').filter({ hasText: 'Import existing enrollments' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('provider-state')).toContainText('Enrollments:');
   await page.getByRole('button', { name: 'Go to Work history' }).click();
   const heading = page.getByRole('heading', { level: 2, name: /SAMPLE-Okafor/ });
   await expect.poll(() => top(page, '.center')).toBeGreaterThan(400);
-  await page.waitForTimeout(700); // the smooth jump ends
-  const spot = await top(page, '.center');
+  // The smooth jump has ended once the page stands still.
+  let spot = -1;
+  await expect.poll(async () => {
+    const before = spot;
+    spot = await top(page, '.center');
+    return spot === before;
+  }, { intervals: [500] }).toBe(true);
 
   // The browser's own Back and Forward.
   await tab(page, 'Expirations').click();
