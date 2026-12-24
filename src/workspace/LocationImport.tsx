@@ -8,23 +8,25 @@ import {
 } from '../location-import/plan';
 import { locationStamp, saveLocations } from '../location-import/save';
 import { fmtDate } from '../model/dates';
+import { startW9s, type W9Card } from '../w9-import/plan';
+import { readW9 } from '../w9-import/read';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 import { ColumnMatch, SheetBar } from './ColumnMatch';
 import { LOCATION_FIELDS } from './fields';
 import { ImportExample, ImportGuide, ImportSteps } from './ImportGuide';
 import { ImportSource } from './ImportSource';
+import { plural, saveLabel } from './save-label';
+import { W9Review } from './W9Review';
 
 const PILL: Record<LocationKind, string> = { New: 'pill-ready', Update: 'pill-ready', Check: 'pill-warn', 'No change': 'pill-plain', 'Same place': 'pill-plain', Error: 'pill-blocked' };
 const STEPS = ['Choose file', 'Match columns', 'Check and save', 'Done'] as const;
-const STEP_AT = { source: 0, columns: 1, preview: 2, done: 3 } as const;
+const W9_STEPS = ['Choose file', 'Check and save', 'Done'] as const;
+const STEP_AT = { source: 0, columns: 1, preview: 2, w9: 1, done: 3 } as const;
 /** Always shown in the column step. The rest shows when the file has it, or on request. */
 const MAIN: LocationKey[] = ['service_location_name', 'group_name', 'group_npi', 'ein_tin', 'service_address_1', 'service_address_2', 'service_city', 'service_state', 'service_zip', 'service_phone'];
 const DATES = new Set<string>(LOCATION_FIELDS.filter((f) => f.kind === 'date').map((f) => f.field));
-const plural = (n: number) => `${n} location${n === 1 ? '' : 's'}`;
 const keep = (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); };
-const saveLabel = (added: number, updated: number) =>
-  [added || !updated ? `Add ${plural(added)}` : '', updated ? `${added ? 'update' : 'Update'} ${added ? updated : plural(updated)}` : ''].filter(Boolean).join(', ');
 
 function Decide({ r, value, onPick }: { r: LocationRow; value: LocationDecision | undefined; onPick: (d: LocationDecision | '') => void }) {
   const check = r.kind === 'Check';
@@ -40,7 +42,7 @@ function Decide({ r, value, onPick }: { r: LocationRow; value: LocationDecision 
   );
 }
 
-/** Add or complete many groups and facilities from a list: source, columns, preview, then one save that the Audit Log can undo. */
+/** Add or complete many groups and facilities from a list or from W-9 PDFs: source, columns, preview, then one save that the Audit Log can undo. */
 export function LocationImport({ onClose, onAudit, onAddOne, onOpen }: {
   onClose: () => void; onAudit: () => void; onAddOne: () => void;
   /** Opens a location after the import. */
@@ -58,7 +60,8 @@ export function LocationImport({ onClose, onAudit, onAddOne, onOpen }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ ids: string[]; added: number; updated: number } | null>(null);
-  useUnsaved(step !== 'done' && (!!source || !!pasted.trim()));
+  const [w9, setW9] = useState<{ cards: W9Card[]; problems: string[] } | null>(null);
+  useUnsaved(step !== 'done' && (!!source || !!w9 || !!pasted.trim()));
 
   const rows = useMemo(() => source?.sheets[sheet]?.rows ?? [], [source, sheet]);
   const input: LocationInput = useMemo(() => ({ rows, headerRow, columns, decisions, date1904: source?.date1904 ?? false }), [rows, headerRow, columns, decisions, source]);
@@ -77,6 +80,17 @@ export function LocationImport({ onClose, onAudit, onAddOne, onOpen }: {
     const score = s.sheets.map((x) => Object.keys(LOCATION_HEADERS.suggest(x.rows[LOCATION_HEADERS.findRow(x.rows) - 1] ?? [])).length);
     openSheet(s, score.indexOf(Math.max(...score)));
     setStep('columns');
+  };
+  const loadW9s = async (files: File[]): Promise<string[]> => {
+    const read: Parameters<typeof startW9s>[0] = [], problems: string[] = [];
+    for (const f of files) {
+      const r = await readW9(await f.arrayBuffer()).catch(() => ({ ok: false as const, error: 'This file could not be read.' }));
+      if (r.ok) read.push({ file: f.name, values: r.values, notes: r.notes }); else problems.push(`${f.name}: ${r.error}`);
+    }
+    if (!read.length) return problems;
+    setW9({ cards: startW9s(read, await db.locations.toArray()), problems });
+    setStep('w9');
+    return [];
   };
   const saving = plan.filter((r) => r.saves);
   const added = saving.filter((r) => !r.location!.location_id).length;
@@ -102,12 +116,12 @@ export function LocationImport({ onClose, onAudit, onAddOne, onOpen }: {
       <div className="imp-body" onDragOver={keep} onDrop={keep}>
         <div className="imp-title"><h2>Import Groups and Facilities</h2>
           {step === 'source' && <button type="button" className="quiet" onClick={() => { if (confirmDiscard()) onAddOne(); }}>Only one? Type it in</button>}</div>
-        <ImportSteps steps={STEPS} current={STEP_AT[step]} />
+        <ImportSteps steps={w9 ? W9_STEPS : STEPS} current={w9 && step === 'done' ? 2 : STEP_AT[step]} />
         {step === 'source' && (
           <ImportSource
             guide={<ImportGuide
               steps={[
-                { title: 'Choose your file, or paste rows', text: 'One row is one location. Start from the template if you have no list yet.' },
+                { title: 'Choose your file, or paste rows', text: 'One row is one location. Start from the template if you have no list yet. Or choose W-9 PDFs, one per group.' },
                 { title: 'Match the columns', text: 'The app guesses which column is which. Fix any that are wrong.' },
                 { title: 'Check the list', text: 'New places are added. Places you already have get their blank boxes filled.' },
                 { title: 'Press the button to save', text: 'Each location is on Facility Info, ready for forms and exports.' },
@@ -115,6 +129,7 @@ export function LocationImport({ onClose, onAudit, onAddOne, onOpen }: {
               notes={[
                 'Only a location or group name is needed. Add the address, group NPI and Tax ID if you can: they stop doubles.',
                 'A group with two locations needs two rows, with the group details on both.',
+                'A W-9 gives the legal name, DBA, Tax ID, tax classification and address. It must be a PDF with text, not a scan. An SSN on it is left out.',
                 'What you already typed is kept, unless you pick "Use the file" for that row.',
                 'Opening hours, owners and SSNs are not imported from a list. Type them on Facility Info.',
                 'Wrong list? Undo all of it in Data, Audit Log.',
@@ -123,6 +138,7 @@ export function LocationImport({ onClose, onAudit, onAddOne, onOpen }: {
               rows={[['Main Street Clinic', 'Example Health LLC', '1234567893', '12-3456789', '10 Main St', 'Denver', 'CO', '80202'], ['Lakeside Clinic', 'Example Health LLC', '1234567893', '12-3456789', '55 Lake Ave', 'Boulder', 'CO', '80301']]} />}
             pasteLabel="Or paste rows from a spreadsheet, with the header row" fileLabel="Group and facility file"
             template={{ headers: LOCATION_TEMPLATE, fileName: 'facility-import-template.csv' }}
+            pdfs={{ button: 'Choose W-9 PDFs', label: 'W-9 files', onLoad: loadW9s }}
             pasted={pasted} onPasted={setPasted} onLoad={load} onCancel={close} />
         )}
         {step === 'columns' && source && (
@@ -179,6 +195,10 @@ export function LocationImport({ onClose, onAudit, onAddOne, onOpen }: {
               <button type="button" className="primary" disabled={busy || !saving.length} onClick={() => void save()}>{saveLabel(added, saving.length - added)}</button>
             </div>
           </>
+        )}
+        {step === 'w9' && w9 && locations && (
+          <W9Review start={w9.cards} problems={w9.problems} locations={locations} onBack={() => { setW9(null); setStep('source'); }}
+            onSaved={(r) => { setResult(r); setStep('done'); }} />
         )}
         {step === 'done' && result && (
           <>
