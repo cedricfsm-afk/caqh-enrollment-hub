@@ -1,5 +1,5 @@
 export type YesNo = 'Yes' | 'No' | '';
-export type EnrollmentStatus = 'Draft' | 'Submitted' | 'In Review' | 'Approved' | 'Denied';
+export type EnrollmentStatus = 'Draft' | 'Submitted' | 'In Review' | 'Info Needed' | 'Contract Sent' | 'Approved' | 'Loaded' | 'Denied';
 export type EnrollmentAction =
   | 'Initial' | 'Add Location' | 'Update' | 'Reassignment' | 'Recredential' | 'Termination';
 export type Confidence = 'parsed' | 'uncertain' | 'missing' | 'confirmed';
@@ -479,6 +479,8 @@ export interface Location {
   group_malpractice_per_claim?: string;
   group_malpractice_aggregate?: string;
   ownership_interests?: OwnershipInterest[];
+  /** When this address was last checked in each payer's directory: payer id → YYYY-MM-DD. */
+  directory_checks?: Record<string, string>;
   /** The group's own Medicare revalidation due date. */
   medicare_revalidation_due?: string; // YYYY-MM-DD
   /** Newest first. Covers the group and its owners. */
@@ -532,6 +534,8 @@ export interface Enrollment {
   next_follow_up?: string; // YYYY-MM-DD
   /** When the payer wants recredentialing or revalidation. Blank = estimated from the effective date (see recredDue). */
   recred_due?: string; // YYYY-MM-DD
+  /** The day the payer said yes. Set with the status. */
+  approved_on?: string; // YYYY-MM-DD
   /** Calls and messages, newest first. */
   follow_ups?: FollowUp[];
   /** Earlier rounds with this payer, newest first. */
@@ -564,6 +568,8 @@ export interface EnrollmentRound {
   effective_date_actual: string;
   termination_reason: string;
   recred_due: string;
+  /** Missing on older rounds. */
+  approved_on?: string; // YYYY-MM-DD
   closed_on: string; // YYYY-MM-DD
 }
 
@@ -596,6 +602,8 @@ export interface Payer {
   recred_months?: number;
   /** Days to wait before chasing a submission. Missing = 14. */
   follow_up_days?: number;
+  /** Days between checks of the payer's provider directory. 0 = not checked. Missing = see directoryDays. */
+  directory_days?: number;
   /** Documents this payer asks for, on top of the app's own rules. */
   required_docs?: string[];
   /** This payer's edited roster layout. Missing = the template's columns. */

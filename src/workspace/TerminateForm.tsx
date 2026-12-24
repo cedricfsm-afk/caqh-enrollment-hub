@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db/db';
+import { isApproved, isOpen } from '../enrollments/lifecycle';
 import { locationName, providerName } from '../export/roster';
 import { todayIso } from '../model/dates';
 import type { Enrollment } from '../model/types';
@@ -15,7 +16,7 @@ export const enrollmentsOf = (s: EndScope): Promise<Enrollment[]> =>
 
 /** Enrollments the payer has, or is working on, that are not being ended yet. Drafts were never sent and denials are over. */
 async function liveEnrollments(scope: EndScope) {
-  const rows = (await enrollmentsOf(scope)).filter((e) => ['Submitted', 'In Review', 'Approved'].includes(e.status) && e.enrollment_action !== 'Termination');
+  const rows = (await enrollmentsOf(scope)).filter((e) => (isOpen(e) || isApproved(e)) && e.enrollment_action !== 'Termination');
   const [providers, locations, payers] = await Promise.all([db.providers.toArray(), db.locations.toArray(), db.payers.toArray()]);
   return rows.map((e) => {
     const l = locations.find((x) => x.location_id === e.location_id);

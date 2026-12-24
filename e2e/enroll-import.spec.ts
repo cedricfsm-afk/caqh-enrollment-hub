@@ -37,7 +37,7 @@ test('import existing enrollments from a CSV file, then undo it; add payers from
 
   // Many payers at once: Wellpoint is already there under another name.
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.getByRole('button', { name: /^Payers/ }).click();
+  await page.getByRole('button', { name: /^Payers Add many/ }).click();
   const payers = page.getByRole('dialog', { name: 'Add payers' });
   await payers.getByLabel(/Or paste a list/).fill('Wellpoint\nAmbetter');
   await payers.getByRole('button', { name: 'Use pasted rows' }).click();

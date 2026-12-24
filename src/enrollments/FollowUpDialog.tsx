@@ -5,7 +5,7 @@ import { CONTACT_METHODS, type ContactMethod, type Enrollment, type EnrollmentSt
 import { DateInput } from '../ui/DateInput';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
-import { followUpDays, isOpen, withFollowUp, withStatus } from './lifecycle';
+import { followUpDays, isApproved, isOpen, withFollowUp, withStatus } from './lifecycle';
 import { patchEnrollment } from './store';
 
 /** Logs one contact with the payer, the new status and when to chase next. */
@@ -18,13 +18,13 @@ export function FollowUpDialog({ enrollment: e, payer, who, where, onClose }: { 
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<EnrollmentStatus>(e.status);
-  const [next, setNext] = useState(e.status === 'Approved' ? '' : suggested);
+  const [next, setNext] = useState(isApproved(e) ? '' : suggested);
   const dirty = !!(contact || reference || note) || status !== e.status;
   useUnsaved(dirty);
   const close = () => { if (confirmDiscard()) onClose(); };
   const pickStatus = (s: EnrollmentStatus) => {
     setStatus(s);
-    if (s === 'Approved') setNext(''); else if (!next) setNext(suggested);
+    if (isApproved({ status: s })) setNext(''); else if (s === 'Info Needed') setNext(today); else if (!next) setNext(suggested);
   };
   async function submit(ev: FormEvent) {
     ev.preventDefault();

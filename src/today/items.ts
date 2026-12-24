@@ -1,6 +1,6 @@
 import { addDays, todayIso } from '../model/dates';
 import { isTerminated, type Enrollment, type Location, type Payer, type Provider } from '../model/types';
-import { daysWaiting, followUpDays, isOpen, isRenewing, recredDue } from '../enrollments/lifecycle';
+import { daysWaiting, followUpDays, isApproved, isOpen, isRenewing, recredDue } from '../enrollments/lifecycle';
 import { providerName, type ExpirationItem, type RenewalStatus } from '../expirations/items';
 import { openMatches } from '../checks/exclusions';
 import { daysUntil } from '../readiness/engine';
@@ -71,12 +71,13 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
       why, waiting: daysWaiting(e, today), owner: e.owner_analyst,
     });
     const next = e.next_follow_up ?? '';
-    if (next && next <= soonEnd) { add('Follow up', next, `Follow-up ${dueWords(daysUntil(next, today))}`); continue; }
+    if (next && next <= soonEnd) { add('Follow up', next, e.status === 'Info Needed' ? 'The payer asked for information' : e.status === 'Contract Sent' ? 'Contract sent, waiting for signatures' : `Follow-up ${dueWords(daysUntil(next, today))}`); continue; }
     if (next) continue; // planned for later
     if (e.status === 'Denied') { add('Fix denial', '', 'Denied, and no next step is set'); continue; }
     if (isOpen(e)) {
       const w = daysWaiting(e, today);
-      if (w === null) add('Finish record', '', 'Sent, but the date submitted is blank');
+      if (e.status === 'Info Needed') add('Follow up', '', 'The payer asked for information');
+      else if (w === null) add('Finish record', '', 'Sent, but the date submitted is blank');
       else if (w >= followUpDays(y)) add('Follow up', '', 'No follow-up date is set');
       continue;
     }
@@ -93,7 +94,7 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
         continue;
       }
     }
-    if (e.status === 'Approved' && !e.effective_date_actual) add('Finish record', '', 'Approved, but the effective date is blank');
+    if (isApproved(e) && !e.effective_date_actual) add('Finish record', '', 'Approved, but the effective date is blank');
   }
 
   for (const i of s.expirations) {
