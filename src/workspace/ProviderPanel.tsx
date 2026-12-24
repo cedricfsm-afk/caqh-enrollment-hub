@@ -21,14 +21,13 @@ import { EducationCard, ReferencesCard } from './ApplicationLists';
 import { WorkHistoryEditor } from './WorkHistoryEditor';
 import { ProviderActions } from './ProviderActions';
 import { HospitalPrivilegesEditor, TaxonomiesEditor } from './ProviderLists';
+import { NPI_REGISTRY_URL } from '../model/links';
+import { VerificationCard } from '../verify/VerificationCard';
 import { ExternalIcon } from '../ui/icons';
 import { Avatar, CardTitle } from '../ui/topics';
 import { SectionNav } from '../ui/SectionNav';
 
 const READY_TEXT: Record<ReadinessStatus, string> = { READY: 'Ready', WARN: 'Has warnings', BLOCKED: 'Blocked' };
-
-/** NPPES search page. Opened only when the user clicks; nothing is sent (no NPI in the link). */
-export const NPI_REGISTRY_URL = 'https://npiregistry.cms.hhs.gov/search';
 
 export function ProviderPanel({ provider, locations, readiness, onLogins }: {
   provider: Provider; locations: Location[];
@@ -89,6 +88,7 @@ export function ProviderPanel({ provider, locations, readiness, onLogins }: {
       <AssignmentsCard provider={provider} locations={locations} />
       <StateLicenses key={`lic-${provider.provider_id}`} provider={provider} />
       <ProviderDocuments key={`doc-${provider.provider_id}`} provider={provider} />
+      <VerificationCard key={`ver-${provider.provider_id}`} provider={provider} />
       <CaqhCredentialsCard provider={provider} />
       <WorkHistoryEditor provider={provider} />
       <EducationCard provider={provider} />

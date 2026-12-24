@@ -15,10 +15,11 @@ import { MB, purgeFiles } from '../docs/store';
 import { CHECKLISTS_KEY } from '../checklists/store';
 import { REVAL_META } from '../checks/revalidation';
 import { DUP_IGNORED_KEY } from '../readiness/batch';
+import { LETTERS_KEY } from '../letters/letters';
 import { RENEWAL_KEY } from '../expirations/store';
 
 /** App state kept in `meta` that belongs in a backup. The keyring rows never leave the device. */
-export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY, CHECKLISTS_KEY, REVAL_META];
+export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY, CHECKLISTS_KEY, REVAL_META, LETTERS_KEY];
 
 /** Document files travel inside the backup up to this size, and in files of their own of about this size above it. */
 export const FILES_PER_BACKUP = 40 * MB;

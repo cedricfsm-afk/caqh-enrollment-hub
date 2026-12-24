@@ -27,6 +27,9 @@ const ALLOW = [
   /^https:\/\/rolldown\.rs\/in-depth\/bundling-cjs#require-external-modules$/,
   // NPI Registry helper: a plain link the user clicks (opens in a new tab). The app never requests it and adds no data to it.
   /^https:\/\/npiregistry\.cms\.hhs\.gov\/search$/,
+  // Verification log: plain links to lookup pages, opened only on a click, with no data in them.
+  /^https:\/\/www\.ncsbn\.org\/nursys$/,
+  /^https:\/\/www\.abms\.org\/verify-certification\/$/,
   // Monthly checks: plain links to the pages where the user downloads the government lists. The app never requests them.
   /^https:\/\/oig\.hhs\.gov\/exclusions\/exclusions_list\.asp$/,
   /^https:\/\/exclusions\.oig\.hhs\.gov\/$/,

@@ -149,6 +149,22 @@ export interface ExclusionMatch {
   why: string;
 }
 
+/** One credential checked with whoever issued it (primary source verification). */
+export interface Verification {
+  id: string;
+  /** Which credential: see verifyItems. A new license number is a new item. */
+  item: string;
+  /** Its name on the day of the check. */
+  label: string;
+  source: string;
+  verified_on: string; // YYYY-MM-DD
+  result: 'Verified' | 'Problem found';
+  by: string;
+  note: string;
+  /** The printout, in doc_files. */
+  file_id?: string;
+}
+
 /** A malpractice policy from CAQH. Provider.malpractice_policies holds the latest, then the one before it. */
 export interface MalpracticePolicy {
   carrier: string;
@@ -397,6 +413,7 @@ export interface Provider {
   provider_type?: string;
   /** Newest first. Missing on older records. */
   exclusion_checks?: ExclusionCheck[];
+  verifications?: Verification[];
   field_confidence: Record<string, Confidence>;
 }
 
@@ -616,6 +633,8 @@ export type AuditAction =
   | 'PDF_FORM_GENERATE'
   /** One PDF packet for a payer (names of its parts only). */
   | 'PACKET_GENERATE'
+  /** A letter saved as a PDF (its kind and who it is about only). */
+  | 'LETTER_GENERATE'
   /** Filled Excel/CSV roster template (counts and names only). */
   | 'SHEET_FORM_GENERATE'
   /** One entry for a whole Existing Enrollments import; its rows share the batch_id. */

@@ -213,6 +213,10 @@ export const auditCsvFileName = (d: Date): string => {
   return `audit-log-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.csv`;
 };
 
+export async function logLetter(kind: string, who: string, payer: string): Promise<void> {
+  await logAction({ action_type: 'LETTER_GENERATE', entity_type: 'letter', entity_id: kind, entity_label: [kind, who, payer].filter(Boolean).join(', '), source: 'ui', changes: [], snapshot_before: null, reverted: false });
+}
+
 /** Names of what went in only, never what the pages say. */
 export async function logPacket(who: string, payer: string, parts: string[], fullSsn: boolean): Promise<void> {
   await logAction({
