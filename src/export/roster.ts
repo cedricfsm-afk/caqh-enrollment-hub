@@ -1,13 +1,13 @@
 import { db } from '../db/db';
 import { logAction } from '../db/repo';
-import { blankAssignment, blankEnrollment } from '../model/factories';
+import { ENROLLMENT_STATUSES, blankAssignment, blankEnrollment } from '../model/factories';
 import {
   isTerminated, type Assignment, type Enrollment, type EnrollmentStatus, type Location, type Payer, type Provider, withoutCaqh,
 } from '../model/types';
 import { toCsv, toTsv } from './format';
 import { GETTERS, PRESETS, payerDef, type ExportPreset, type PresetDef, type RowCtx } from './presets';
 
-export const ALL_STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
+export const ALL_STATUSES: EnrollmentStatus[] = ENROLLMENT_STATUSES;
 /** Default export filter: every status except Denied (design §11). */
 export const DEFAULT_STATUSES: EnrollmentStatus[] = ALL_STATUSES.filter((s) => s !== 'Denied');
 

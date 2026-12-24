@@ -75,7 +75,9 @@ export function columnsProblem(m: ColumnMap): string | null {
 
 export const STATUS_WORDS: Record<string, EnrollmentStatus> = {
   draft: 'Draft', notstarted: 'Draft', submitted: 'Submitted', inreview: 'In Review', underreview: 'In Review', inprocess: 'In Review', inprogress: 'In Review',
-  approved: 'Approved', denied: 'Denied',
+  infoneeded: 'Info Needed', informationneeded: 'Info Needed', moreinfoneeded: 'Info Needed', moreinformationneeded: 'Info Needed', additionalinformationneeded: 'Info Needed', missinginformation: 'Info Needed',
+  contractsent: 'Contract Sent', contracting: 'Contract Sent', pendingcontract: 'Contract Sent',
+  approved: 'Approved', loaded: 'Loaded', approvedandloaded: 'Loaded', denied: 'Denied',
 };
 export const ACTION_WORDS: Record<string, EnrollmentAction> = {
   initial: 'Initial', initialenrollment: 'Initial', initialcredentialing: 'Initial', new: 'Initial', newenrollment: 'Initial',

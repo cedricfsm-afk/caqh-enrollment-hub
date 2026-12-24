@@ -21,7 +21,7 @@ export interface Report { title: string; date: string; counts: Array<{ label: st
 
 /** Words a client understands, not our workflow terms. */
 const CLIENT_STATUS: Record<EnrollmentStatus, string> = {
-  Draft: 'Preparing application', Submitted: 'Submitted', 'In Review': 'In review with payer', Approved: 'Approved', Denied: 'Denied',
+  Draft: 'Preparing application', Submitted: 'Submitted', 'In Review': 'In review with payer', 'Info Needed': 'Payer needs more information', 'Contract Sent': 'Contract to be signed', Approved: 'Approved', Loaded: 'Approved and set up for billing', Denied: 'Denied',
 };
 const NEED_DAYS = 90;
 
@@ -54,7 +54,7 @@ export function buildReport(d: ReportInput, scope: ReportScope, o: ReportOptions
   return {
     title: scope.kind === 'location' ? (at ? locationName(at) : '') : people[0] ? providerName(people[0]) : '',
     date: fmtDate(today),
-    counts: (['Approved', 'In Review', 'Submitted', 'Draft', 'Denied'] as EnrollmentStatus[]).map((s) => ({ label: CLIENT_STATUS[s], n: list.filter((e) => e.status === s).length })),
+    counts: (['Loaded', 'Approved', 'Contract Sent', 'Info Needed', 'In Review', 'Submitted', 'Draft', 'Denied'] as EnrollmentStatus[]).map((s) => ({ label: CLIENT_STATUS[s], n: list.filter((e) => e.status === s).length })),
     sections: people.map((p) => ({
       name: `${providerName(p)}${p.degree ? `, ${p.degree}` : ''}`, npi: p.individual_npi, specialty: p.primary_specialty,
       rows: list.filter((e) => e.provider_id === p.provider_id)

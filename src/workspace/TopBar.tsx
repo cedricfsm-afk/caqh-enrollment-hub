@@ -20,6 +20,7 @@ export const TABS: { view: View; label: string }[] = [
   { view: 'workspace', label: 'Provider Info' },
   { view: 'logins', label: 'Logins' },
   { view: 'expirations', label: 'Expirations' },
+  { view: 'payers', label: 'Payers' },
   { view: 'forms', label: 'Forms & Exports' },
 ];
 

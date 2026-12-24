@@ -28,9 +28,9 @@ async function open() {
 }
 
 describe('screens and menus', () => {
-  it('has one row of six tabs, with Provider Info as home', async () => {
+  it('has one row of seven tabs, with Provider Info as home', async () => {
     await open();
-    expect(screens().getAllByRole('button').map((b) => b.textContent!.replace(/\d+$/, ''))).toEqual(['Today', 'Facility Info', 'Provider Info', 'Logins', 'Expirations', 'Forms & Exports']);
+    expect(screens().getAllByRole('button').map((b) => b.textContent!.replace(/\d+$/, ''))).toEqual(['Today', 'Facility Info', 'Provider Info', 'Logins', 'Expirations', 'Payers', 'Forms & Exports']);
     expect(screens().getByRole('button', { name: 'Provider Info' })).toHaveAttribute('aria-current', 'page');
   });
 

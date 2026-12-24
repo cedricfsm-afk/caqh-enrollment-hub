@@ -31,6 +31,7 @@ import { usePlaces, type Place } from './places';
 import { TABS, TopBar } from './TopBar';
 import { TodayView, useTodayTasks, type OpenTarget } from '../today/TodayView';
 import { LOGINS_PROVIDER, LOGINS_SEARCH, LoginsView } from '../logins/LoginsView';
+import { PAYERS_TAB, PayersView } from '../payers/PayersView';
 import { EncryptionNotice } from '../app/EncryptionNotice';
 import { HqShareNotice } from '../team/ShareWithHq';
 import { SendStatus } from '../team/SendStatus';
@@ -144,9 +145,10 @@ export function Workspace() {
       )}
       {view === 'forms' ? null : view !== 'workspace' ? (
         <main className="view">
-          {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} />
+          {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} onDirectory={() => leave(() => { preset(PAYERS_TAB, 'directory'); go({ view: 'payers' }, { top: true }); })} />
             : view === 'expirations' ? <ExpirationsDashboard />
             : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id }, { top: true })} onAddProvider={addProvider} />
+            : view === 'payers' ? <PayersView onOpen={openTarget} />
             : view === 'audit' ? <AuditLogView />
             : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} onAdd={() => editLocation(blankLocation(newId()))} onImport={importLocations} />}
         </main>

@@ -25,7 +25,10 @@ export function recredMonths(p: Payer): number {
   return /medicaid|medicare/i.test(kind) && /\bffs\b|fee[- ]for[- ]service|\bstate\b|traditional/i.test(kind) ? 60 : 36;
 }
 
-export const isOpen = (e: Enrollment): boolean => e.status === 'Submitted' || e.status === 'In Review';
+/** Sent, and the payer has not decided. */
+export const isOpen = (e: Pick<Enrollment, 'status'>): boolean => ['Submitted', 'In Review', 'Info Needed', 'Contract Sent'].includes(e.status);
+/** The payer said yes. "Loaded" goes one step further: the payer's billing system has the provider. */
+export const isApproved = (e: Pick<Enrollment, 'status'>): boolean => e.status === 'Approved' || e.status === 'Loaded';
 
 /** Whole days since it was sent, while the payer still has it. */
 export function daysWaiting(e: Enrollment, today = todayIso()): number | null {
@@ -42,7 +45,7 @@ const rounds = (e: Enrollment): RoundLike[] => [e, ...(e.history ?? [])];
 export function inNetworkSince(e: Enrollment): string | null {
   let since: string | null = null;
   for (const r of rounds(e)) {
-    if (r.status !== 'Approved') continue;
+    if (!isApproved(r)) continue;
     if (r.enrollment_action === 'Termination') return since;
     since = r.effective_date_actual || since || '';
   }
@@ -56,14 +59,14 @@ export function recredDue(e: Enrollment, payer: Payer): RecredDue | null {
   if (e.enrollment_action === 'Termination') return null;
   if (isDate(e.recred_due)) return { date: e.recred_due, estimated: false };
   // An address update does not restart the clock, so look past it when there is an older approval.
-  const approved = rounds(e).filter((r) => r.status === 'Approved' && r.enrollment_action !== 'Termination' && (isDate(r.recred_due) || isDate(r.effective_date_actual)));
+  const approved = rounds(e).filter((r) => isApproved(r) && r.enrollment_action !== 'Termination' && (isDate(r.recred_due) || isDate(r.effective_date_actual)));
   const base = approved.find((r) => r.enrollment_action !== 'Update') ?? approved[0];
   if (!base || !isInNetwork(e)) return null;
   if (isDate(base.recred_due)) return { date: base.recred_due, estimated: false };
   return { date: addMonths(base.effective_date_actual, recredMonths(payer)), estimated: true };
 }
 /** A recredentialing request is already being worked on. */
-export const isRenewing = (e: Enrollment): boolean => e.enrollment_action === 'Recredential' && e.status !== 'Approved' && e.status !== 'Denied';
+export const isRenewing = (e: Enrollment): boolean => e.enrollment_action === 'Recredential' && !isApproved(e) && e.status !== 'Denied';
 
 /** Status change with the dates that go with it. Dates someone already filled in are kept. */
 export function withStatus(e: Enrollment, status: Enrollment['status'], payer: Payer | undefined, today = todayIso()): Enrollment {
@@ -73,7 +76,12 @@ export function withStatus(e: Enrollment, status: Enrollment['status'], payer: P
     if (!next.date_submitted) next.date_submitted = today;
     if (!next.next_follow_up) next.next_follow_up = addDays(today, followUpDays(payer));
   }
-  if (status === 'Approved') next.next_follow_up = '';
+  // The payer is waiting for us, so it goes on Today now.
+  if (status === 'Info Needed') next.next_follow_up = today;
+  if (isApproved(next)) {
+    next.next_follow_up = '';
+    if (!next.approved_on) next.approved_on = today;
+  } else if (next.approved_on) next.approved_on = '';
   return next;
 }
 
@@ -87,11 +95,11 @@ export function startRound(e: Enrollment, action: EnrollmentAction, today = toda
   const done: EnrollmentRound = {
     id: newId(), enrollment_action: e.enrollment_action, status: e.status, effective_date_requested: e.effective_date_requested,
     submission_channel: e.submission_channel, date_submitted: e.date_submitted, tracking_ref_no: e.tracking_ref_no,
-    effective_date_actual: e.effective_date_actual, termination_reason: e.termination_reason, recred_due: e.recred_due ?? '', closed_on: today,
+    effective_date_actual: e.effective_date_actual, termination_reason: e.termination_reason, recred_due: e.recred_due ?? '', approved_on: e.approved_on ?? '', closed_on: today,
   };
   return {
     ...e, enrollment_action: action, status: 'Draft', effective_date_requested: '', date_submitted: '', tracking_ref_no: '',
-    effective_date_actual: '', termination_reason: '', missing_items_note: '', packet_ready: false, recred_due: '', next_follow_up: '',
+    effective_date_actual: '', termination_reason: '', missing_items_note: '', packet_ready: false, recred_due: '', approved_on: '', next_follow_up: '',
     history: [done, ...(e.history ?? [])],
   };
 }

@@ -11,7 +11,7 @@ import { AddPayerDialog } from './AddPayerDialog';
 import { fmtDate } from '../model/dates';
 import { cleanState } from '../model/credentials';
 import { FollowUpDialog } from '../enrollments/FollowUpDialog';
-import { daysWaiting, inNetworkSince, recredDue, startRound, withStatus } from '../enrollments/lifecycle';
+import { daysWaiting, isApproved, inNetworkSince, recredDue, startRound, withStatus } from '../enrollments/lifecycle';
 import { patchEnrollment } from '../enrollments/store';
 import { PayerSettings } from './PayerSettings';
 import { DateInput } from '../ui/DateInput';
@@ -65,7 +65,7 @@ function Details({ payer, e, who, where }: { payer: Payer; e: Enrollment; who: s
   const due = recredDue(e, payer);
   const since = inNetworkSince(e);
   const waiting = daysWaiting(e);
-  const finished = e.status === 'Approved' || e.status === 'Denied';
+  const finished = isApproved(e) || e.status === 'Denied';
   return (
     <div className="enrollment-detail">
       <PayerInfo payer={payer} onEdit={() => setDialog('payer')} />
@@ -79,6 +79,7 @@ function Details({ payer, e, who, where }: { payer: Payer; e: Enrollment; who: s
         <TextInput label="Submission channel" value={e.submission_channel} onSave={(v) => save({ submission_channel: v })} />
         <TextInput label="Requested effective date" type="date" value={e.effective_date_requested} onSave={(v) => save({ effective_date_requested: v })} />
         <TextInput label="Actual effective date" type="date" value={e.effective_date_actual} onSave={(v) => save({ effective_date_actual: v })} />
+        {isApproved(e) && <TextInput label="Approved on" type="date" value={e.approved_on ?? ''} onSave={(v) => save({ approved_on: v })} />}
         <TextInput label="Tracking / reference #" value={e.tracking_ref_no} onSave={(v) => save({ tracking_ref_no: v })} />
         <TextInput label="Owner / analyst" value={e.owner_analyst} onSave={(v) => save({ owner_analyst: v })} />
         <TextInput label="Missing items" value={e.missing_items_note} onSave={(v) => save({ missing_items_note: v })} />

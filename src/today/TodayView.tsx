@@ -10,6 +10,7 @@ import { FollowUpDialog } from '../enrollments/FollowUpDialog';
 import { ExclusionDialog } from '../checks/ExclusionDialog';
 import { RevalidationDialog } from '../checks/RevalidationDialog';
 import { OIG, checkState } from '../checks/exclusions';
+import { directoryRows } from '../payers/directory';
 import { REVAL_META } from '../checks/revalidation';
 import { daysUntil } from '../readiness/engine';
 import { TASK_TYPES, todayTasks, type Task, type TaskType } from './items';
@@ -27,7 +28,7 @@ export function useTodayTasks(): Task[] | undefined {
   }, []);
 }
 
-export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen: (t: OpenTarget) => void }) {
+export function TodayView({ tasks, onOpen, onDirectory }: { tasks: Task[] | undefined; onOpen: (t: OpenTarget) => void; /** Opens the directory checks. */ onDirectory?: () => void }) {
   const [type, setType] = useRemembered<TaskType | ''>('today.type', '');
   const [owner, setOwner] = useRemembered('today.owner', '');
   const [q, setQ] = useRemembered('today.q', '');
@@ -36,9 +37,10 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
   const today = todayIso();
   const username = useUsername();
   const extra = useLiveQuery(async () => {
-    const providers = await db.providers.toArray();
-    const medicare = await db.enrollments.where('payer_id').equals('medicare').count();
-    return { providers, oig: checkState(providers, OIG, today), medicare, reval: ((await db.meta.get(REVAL_META))?.value as string | undefined) ?? '', locations: await db.locations.count() };
+    const [providers, locationList, enrollments, payers] = await Promise.all([db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray()]);
+    const directory = directoryRows({ providers, locations: locationList, enrollments, payers }, today);
+    const medicare = enrollments.filter((e) => e.payer_id === 'medicare').length;
+    return { providers, oig: checkState(providers, OIG, today), medicare, reval: ((await db.meta.get(REVAL_META))?.value as string | undefined) ?? '', directory: { all: directory.length, due: directory.filter((r) => r.isDue).length } };
   }, [today]);
   const target = useLiveQuery(async () => {
     if (!log?.payer_id || !log.provider_id || !log.location_id) return null;
@@ -108,6 +110,13 @@ export function TodayView({ tasks, onOpen }: { tasks: Task[] | undefined; onOpen
             <span className={extra.oig.due ? 'badge warn' : 'badge ok'}>{extra.oig.due ? 'Due' : 'Done'}</span>
             <button type="button" onClick={() => setCheck('exclusions')}>Run check</button>
           </div>
+          {extra.directory.all > 0 && onDirectory && (
+            <div className="monthly-row">
+              <span><b>Payer directories</b><span className="hint">{extra.directory.due ? `${extra.directory.due} of ${extra.directory.all} to look up. Health plans want this every 90 days` : `All ${extra.directory.all} checked in time`}</span></span>
+              <span className={extra.directory.due ? 'badge warn' : 'badge ok'}>{extra.directory.due ? 'Due' : 'Done'}</span>
+              <button type="button" onClick={onDirectory}>Open list</button>
+            </div>
+          )}
           {extra.medicare > 0 && (
             <div className="monthly-row">
               <span><b>Medicare due dates</b><span className="hint">{extra.reval ? `Last read ${fmtDate(extra.reval)}` : 'Not read yet. Medicare renewal dates are estimates until then'}</span></span>

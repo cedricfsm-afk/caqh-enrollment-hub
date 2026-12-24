@@ -71,5 +71,5 @@ export const blankEnrollment = (provider_id: string, location_id: string, payer_
   tracking_ref_no: '', status: 'Draft', effective_date_actual: '', owner_analyst: '', termination_reason: '',
 });
 
-export const ENROLLMENT_STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Approved', 'Denied'];
+export const ENROLLMENT_STATUSES: EnrollmentStatus[] = ['Draft', 'Submitted', 'In Review', 'Info Needed', 'Contract Sent', 'Approved', 'Loaded', 'Denied'];
 export const ENROLLMENT_ACTIONS: EnrollmentAction[] = ['Initial', 'Add Location', 'Update', 'Reassignment', 'Recredential', 'Termination'];
