@@ -35,11 +35,3 @@ jobs:
       - if: matrix.browser == 'chrome'
         run: npm test
       - run: npm run e2e -- --trace off
-        env:
-          SHOTS_DIR: windows-shots
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screens-${{ matrix.browser }}
-          path: windows-shots
-          retention-days: 7
