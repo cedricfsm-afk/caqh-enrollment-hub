@@ -1,3 +1,4 @@
+import { copyKeys } from '../app/device';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState } from 'react';
 import { useUsername } from '../app/username';
@@ -74,7 +75,7 @@ export function LetterWriter({ picks }: { picks: Picks }) {
       setMsg('Copied. Paste it into your email or the payer’s portal.');
     } catch {
       box.current?.select();
-      setMsg('Clipboard blocked. The letter is selected: press ⌘C.');
+      setMsg(`Clipboard blocked. The letter is selected: press ${copyKeys()}.`);
     }
   };
   const save = async () => {

@@ -1,3 +1,4 @@
+import { copyKeys } from '../app/device';
 import { useMemo, useRef, useState } from 'react';
 import { CopyButton } from '../ui/CopyButton';
 import { Modal } from '../ui/Modal';
@@ -37,7 +38,7 @@ export function EmailReport({ report, people, sameLocation, onPdf, onClose }: {
       const sel = window.getSelection();
       sel?.removeAllRanges();
       sel?.addRange(range);
-      setMsg('Clipboard blocked. The message is selected: press ⌘C.');
+      setMsg(`Clipboard blocked. The message is selected: press ${copyKeys()}.`);
     }
   };
 
