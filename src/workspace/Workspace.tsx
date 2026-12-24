@@ -119,7 +119,7 @@ export function Workspace() {
       onDrop={(e) => { e.preventDefault(); setDragging(false); importFiles([...e.dataTransfer.files]); }}
     >
       <TopBar
-        locations={locations} locationId={locationId} onLocation={(id) => go({ locationId: id })}
+        locations={locations} locationId={locationId} onLocation={(id) => leave(() => go({ locationId: id }))}
         backTo={backTo && (backTo === true ? 'Back' : `Back to ${describe(backTo)}`)} forwardTo={forwardTo && `Forward to ${describe(forwardTo)}`}
         onImportPdfs={() => leave(() => setDialog('caqh'))} onImportProviders={importProviders} onImportLocations={importLocations} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
         view={view}
@@ -139,7 +139,7 @@ export function Workspace() {
       </div>
       {(formsOpened || view === 'forms') && (
         <main className="view" hidden={view !== 'forms'}>
-          <FormsHub choice={place.form} onChoice={(form) => go({ form })} onFix={() => go({ view: 'workspace' })} closeSignal={tabClicks} />
+          <FormsHub active={view === 'forms'} choice={place.form} onChoice={(form) => go({ form })} onFix={() => go({ view: 'workspace' })} closeSignal={tabClicks} />
         </main>
       )}
       {view === 'forms' ? null : view !== 'workspace' ? (
@@ -152,13 +152,13 @@ export function Workspace() {
         </main>
       ) : (
       <div className="panes">
-        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => { setFocus(null); go({ providerId: id }); }} onAdd={addProvider}
+        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => leave(() => { setFocus(null); go({ providerId: id }); })} onAdd={addProvider}
           duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
           <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onImportLocations={importLocations} onSample={() => void loadSampleData()} onImportPdfs={() => leave(() => setDialog('caqh'))}
             onAddProvider={addProvider} onImportProviders={importProviders} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} />
           {provider ? <ProviderPanel provider={provider} locations={locations} readiness={readiness?.byProvider.get(provider.provider_id)}
-            onLogins={() => { preset(LOGINS_PROVIDER, provider.provider_id); preset(LOGINS_SEARCH, ''); go({ view: 'logins' }, { top: true }); }} /> : <p className="empty">Select or add a provider.</p>}
+            onLogins={() => leave(() => { preset(LOGINS_PROVIDER, provider.provider_id); preset(LOGINS_SEARCH, ''); go({ view: 'logins' }, { top: true }); })} /> : <p className="empty">Select or add a provider.</p>}
         </main>
         <aside className="right" aria-label="Payer enrollment matrix">
           {provider && location ? <EnrollmentMatrix key={`${provider.provider_id}|${locationId}`} state={location.service_state} focus={focus} who={providerName(provider)} where={location.service_location_name || location.group_name}

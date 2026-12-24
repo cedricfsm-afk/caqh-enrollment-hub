@@ -87,7 +87,7 @@ test('a teammate in another browser sends work to HQ; customers and backup hold'
   await form.getByLabel('Name').fill('Dana Example');
   await form.getByLabel('Renews on').fill('13-45-2027');
   await form.getByRole('button', { name: 'Save customer' }).click();
-  await expect(form.getByRole('alert')).toContainText('Check the date');
+  await expect(form.getByRole('alert')).toContainText('Not saved. Use MM-DD-YYYY.');
   await form.getByLabel('Renews on').fill('02-10-2099');
   await form.getByLabel('Status').selectOption('Active');
   await form.getByRole('button', { name: 'Save customer' }).click();

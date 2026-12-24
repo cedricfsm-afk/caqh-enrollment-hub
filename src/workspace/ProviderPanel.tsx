@@ -66,7 +66,7 @@ export function ProviderPanel({ provider, locations, readiness, onLogins }: {
           <section className="card" key={card.title} aria-label={card.title}>
             <CardTitle title={card.title} />
             {card.fields.filter((def) => fieldApplies(def, provider, states)).filter((def) => !withoutCaqh(provider) || !def.field.startsWith('caqh_')).map((def) => (
-              <div key={def.field} className="field-wrap">
+              <div key={`${provider.provider_id} ${def.field}`} className="field-wrap">
                 <FieldCard def={def} value={provider[def.field]} flagged={flagged.has(def.field)}
                   onSave={(v) => save(def.field, v)} onConfirm={() => confirm(def.field)}
                   defaultValue={isProviderDefault(provider, def.field) ? defaultText(`provider.${def.field}`) : undefined} />
