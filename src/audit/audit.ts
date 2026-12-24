@@ -213,6 +213,15 @@ export const auditCsvFileName = (d: Date): string => {
   return `audit-log-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.csv`;
 };
 
+/** Names of what went in only, never what the pages say. */
+export async function logPacket(who: string, payer: string, parts: string[], fullSsn: boolean): Promise<void> {
+  await logAction({
+    action_type: 'PACKET_GENERATE', entity_type: 'packet', entity_id: who, entity_label: payer ? `${who}, ${payer}` : who, source: 'ui',
+    changes: [{ field: 'contents', before: null, after: parts.join('; ') }, { field: 'full_ssn_filled', before: null, after: fullSsn ? 'Yes' : 'No' }],
+    snapshot_before: null, reverted: false,
+  });
+}
+
 /** Phase 5 hand-off: a filled-PDF batch is logged with counts and names only, never field values. */
 export async function logPdfGeneration(templateName: string, labels: string[], fullSsn: boolean, who: 'providers' | 'facilities' = 'providers'): Promise<void> {
   await logAction({

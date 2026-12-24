@@ -876,3 +876,8 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .file-view { grid-template-rows: auto auto minmax(0, 1fr) auto; } .file-body { overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); min-height: 12rem; }
 .file-pages { display: grid; gap: var(--s3); justify-items: center; } .file-pages :is(canvas, img) { max-width: 100%; height: auto; background: var(--panel); box-shadow: 0 1px 4px rgba(15, 28, 48, .2); }
 .file-view .row-actions .danger-quiet { margin-right: auto; }
+
+/* Packet: what goes into one PDF for a payer. */
+.packet-list td { padding: var(--s1) var(--s3); vertical-align: middle; } .packet-list td:first-child { width: 4rem; } .packet-move { white-space: nowrap; width: 6rem; }
+.packet-list .link { border: 0; background: none; padding: 0; min-height: 1.75rem; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+.packet-list .link { margin-left: 0; } .packet-list .doc-files { display: inline-flex; } .packet .exp-filters label.inline { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--fs-small); } .packet-note { width: 18rem; }

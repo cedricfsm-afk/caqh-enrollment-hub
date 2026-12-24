@@ -12,7 +12,7 @@ import {
 
 const ENTITY_LABELS: Record<string, string> = {
   providers: 'Provider', locations: 'Location', assignments: 'Assignment', enrollments: 'Enrollment', payers: 'Payer', logins: 'Login', doc_files: 'File',
-  roster: 'Roster', pdf_form: 'PDF form', import_batch: 'Import',
+  roster: 'Roster', pdf_form: 'PDF form', sheet_form: 'Spreadsheet', packet: 'Packet', import_batch: 'Import',
 };
 
 function download(text: string, name: string) {
