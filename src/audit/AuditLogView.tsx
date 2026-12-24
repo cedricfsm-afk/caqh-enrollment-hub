@@ -11,7 +11,7 @@ import {
 } from './audit';
 
 const ENTITY_LABELS: Record<string, string> = {
-  providers: 'Provider', locations: 'Location', assignments: 'Assignment', enrollments: 'Enrollment', payers: 'Payer', logins: 'Login',
+  providers: 'Provider', locations: 'Location', assignments: 'Assignment', enrollments: 'Enrollment', payers: 'Payer', logins: 'Login', doc_files: 'File',
   roster: 'Roster', pdf_form: 'PDF form', import_batch: 'Import',
 };
 
@@ -177,7 +177,7 @@ export function AuditLogView() {
       </div>
       {pruning > 0 && (
         <div role="alertdialog" aria-label="Confirm prune" className="confirm">
-          <p>Delete {pruning} entr{pruning === 1 ? 'y' : 'ies'} older than {PRUNE_DAYS} days? {pruning === 1 ? 'That change' : 'Those changes'} can no longer be reverted. Export the CSV first if you need a record.</p>
+          <p>Delete {pruning} entr{pruning === 1 ? 'y' : 'ies'} older than {PRUNE_DAYS} days? {pruning === 1 ? 'That change' : 'Those changes'} can no longer be reverted, and files removed back then are erased. Export the CSV first if you need a record.</p>
           <button type="button" autoFocus onClick={() => setPruning(0)}>Keep</button>
           <button type="button" className="danger" onClick={() => void prune()}>Prune {pruning}</button>
         </div>

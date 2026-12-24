@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import {
-  BACKUP_TABLES, applyRestore, backupFileName, detectBackup, exportBackup, previewRestore, readBackup,
+  BACKUP_TABLES, FILES_PER_BACKUP, applyRestore, detectBackup, exportFiles, previewRestore, readBackup, restoreFiles,
   type BackupKind, type Payload, type RestoreMode, type RestorePreview,
 } from '../backup/backup';
+import { missingFiles, sizeText } from '../docs/store';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
 import { markBackedUp } from '../backup/status';
 import { hasSessionPasscode, sessionPasscode } from '../crypto/keyring';
 import { Modal } from '../ui/Modal';
@@ -15,12 +18,22 @@ const RESTORE_ERRORS = {
 
 const TABLE_LABELS: Record<string, string> = {
   providers: 'Providers', locations: 'Locations', assignments: 'Assignments', enrollments: 'Enrollments',
-  payers: 'Payers', audit_log: 'Audit log entries', pdf_templates: 'PDF templates', sheet_templates: 'Excel/CSV templates', logins: 'Logins',
+  payers: 'Payers', audit_log: 'Audit log entries', pdf_templates: 'PDF templates', sheet_templates: 'Excel/CSV templates', logins: 'Logins', doc_files: 'Attached files',
 };
+
+/** Says when files on the list are not here, and what to do about it. */
+async function stillMissing(): Promise<string> {
+  const n = await missingFiles();
+  return n ? `${n} attached file${n === 1 ? ' is' : 's are'} still missing here. Restore again and pick the document backups (files named “documents”).` : '';
+}
 
 export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; onClose: () => void }) {
   const [pass, setPass] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  /** Document backups picked along with the backup. */
+  const [parts, setParts] = useState<Payload[]>([]);
+  const [note, setNote] = useState('');
+  const attached = useLiveQuery(async () => (await db.doc_files.toArray()).reduce((a, f) => ({ n: a.n + 1, size: a.size + f.size }), { n: 0, size: 0 }), []);
   const [kind, setKind] = useState<BackupKind | null>(null);
   const [payload, setPayload] = useState<Payload | null>(null);
   const [preview, setPreview] = useState<RestorePreview | null>(null);
@@ -32,14 +45,15 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
   const [useApp, setUseApp] = useState(canReuse);
   const reuse = canReuse && useApp;
 
-  const pickFile = async (f: File | null) => {
-    setFile(f);
+  const pickFiles = async (picked: File[]) => {
+    setFiles(picked);
     setPreview(null);
     setPayload(null);
     setMsg('');
-    const k = f ? await detectBackup(f) : null;
-    setKind(k);
-    if (k === 'corrupt') setMsg(RESTORE_ERRORS.corrupt);
+    const kinds = await Promise.all(picked.map(detectBackup));
+    const bad = picked.filter((_, i) => kinds[i] === 'corrupt');
+    setKind(bad.length ? 'corrupt' : kinds.includes('encrypted') ? 'encrypted' : kinds[0] ?? null);
+    if (bad.length) setMsg(picked.length === 1 ? RESTORE_ERRORS.corrupt : `Not a ProviderKeep backup, or damaged: ${bad.map((f) => f.name).join(', ')}.`);
   };
 
   async function submit(e: FormEvent) {
@@ -48,24 +62,44 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
     setMsg('');
     try {
       if (mode === 'export') {
-        const blob = await exportBackup(reuse ? sessionPasscode() ?? '' : pass);
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = backupFileName(new Date());
-        a.click();
-        URL.revokeObjectURL(a.href);
+        const out = await exportFiles(reuse ? sessionPasscode() ?? '' : pass);
+        for (const { name, blob } of out) {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        }
         markBackedUp();
-        onClose();
-      } else if (file) {
-        const r = await readBackup(file, reuse && kind === 'encrypted' ? sessionPasscode() ?? '' : pass);
+        if (out.length === 1) return onClose();
+        setDone(`Saved ${out.length} files. Keep them together: your records are in ${out[0].name}, and the attached documents are in the ones named “documents”. If Chrome asks, allow it to download several files.`);
+      } else if (files.length) {
+        const read = [];
+        for (const f of files) {
+          const one = await readBackup(f, reuse && kind === 'encrypted' ? sessionPasscode() ?? '' : pass);
+          read.push(one);
+          if (!one.ok) break;
+        }
+        const r = read[read.length - 1];
         if (!r.ok && r.error === 'wrong_passphrase' && reuse) {
           // Older backups may use a different passphrase: ask for it.
           setUseApp(false);
           return setMsg('This backup does not use your app passcode. Enter its backup passphrase or your recovery code.');
         }
         if (!r.ok) return setMsg(RESTORE_ERRORS[r.error]);
-        setPayload(r.payload);
-        setPreview(await previewRestore(r.payload));
+        const payloads = read.flatMap((x) => (x.ok ? [x.payload] : []));
+        const packs = payloads.filter((p) => p.part === 'documents');
+        // Someone may pick the whole backup folder: the newest backup is the one to use.
+        const mains = payloads.filter((p) => p.part !== 'documents').sort((a, b) => b.exported_at.localeCompare(a.exported_at));
+        if (!mains.length) {
+          let n = 0;
+          for (const p of packs) n += await restoreFiles(p);
+          return setDone(`Added ${n} attached file${n === 1 ? '' : 's'}. ${await stillMissing()}`);
+        }
+        setParts(packs);
+        setNote([mains.length > 1 && `${mains.length} backups picked; this is the newest.`, packs.length > 0 && `Also adds the documents from ${packs.length} document backup${packs.length === 1 ? '' : 's'}.`].filter(Boolean).join(' '));
+        setPayload(mains[0]);
+        setPreview(await previewRestore(mains[0]));
       }
     } catch (err) {
       setMsg(`${mode === 'export' ? 'Backup' : 'Restore'} failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -78,16 +112,18 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
     if (!payload) return;
     setBusy(true);
     const r = await applyRestore(payload, m);
+    if (r.ok) for (const p of parts) await restoreFiles(p);
     setBusy(false);
     if (!r.ok) return setMsg(RESTORE_ERRORS[r.error]);
+    const missing = await stillMissing();
     const added = Object.values(r.counts).reduce((a, b) => a + b, 0);
-    setDone(m === 'replace' ? 'Restored. All data was replaced with the backup.' : `Merged. Added ${added} new rows; existing IDs were skipped.`);
+    setDone([m === 'replace' ? 'Restored. All data was replaced with the backup.' : `Merged. Added ${added} new rows; existing IDs were skipped.`, missing].filter(Boolean).join(' '));
   }
 
   if (done) {
     return (
-      <Modal label="Restore backup" onClose={onClose}>
-        <h2>Restore Backup</h2>
+      <Modal label={mode === 'export' ? 'Export backup' : 'Restore backup'} onClose={onClose}>
+        <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Restore Backup'}</h2>
         <p role="status">{done}</p>
         <button type="button" onClick={onClose}>Close</button>
       </Modal>
@@ -103,6 +139,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
           {preview.exported_at && `, made ${new Date(preview.exported_at).toLocaleString()}`}
           {preview.app_version && ` by version ${preview.app_version}`}.
         </p>
+        {note && <p className="hint">{note}</p>}
         <table className="restore-preview">
           <thead><tr><th>Data</th><th>In backup</th><th>Here now</th><th>Same ID in both</th><th>Merge adds</th></tr></thead>
           <tbody>
@@ -132,9 +169,10 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
       <h2>{mode === 'export' ? 'Export Encrypted Backup' : 'Restore Backup'}</h2>
       {mode === 'export'
         ? <p>{reuse ? 'The backup is encrypted with your app passcode. You need it, or your recovery code, to restore.' : 'Choose a backup passphrase. You need it, or your recovery code, to restore. It can differ from your app passcode.'}</p>
-        : <p>Pick a backup file. You will see what is in it before anything changes.</p>}
+        : <p>Pick a backup file. You will see what is in it before anything changes. If there are document backups with it (files named “documents”), pick them together.</p>}
+      {mode === 'export' && !!attached?.n && <p className="hint">Includes {attached.n} attached file{attached.n === 1 ? '' : 's'} ({sizeText(attached.size)}).{attached.size > FILES_PER_BACKUP ? ' They are saved as separate files next to the backup.' : ''}</p>}
       {mode === 'restore' && (
-        <label>Backup file<input type="file" accept=".json,application/json" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} /></label>
+        <label>Backup file<input type="file" multiple accept=".json,application/json" onChange={(e) => void pickFiles([...(e.target.files ?? [])])} /></label>
       )}
       {mode === 'restore' && kind === 'encrypted' && <p className="hint">{reuse ? 'Encrypted backup: your app passcode will be tried.' : 'Encrypted backup: enter its passphrase or your recovery code.'}</p>}
       {askPass && canReuse && (
@@ -148,7 +186,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
       {msg && <p role="alert" className="error">{msg}</p>}
       <div className="row-actions">
         <button type="button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="primary" disabled={busy || (needPass && pass.length < 8) || (mode === 'restore' && (!file || kind === 'corrupt' || !kind))}>
+        <button type="submit" className="primary" disabled={busy || (needPass && pass.length < 8) || (mode === 'restore' && (!files.length || kind === 'corrupt' || !kind))}>
           {mode === 'export' ? 'Export' : 'Preview'}
         </button>
       </div>

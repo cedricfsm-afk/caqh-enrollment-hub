@@ -48,6 +48,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
   const [offer, setOffer] = useState<{ saved: Location; targets: CopyTarget[] } | null>(null);
   useUnsaved(!offer && JSON.stringify(draft) !== JSON.stringify(location));
   const cancel = () => { if (confirmDiscard()) onClose(); };
+  const saved = useLiveQuery(async () => !!(await db.locations.get(location.location_id)), [location.location_id]);
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
   const choices: Choice[] = providers.flatMap((p) => p.caqh_practice_locations.map((loc, i) => ({
     key: `${p.provider_id}:${i}`, loc,
@@ -72,11 +73,11 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
   }
 
   async function save() {
-    const saved = applySameAsService({ ...draft, ein_tin: digitsOnly(draft.ein_tin) });
-    const before = await db.locations.get(saved.location_id);
-    await upsert('locations', saved, 'ui');
-    const targets = before ? copyTargets(saved, changedGroupFields(before, saved), await db.locations.toArray()) : [];
-    if (targets.length) setOffer({ saved, targets }); else onClose();
+    const next = applySameAsService({ ...draft, ein_tin: digitsOnly(draft.ein_tin) });
+    const before = await db.locations.get(next.location_id);
+    await upsert('locations', next, 'ui');
+    const targets = before ? copyTargets(next, changedGroupFields(before, next), await db.locations.toArray()) : [];
+    if (targets.length) setOffer({ saved: next, targets }); else onClose();
   }
 
   const field = (f: FieldDef<Location>) => {
@@ -151,7 +152,7 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
       </div>
       <ScheduleEditor value={draft.schedule} onChange={(schedule) => setDraft((d) => ({ ...d, schedule }))} />
       <OwnershipEditor value={draft.ownership_interests} onChange={(ownership_interests) => setDraft((d) => ({ ...d, ownership_interests }))} />
-      <DocumentsChecklist title="Group documents" types={GROUP_DOC_TYPES} docs={draft.documents}
+      <DocumentsChecklist title="Group documents" types={GROUP_DOC_TYPES} docs={draft.documents} unsaved owner={saved ? { owner_type: 'location', owner_id: location.location_id } : undefined}
         onChange={(documents) => setDraft((d) => ({ ...d, documents }))} />
       <div className="row-actions form-foot">
         <button type="button" onClick={cancel}>Cancel</button>

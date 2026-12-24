@@ -87,12 +87,12 @@ const withTrail = (keep: Enrollment, drop: Enrollment): Enrollment => ({
 
 /**
  * Merges `drop` into `keep`: writes the merged provider (audit action MERGE), moves the dropped
- * record's assignments and enrollments over where the kept one has none for that location / payer, and all its logins,
+ * record's assignments and enrollments over where the kept one has none for that location / payer, and all its logins and files,
  * then deletes the dropped provider and its leftover rows. One transaction.
  */
 export async function mergeProviders(keep: Provider, drop: Provider, choices: Record<string, Side>): Promise<void> {
   const merged = mergedProvider(keep, drop, choices);
-  await db.transaction('rw', [db.providers, db.assignments, db.enrollments, db.logins, db.audit_log, db.meta], async () => {
+  await db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.logins, db.doc_files, db.audit_log, db.meta], async () => {
     const [ka, da, ke, de] = await Promise.all([
       db.assignments.where('provider_id').equals(keep.provider_id).toArray(),
       db.assignments.where('provider_id').equals(drop.provider_id).toArray(),
@@ -117,6 +117,9 @@ export async function mergeProviders(keep: Provider, drop: Provider, choices: Re
     }
     for (const l of await db.logins.where('provider_id').equals(drop.provider_id).toArray()) {
       await upsert('logins', { ...l, provider_id: keep.provider_id }, 'ui', 'MERGE');
+    }
+    for (const f of await db.doc_files.where('owner_id').equals(drop.provider_id).toArray()) {
+      await upsert('doc_files', { ...f, owner_id: keep.provider_id }, 'ui', 'MERGE');
     }
     await remove('providers', drop.provider_id, 'ui');
     const ignored = ((await db.meta.get(DUP_IGNORED_KEY))?.value as string[] | undefined) ?? [];

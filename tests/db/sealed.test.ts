@@ -7,6 +7,7 @@ import { seedPayers } from '../../src/db/payers';
 import { ENTITY_TABLES } from '../../src/db/repo';
 import { countReadable, sealExisting } from '../../src/db/seal-existing';
 import { PLAIN_META } from '../../src/db/sealed';
+import { attachFile } from '../../src/docs/store';
 import { saveTemplate } from '../../src/pdfform/store';
 import { loadSampleData } from '../../src/sample/sample-data';
 import { unlocked } from '../unlocked';
@@ -29,6 +30,7 @@ describe('records on disk', () => {
     await seedPayers();
     await loadSampleData();
     await saveTemplate({ name: 'SAMPLE form', file_name: 'sample.pdf', pdf_bytes: new Uint8Array([1, 2, 250]), mapping: {} });
+    await attachFile({ owner_type: 'provider', owner_id: 'sample-prov-1' }, 'CV', 'sample-cv.pdf', new Uint8Array([4, 5, 6]));
     await db.meta.put({ key: 'renewal_status', value: { 'sample-prov-1|dea_exp': 'Requested' } });
   });
 
@@ -36,6 +38,7 @@ describe('records on disk', () => {
     const allowed: Record<string, string[]> = {
       providers: ['provider_id'], locations: ['location_id'], assignments: ['provider_id', 'location_id'], enrollments: ['provider_id', 'location_id', 'payer_id'],
       payers: ['payer_id', 'sort_order'], audit_log: ['log_id', 'timestamp'], meta: ['key'], pdf_templates: ['template_id'], sheet_templates: ['template_id'], logins: ['login_id', 'provider_id'],
+      doc_files: ['file_id', 'owner_id'], doc_blobs: ['file_id'],
     };
     const disk = await diskRows();
     expect(Object.keys(disk).sort()).toEqual(Object.keys(allowed).sort());
@@ -168,7 +171,7 @@ it('a version 5 database opens while locked, then is encrypted', async () => {
   lock();
   const next = new HubDB(name);
   await next.open();
-  expect(next.verno).toBe(6);
+  expect(next.verno).toBe(7);
   expect(await next.providers.toArray()).toEqual([{ provider_id: 'p', legal_last_name: 'SAMPLE', individual_npi: '1' }]);
   expect(next.providers.schema.indexes.map((i) => i.name)).toEqual(['e']);
   next.close();

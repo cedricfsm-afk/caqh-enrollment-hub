@@ -868,3 +868,11 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 /* One row of filters at 1440px. */
 .expirations .exp-filters { column-gap: var(--s2); } /* The box sits nearer its own word than the next one. */
 .expirations .exp-filters .status-filter { column-gap: 6px; margin-right: var(--s2); } .expirations .status-filter label.inline { gap: 2px; } .expirations .status-filter input { margin-inline: 0 2px; } .expirations .exp-filters :is(select, input[type=search]) { max-width: 8rem; }
+
+/* Attached files: names as links in the document lists, and the window that shows one. */
+.doc-files { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); min-width: 8rem; } .doc-files .link { display: block; max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small); text-align: left; }
+.doc-files .link, .doc-files .link:hover { border: 0; background: none; padding: 0; min-height: 1.75rem; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+.doc-files .quiet { min-height: 1.75rem; font-size: var(--fs-small); padding: 0 var(--s2); }
+.file-view { grid-template-rows: auto auto minmax(0, 1fr) auto; } .file-body { overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); min-height: 12rem; }
+.file-pages { display: grid; gap: var(--s3); justify-items: center; } .file-pages :is(canvas, img) { max-width: 100%; height: auto; background: var(--panel); box-shadow: 0 1px 4px rgba(15, 28, 48, .2); }
+.file-view .row-actions .danger-quiet { margin-right: auto; }

@@ -10,7 +10,8 @@ import { openSecret, openWho } from '../logins/store';
 import type { ProviderLogin } from '../logins/types';
 import { decryptSsn, encryptSsn } from '../crypto/ssn-crypto';
 import { isoDate } from '../model/dates';
-import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, OwnershipInterest, Payer, PdfTemplate, Provider, SheetTemplate } from '../model/types';
+import type { Assignment, AuditEntry, Enrollment, Location, MetaRow, OwnershipInterest, Payer, PdfTemplate, Provider, SheetTemplate, StoredFile } from '../model/types';
+import { MB, purgeFiles } from '../docs/store';
 import { CHECKLISTS_KEY } from '../checklists/store';
 import { REVAL_META } from '../checks/revalidation';
 import { DUP_IGNORED_KEY } from '../readiness/batch';
@@ -18,6 +19,9 @@ import { RENEWAL_KEY } from '../expirations/store';
 
 /** App state kept in `meta` that belongs in a backup. The keyring rows never leave the device. */
 export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY, CHECKLISTS_KEY, REVAL_META];
+
+/** Document files travel inside the backup up to this size, and in files of their own of about this size above it. */
+export const FILES_PER_BACKUP = 40 * MB;
 
 export const backupFileName = (d: Date): string => `caqh-roster-backup-${isoDate(d)}.enc.json`;
 
@@ -47,7 +51,14 @@ export interface Payload {
   sheet_templates?: BackupSheetTemplate[];
   /** Provider logins; older backups lack it (restore then leaves them alone). */
   logins?: BackupLogin[];
+  /** Which files are attached to whom; older backups lack it (restore then leaves them alone). */
+  doc_files?: StoredFile[];
+  /** The files themselves. Only what fits: the rest is in document backups. */
+  doc_blobs?: BackupBlob[];
+  /** Set on a document backup: it holds files only, and restoring it only ever adds them. */
+  part?: 'documents';
 }
+interface BackupBlob { file_id: string; b64: string }
 
 interface Envelope {
   version: 1; encrypted: true; salt: string; iv: string; ciphertext: string;
@@ -55,7 +66,7 @@ interface Envelope {
   recovery?: WrappedKey;
 }
 
-/** Full snapshot: everything but the local keyring. Holds plain SSNs and passwords, so it must only leave memory encrypted. */
+/** Full snapshot: everything but the local keyring and the content of attached files. Holds plain SSNs and passwords, so it must only leave memory encrypted. */
 export async function buildPayload(): Promise<Payload> {
   const providers: BackupProvider[] = [];
   for (const { ssn_encrypted, ...p } of await db.providers.toArray()) {
@@ -85,8 +96,32 @@ export async function buildPayload(): Promise<Payload> {
     pdf_templates: (await db.pdf_templates.toArray()).map(({ pdf_bytes, ...t }) => ({ ...t, pdf_b64: toB64(pdf_bytes) })),
     sheet_templates: (await db.sheet_templates.toArray()).map(({ file_bytes, ...t }) => ({ ...t, file_b64: toB64(file_bytes) })),
     logins,
+    doc_files: await db.doc_files.toArray(),
   };
 }
+
+const readBlobs = async (ids: string[]): Promise<BackupBlob[]> =>
+  (await db.doc_blobs.bulkGet(ids)).flatMap((b) => (b ? [{ file_id: b.file_id, b64: toB64(b.bytes) }] : []));
+
+/** Splits files into groups of about FILES_PER_BACKUP. Files whose content is not here are left out. */
+export async function groupFiles(files: StoredFile[], limit = FILES_PER_BACKUP): Promise<string[][]> {
+  const have = new Set(await db.doc_blobs.toCollection().primaryKeys());
+  const out: string[][] = [];
+  let room = 0;
+  for (const f of [...files].sort((a, b) => a.added_at.localeCompare(b.added_at))) {
+    if (!have.has(f.file_id)) continue;
+    if (!out.length || f.size > room) { out.push([]); room = limit; }
+    out[out.length - 1].push(f.file_id);
+    room -= f.size;
+  }
+  return out;
+}
+
+/** A backup of some attached files and nothing else. */
+export const filesPayload = async (ids: string[]): Promise<Payload> => ({
+  exported_at: new Date().toISOString(), app_version: APP_VERSION, part: 'documents',
+  providers: [], locations: [], assignments: [], enrollments: [], payers: [], audit_log: [], doc_blobs: await readBlobs(ids),
+});
 
 /** Same data → same fingerprint, whenever and by whichever app version it is taken. */
 export async function fingerprint({ exported_at: _at, app_version: _v, ...data }: Payload): Promise<string> {
@@ -103,8 +138,23 @@ export async function encryptPayload(payload: Payload, passphrase: string): Prom
   return new Blob([JSON.stringify(env)], { type: 'application/json' });
 }
 
-/** Full snapshot, encrypted under a backup passphrase (and the recovery code, when there is one). */
-export const exportBackup = async (passphrase: string): Promise<Blob> => encryptPayload(await buildPayload(), passphrase);
+export interface BackupFile { name: string; blob: Blob }
+/**
+ * Full snapshot, encrypted under a backup passphrase (and the recovery code, when there is one).
+ * One file while the attached files fit in it, else document backups next to it.
+ */
+export async function exportFiles(passphrase: string, now = new Date(), limit = FILES_PER_BACKUP): Promise<BackupFile[]> {
+  const payload = await buildPayload();
+  const groups = await groupFiles(payload.doc_files!, limit);
+  if (groups.length === 1) payload.doc_blobs = await readBlobs(groups[0]);
+  const out: BackupFile[] = [{ name: backupFileName(now), blob: await encryptPayload(payload, passphrase) }];
+  if (groups.length > 1) {
+    for (const [i, ids] of groups.entries()) out.push({ name: `providerkeep-documents-${isoDate(now)}-${i + 1}-of-${groups.length}.enc.json`, blob: await encryptPayload(await filesPayload(ids), passphrase) });
+  }
+  return out;
+}
+
+export const exportBackup = async (passphrase: string): Promise<Blob> => (await exportFiles(passphrase, new Date(), Infinity))[0].blob;
 
 const isPayload = (p: unknown): p is Payload =>
   !!p && typeof p === 'object'
@@ -114,7 +164,7 @@ const isPayload = (p: unknown): p is Payload =>
 export type RestoreMode = 'replace' | 'merge';
 export type BackupError = 'wrong_passphrase' | 'corrupt' | 'unsupported_version';
 export type BackupKind = 'encrypted' | 'plain' | 'corrupt';
-export const BACKUP_TABLES = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log', 'pdf_templates', 'sheet_templates', 'logins'] as const;
+export const BACKUP_TABLES = ['providers', 'locations', 'assignments', 'enrollments', 'payers', 'audit_log', 'pdf_templates', 'sheet_templates', 'logins', 'doc_files'] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 export interface RestorePreview {
   /** Rows in the file, per table. */
@@ -180,7 +230,7 @@ export async function readBackup(file: Blob, passphrase = ''): Promise<ReadResul
 const rowsOf = (p: Payload): Record<BackupTable, Array<Record<string, unknown>>> => ({
   providers: p.providers, locations: p.locations, assignments: p.assignments, enrollments: p.enrollments,
   payers: p.payers, audit_log: p.audit_log, pdf_templates: p.pdf_templates ?? [],
-  sheet_templates: p.sheet_templates ?? [], logins: p.logins ?? [],
+  sheet_templates: p.sheet_templates ?? [], logins: p.logins ?? [], doc_files: p.doc_files ?? [],
 } as unknown as Record<BackupTable, Array<Record<string, unknown>>>);
 
 function rowKey(t: BackupTable, r: Record<string, unknown>): string | string[] {
@@ -210,6 +260,23 @@ export async function previewRestore(p: Payload): Promise<RestorePreview> {
   }
   return { incoming, existing, current, exported_at: p.exported_at ?? '', app_version: p.app_version ?? '' };
 }
+
+/** Saves the files that are on a list here and whose content is not here yet. Content never changes, so nothing is overwritten. */
+async function putBlobs(blobs: BackupBlob[]): Promise<number> {
+  const listed = new Set(await db.doc_files.toCollection().primaryKeys());
+  const have = new Set(await db.doc_blobs.toCollection().primaryKeys());
+  let n = 0;
+  for (const b of blobs) {
+    if (!listed.has(b.file_id) || have.has(b.file_id)) continue;
+    await db.doc_blobs.add({ file_id: b.file_id, bytes: fromB64(b.b64) });
+    n++;
+  }
+  return n;
+}
+
+/** Puts back the files of a document backup. Changes no records. Gives the number of files added. */
+export const restoreFiles = (p: Payload): Promise<number> =>
+  db.transaction('rw', db.doc_files, db.doc_blobs, () => putBlobs(p.doc_blobs ?? []));
 
 /**
  * Replace All: wipes the backed-up tables and loads the file.
@@ -248,14 +315,16 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
   const incoming: Record<BackupTable, Array<Record<string, unknown>>> = {
     ...rowsOf(payload), providers, locations, pdf_templates: templates ?? [], sheet_templates: sheets ?? [], logins: logins ?? [],
   } as unknown as Record<BackupTable, Array<Record<string, unknown>>>;
+  const blobs = payload.doc_blobs ?? [];
   const counts: Record<string, number> = {};
   try {
-    await db.transaction('rw', [...BACKUP_TABLES.map(tbl), db.meta], async () => {
+    await db.transaction('rw', [...BACKUP_TABLES.map(tbl), db.meta, db.doc_blobs], async () => {
       if (mode === 'replace') {
         for (const t of BACKUP_TABLES) {
           if (t === 'pdf_templates' && !templates) { counts[t] = 0; continue; } // older backup: leave saved templates alone
           if (t === 'sheet_templates' && !sheets) { counts[t] = 0; continue; }
           if (t === 'logins' && !logins) { counts[t] = 0; continue; }
+          if (t === 'doc_files' && !payload.doc_files) { counts[t] = 0; continue; }
           await tbl(t).clear();
           await tbl(t).bulkAdd(incoming[t]);
           counts[t] = incoming[t].length;
@@ -273,7 +342,9 @@ export async function applyRestore(payload: Payload, mode: RestoreMode): Promise
         const have = new Set((await db.meta.bulkGet(BACKED_UP_META)).filter(Boolean).map((r) => r!.key));
         await db.meta.bulkPut(meta.filter((r) => !have.has(r.key)));
       }
+      await putBlobs(blobs);
     });
+    if (mode === 'replace') await purgeFiles();
   } catch {
     return { ok: false, error: 'corrupt' }; // the transaction rolled back: nothing changed
   }
