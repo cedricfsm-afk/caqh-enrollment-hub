@@ -53,7 +53,7 @@ export function RosterSidebar({
   return (
     <nav ref={nav} className="sidebar" aria-label="Provider roster">
       <input type="search" aria-label="Search providers" placeholder="Search name or NPI" value={q} onChange={(e) => setQ(e.target.value)} />
-      <button type="button" className="add" aria-label="+ Add Provider" onClick={onAdd}><PlusIcon /><span>Add Provider</span></button>
+      <button type="button" className="add" onClick={onAdd}><PlusIcon /><span>Add Provider</span></button>
       {duplicateCount > 0 && (
         <button type="button" className="dup-banner" onClick={onResolveDuplicates}>
           {duplicateCount} possible {duplicateCount === 1 ? 'duplicate' : 'duplicates'}: Resolve

@@ -22,7 +22,7 @@ describe('location editor: Facility/Group fields', () => {
     await u.type(screen.getByLabelText('Credentialing contact name'), 'SAMPLE Casey');
     await u.click(screen.getByLabelText('Wed open'));
     expect(screen.getByLabelText('Wed start')).toHaveValue('08:00');
-    await u.click(screen.getByRole('button', { name: '+ Add owner' }));
+    await u.click(screen.getByRole('button', { name: 'Add owner' }));
     await u.type(screen.getByLabelText('Owner 1 Full name'), 'SAMPLE Owner');
     await u.type(screen.getByLabelText('Owner 1 Ownership %'), '50%');
     await u.click(screen.getByRole('button', { name: 'Add SSN' }));

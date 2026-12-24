@@ -83,7 +83,7 @@ describe('provider lists and NPI helper', () => {
   it('taxonomy marked primary updates the primary taxonomy; hospital NPI/EIN keep digits only', async () => {
     const u = userEvent.setup();
     const { unmount } = await panel('sample-prov-1');
-    await u.click(screen.getByRole('button', { name: '+ Add taxonomy' }));
+    await u.click(screen.getByRole('button', { name: 'Add taxonomy' }));
     unmount();
     await panel('sample-prov-1');
     await u.type(screen.getByLabelText('Taxonomy code 1'), '207q00000x');
@@ -93,7 +93,7 @@ describe('provider lists and NPI helper', () => {
     expect(p.taxonomies).toEqual([expect.objectContaining({ code: '207Q00000X', primary: true })]);
 
     const v = await panel('sample-prov-1');
-    await u.click(within(v.container).getByRole('button', { name: '+ Add hospital' }));
+    await u.click(within(v.container).getByRole('button', { name: 'Add hospital' }));
     v.unmount();
     const w = await panel('sample-prov-1');
     await u.type(within(w.container).getByLabelText('Hospital NPI 1'), '1234-567-893');

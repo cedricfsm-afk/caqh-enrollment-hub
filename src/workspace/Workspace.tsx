@@ -146,9 +146,9 @@ export function Workspace() {
         <main className="view">
           {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} />
             : view === 'expirations' ? <ExpirationsDashboard />
-            : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id }, { top: true })} />
+            : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id }, { top: true })} onAddProvider={addProvider} />
             : view === 'audit' ? <AuditLogView />
-            : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} onImport={importLocations} />}
+            : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} onAdd={() => editLocation(blankLocation(newId()))} onImport={importLocations} />}
         </main>
       ) : (
       <div className="panes">
@@ -163,7 +163,8 @@ export function Workspace() {
         <aside className="right" aria-label="Payer enrollment matrix">
           {provider && location ? <EnrollmentMatrix key={`${provider.provider_id}|${locationId}`} state={location.service_state} focus={focus} who={providerName(provider)} where={location.service_location_name || location.group_name}
             providerId={provider.provider_id} locationId={locationId}
-            readinessFor={(payer) => readiness?.byEnrollment.get(enrollmentKey(provider.provider_id, locationId, payer.payer_id))} /> : null}
+            readinessFor={(payer) => readiness?.byEnrollment.get(enrollmentKey(provider.provider_id, locationId, payer.payer_id))} />
+            : <p className="empty">{provider ? 'Add a Facility/Group to enroll this provider with payers.' : "A provider's payer enrollments show here."}</p>}
         </aside>
       </div>
       )}

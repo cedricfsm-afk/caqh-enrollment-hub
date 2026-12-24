@@ -3,6 +3,7 @@ import { encryptSsn } from '../crypto/ssn-crypto';
 import { newId } from '../model/id';
 import { maskSsn, normalizeSsn } from '../model/ssn';
 import type { OwnershipInterest } from '../model/types';
+import { PlusIcon } from '../ui/icons';
 
 const COLS: Array<[keyof OwnershipInterest & string, string]> = [
   ['full_name', 'Full name'], ['address', 'Address'], ['ownership_pct', 'Ownership %'],
@@ -67,7 +68,7 @@ export function OwnershipEditor({ value, onChange }: { value: OwnershipInterest[
           </tbody>
         </table>
       )}
-      <button type="button" onClick={() => onChange([...list, blankOwner()])}>+ Add owner</button>
+      <button type="button" onClick={() => onChange([...list, blankOwner()])}><PlusIcon />Add owner</button>
     </fieldset>
   );
 }

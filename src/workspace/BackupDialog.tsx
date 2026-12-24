@@ -148,7 +148,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
       {msg && <p role="alert" className="error">{msg}</p>}
       <div className="row-actions">
         <button type="button" onClick={onClose}>Cancel</button>
-        <button type="submit" disabled={busy || (needPass && pass.length < 8) || (mode === 'restore' && (!file || kind === 'corrupt' || !kind))}>
+        <button type="submit" className="primary" disabled={busy || (needPass && pass.length < 8) || (mode === 'restore' && (!file || kind === 'corrupt' || !kind))}>
           {mode === 'export' ? 'Export' : 'Preview'}
         </button>
       </div>

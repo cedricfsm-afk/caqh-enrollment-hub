@@ -10,15 +10,30 @@ import { CopyButton } from '../ui/CopyButton';
 import { DefaultTag } from '../ui/DefaultTag';
 import { applySameAsService } from './caqh-fill';
 import { LOCATION_FIELDS, LOCATION_SECTIONS } from './fields';
-import { CardTitle } from '../ui/topics';
+import { PlusIcon } from '../ui/icons';
+import { CardTitle, EmptyState } from '../ui/topics';
 import { FacilityActions } from './FacilityActions';
 import { SectionNav } from '../ui/SectionNav';
 
 const text = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
 
 /** Facility Info screen: every facility/group field with its own Copy button. */
-export function FacilityDetails({ location, onImport }: { location: Location | undefined; onImport?: () => void }) {
-  if (!location) return <section className="facility" aria-label="Facility/Group details"><p className="empty">No Facility/Group yet. Add one with + Add Location{onImport ? <>, or <button type="button" onClick={onImport}>Import a list</button></> : '.'}</p></section>;
+export function FacilityDetails({ location, onAdd, onImport }: { location: Location | undefined; onAdd?: () => void; onImport?: () => void }) {
+  if (!location) {
+    return (
+      <section className="facility none" aria-label="Facility/Group details">
+        <h2 className="sr-only">Facility Info</h2>
+        <EmptyState icon="building" title="No Facility/Group yet" actions={(
+          <>
+            {onAdd && <button type="button" className="primary" onClick={onAdd}><PlusIcon />Add Facility/Group</button>}
+            {onImport && <button type="button" onClick={onImport}>Import a list</button>}
+          </>
+        )}>
+          Type one in, or import many from Excel, CSV or a pasted list. Its details then fill your forms and rosters.
+        </EmptyState>
+      </section>
+    );
+  }
   const l = applySameAsService(location);
   const listed = new Set(LOCATION_SECTIONS.flatMap((s) => s.fields));
   const sections = [...LOCATION_SECTIONS, { title: 'Other', fields: LOCATION_FIELDS.map((f) => f.field).filter((f) => !listed.has(f)) }];

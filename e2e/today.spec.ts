@@ -35,7 +35,7 @@ test('Today: chase a payer, check exclusions, use an out-of-state license, send 
   await now.getByRole('button', { name: /^Open SAMPLE-Nguyen/ }).first().click();
   await expect(page.getByRole('heading', { name: /SAMPLE-Nguyen/ })).toBeVisible();
   const card = page.getByRole('region', { name: 'Licenses by state' });
-  await card.getByRole('button', { name: '+ Add license' }).click();
+  await card.getByRole('button', { name: 'Add license' }).click();
   await card.getByLabel('License state 1').fill('fl');
   await card.getByLabel('License number 1').fill('F777');
   await card.getByLabel('License number 1').blur();

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { db } from '../db/db';
 import { fmtDate, isoDate, todayIso } from '../model/dates';
 import { DateInput } from '../ui/DateInput';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '../ui/icons';
 import { loadReadinessIndex } from '../readiness/batch';
 import {
   CREDENTIAL_TYPES, MISSING_DOCS, NO_FILTERS, RENEWAL_STATUSES, WINDOWS, applyFilters, collectExpirations, collectMissingDocs, countByWindow,
@@ -61,7 +62,7 @@ export function ExpirationsDashboard() {
   const sortBy = (key: SortKey) => setSort((s) => ({ key, dir: s.key === key ? (-s.dir as 1 | -1) : 1 }));
   const ariaSort = (key: SortKey) => (sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none');
   const Th = ({ k, children }: { k: SortKey; children: string }) => (
-    <th aria-sort={ariaSort(k)}><button type="button" className="sort" onClick={() => sortBy(k)}>{children}</button></th>
+    <th aria-sort={ariaSort(k)}><button type="button" className="sort" onClick={() => sortBy(k)}>{children}{sort.key === k && (sort.dir === 1 ? <ChevronUp /> : <ChevronDown />)}</button></th>
   );
 
   // Calendar grid: calendar days, local time, weeks start Sunday.
@@ -131,9 +132,9 @@ export function ExpirationsDashboard() {
       <div className="exp-body">
         <section className="calendar" aria-label="Monthly calendar">
           <div className="cal-head">
-            <button type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>‹</button>
+            <button type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}><ChevronLeft /></button>
             <h3>{monthLabel}</h3>
-            <button type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>›</button>
+            <button type="button" aria-label="Next month" onClick={() => shiftMonth(1)}><ChevronRight /></button>
             <button type="button" onClick={() => setMonth(today.slice(0, 7))}>Today</button>
           </div>
           <div className="cal-grid" role="group" aria-label={monthLabel}>
@@ -157,7 +158,7 @@ export function ExpirationsDashboard() {
 
         <section className="queue" aria-label="Action queue">
           <h3>Action queue <span className="muted">({shown.length})</span></h3>
-          {!shown.length ? <p className="empty">Nothing matches these filters.</p> : (
+          {!shown.length ? <p className="empty">{all.length ? 'Nothing matches these filters.' : 'No dates to watch yet. License, DEA, malpractice and CAQH dates show here once a provider has them.'}</p> : (
             <table aria-label="Action queue">
               <thead>
                 <tr>

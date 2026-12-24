@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { fmtDate, todayIso } from '../model/dates';
 import { DateInput } from '../ui/DateInput';
+import { useFieldError } from '../ui/field-error';
 import { Modal } from '../ui/Modal';
 import { useRemembered } from '../ui/remember';
 import { EmptyState } from '../ui/topics';
@@ -67,21 +68,21 @@ export function CustomersView() {
 
 function CustomerDialog({ start, isNew, onClose }: { start: Customer; isNew: boolean; onClose: () => void }) {
   const [c, setC] = useState(start);
-  const [error, setError] = useState('');
+  const { fail, clear, mark, message } = useFieldError();
   const [asking, setAsking] = useState(false);
   useUnsaved(JSON.stringify(c) !== JSON.stringify(start));
-  const set = (patch: Partial<Customer>) => { setC((x) => ({ ...x, ...patch })); setError(''); };
+  const set = (patch: Partial<Customer>) => { setC((x) => ({ ...x, ...patch })); clear(); };
   const close = () => { if (confirmDiscard()) onClose(); };
   const run = async (job: () => Promise<void>) => {
-    try { await job(); onClose(); } catch (err) { setError(`Could not save: ${err instanceof Error ? err.message : String(err)}`); }
+    try { await job(); onClose(); } catch (err) { fail(`Could not save: ${err instanceof Error ? err.message : String(err)}`); }
   };
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!c.name.trim()) return setError('Enter a name.');
+    if (!c.name.trim()) return fail('Enter a name.', 'name');
     void run(() => saveCustomer({ ...c, name: c.name.trim(), email: c.email.trim() }));
   };
   const text = (label: string, key: 'name' | 'email' | 'country' | 'plan' | 'paid', placeholder = '', list?: string) => (
-    <label>{label}<input autoComplete="off" list={list} placeholder={placeholder} value={c[key]} onChange={(e) => set({ [key]: e.target.value })} /></label>
+    <label>{label}<input {...mark(key)} autoComplete="off" list={list} placeholder={placeholder} value={c[key]} onChange={(e) => set({ [key]: e.target.value })} /></label>
   );
   const title = isNew ? 'Add Customer' : 'Edit Customer';
   return (
@@ -97,7 +98,7 @@ function CustomerDialog({ start, isNew, onClose }: { start: Customer; isNew: boo
         <label>Renews on<DateInput value={c.renews_on} onChange={(renews_on) => set({ renews_on })} /></label>
         <label className="tall">Notes<textarea className="follow-note" rows={3} value={c.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
       </div>
-      {error && <p role="alert" className="error">{error}</p>}
+      {message}
       {asking ? (
         <div className="row-actions" role="alertdialog" aria-label="Confirm delete">
           <p>Delete {start.name}? This can’t be undone.</p>

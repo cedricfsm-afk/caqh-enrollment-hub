@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CopyButton } from '../ui/CopyButton';
+import { useFieldError } from '../ui/field-error';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 import { addMember, inviteFor, removeMember, saveMember, type Member } from './store';
@@ -9,22 +10,22 @@ export function MemberDialog({ member, onClose }: { member: Member | null; onClo
   const [m, setM] = useState(member);
   const [name, setName] = useState(member?.name ?? '');
   const [invite, setInvite] = useState('');
-  const [error, setError] = useState('');
+  const { fail, clear, mark, message } = useFieldError();
   const [asking, setAsking] = useState(false);
   const code = useRef<HTMLElement>(null);
   useUnsaved(name !== (m?.name ?? ''));
   useEffect(() => {
     let alive = true;
-    if (m) inviteFor(m).then((v) => { if (alive) setInvite(v); }, () => { if (alive) setError('Can’t make the invite code.'); });
+    if (m) inviteFor(m).then((v) => { if (alive) setInvite(v); }, () => { if (alive) fail('Can’t make the invite code.'); });
     return () => { alive = false; };
   }, [m]);
   const close = () => { if (confirmDiscard()) onClose(); };
   const attempt = async (job: () => Promise<void>) => {
-    try { await job(); } catch (err) { setError(`Could not save: ${err instanceof Error ? err.message : String(err)}`); }
+    try { await job(); } catch (err) { fail(`Could not save: ${err instanceof Error ? err.message : String(err)}`); }
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return setError('Enter a name.');
+    if (!name.trim()) return fail('Enter a name.', 'name');
     void attempt(async () => {
       if (!m) { setM(await addMember(name)); setName(name.trim()); return; }
       if (name.trim() !== m.name) await saveMember({ ...m, name: name.trim() });
@@ -35,7 +36,7 @@ export function MemberDialog({ member, onClose }: { member: Member | null; onClo
   return (
     <Modal label={title} onClose={close} onSubmit={save}>
       <h2>{title}</h2>
-      <label>Name<input autoComplete="off" maxLength={60} value={name} onChange={(e) => { setName(e.target.value); setError(''); }} /></label>
+      <label>Name<input {...mark('name')} autoComplete="off" maxLength={60} value={name} onChange={(e) => { setName(e.target.value); clear(); }} /></label>
       {m && (
         <>
           <div className="invite">
@@ -49,7 +50,7 @@ export function MemberDialog({ member, onClose }: { member: Member | null; onClo
           </ol>
         </>
       )}
-      {error && <p role="alert" className="error">{error}</p>}
+      {message}
       {asking && m ? (
         <div className="row-actions" role="alertdialog" aria-label="Confirm remove">
           <p>Remove {m.name} and their last file from HQ? Their own ProviderKeep stays as it is.</p>

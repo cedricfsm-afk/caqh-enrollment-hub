@@ -106,3 +106,35 @@ test('Roster Export draws 50 rows per payer until asked, and nothing while out o
   await tab(page, 'Forms & Exports').click();
   await expect.poll(() => aetna.locator('tbody tr').count()).toBeGreaterThan(60);
 });
+
+test('the keyboard can skip the top bar, and a form says which box is empty', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.reload();
+  await page.getByLabel('Passcode').fill('ui fixes pass');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  const skip = page.getByRole('button', { name: 'Skip to content' });
+  await skip.focus();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+
+  await page.getByRole('button', { name: 'Add Provider' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add provider' });
+  await dialog.getByLabel(/^Last name/).fill('Sample');
+  await dialog.getByRole('button', { name: 'Save provider' }).click();
+  await expect(dialog.getByLabel(/^First name/)).toBeFocused();
+  await expect(dialog.getByLabel(/^First name/)).toHaveAccessibleDescription('Enter the last name and the first name.');
+  await expect(dialog.getByLabel(/^Last name/)).not.toHaveAttribute('aria-invalid');
+});
+
+test('the Audit Log names people, places and payers, never record IDs', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Audit Log' }).click();
+  const log = page.getByRole('region', { name: 'Audit log' });
+  await expect(log.getByText('Enrollment: SAMPLE-Rivera, Alicia · SAMPLE Lone Star – North Austin · Aetna')).toBeVisible();
+  await expect(log.getByText(/sample-prov/)).toHaveCount(0);
+  await log.getByLabel('Filter audit log').fill('aetna');
+  await expect(log.getByRole('listitem')).toHaveCount(1);
+});

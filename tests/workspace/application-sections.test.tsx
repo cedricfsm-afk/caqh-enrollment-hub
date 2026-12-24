@@ -20,7 +20,7 @@ describe('typed-in application sections', () => {
   it('adds a reference, edits it, and needs a name', async () => {
     const u = userEvent.setup();
     render(<Live of={ReferencesCard} />);
-    await u.click(await screen.findByRole('button', { name: '+ Add reference' }));
+    await u.click(await screen.findByRole('button', { name: 'Add reference' }));
     await u.click(screen.getByRole('button', { name: 'Save reference' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Enter the name');
     await u.type(screen.getByLabelText(/^Name/), 'Dr. Pat Example');
@@ -35,7 +35,7 @@ describe('typed-in application sections', () => {
   it('adds a school and a residency, and fills the blank school and year boxes', async () => {
     const u = userEvent.setup();
     render(<Live of={EducationCard} />);
-    await u.click(await screen.findByRole('button', { name: '+ Add school' }));
+    await u.click(await screen.findByRole('button', { name: 'Add school' }));
     const box = () => within(screen.getByRole('dialog'));
     expect(box().getByLabelText('Degree')).toHaveValue('MD');
     await u.type(box().getByLabelText(/^School/), 'SAMPLE State');
@@ -47,7 +47,7 @@ describe('typed-in application sections', () => {
     await u.type(box().getByLabelText('End'), '5/2009');
     await u.click(box().getByRole('button', { name: 'Save school' }));
     expect(await screen.findByText('08/2005 to 05/2009')).toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: '+ Add training' }));
+    await u.click(screen.getByRole('button', { name: 'Add training' }));
     await u.type(box().getByLabelText(/^Institution/), 'SAMPLE Hospital');
     await u.selectOptions(box().getByLabelText(/^Type/), 'Residency');
     await u.type(box().getByLabelText('End'), '06/2012');

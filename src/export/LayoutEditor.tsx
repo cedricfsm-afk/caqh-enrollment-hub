@@ -3,6 +3,7 @@ import { savePayerLayout } from '../db/payers';
 import type { Payer } from '../model/types';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 import { COLUMN_CATALOG, TEMPLATE_LABELS, templateLayout } from './presets';
+import { CloseIcon, DownIcon, UpIcon } from '../ui/icons';
 
 /** Edit one payer's roster columns: add, remove, reorder, mark required. */
 export function LayoutEditor({ payer, onClose }: { payer: Payer; onClose: () => void }) {
@@ -45,9 +46,9 @@ export function LayoutEditor({ payer, onClose }: { payer: Payer; onClose: () => 
                 onChange={() => setRequired((cur) => { const n = new Set(cur); if (n.has(c)) n.delete(c); else n.add(c); return n; })} />
               Required
             </label>
-            <button type="button" aria-label={`Move ${c} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-            <button type="button" aria-label={`Move ${c} down`} disabled={i === columns.length - 1} onClick={() => move(i, 1)}>↓</button>
-            <button type="button" aria-label={`Remove ${c}`} onClick={() => setColumns((cur) => cur.filter((x) => x !== c))}>✕</button>
+            <button type="button" aria-label={`Move ${c} up`} disabled={i === 0} onClick={() => move(i, -1)}><UpIcon /></button>
+            <button type="button" aria-label={`Move ${c} down`} disabled={i === columns.length - 1} onClick={() => move(i, 1)}><DownIcon /></button>
+            <button type="button" aria-label={`Remove ${c}`} onClick={() => setColumns((cur) => cur.filter((x) => x !== c))}><CloseIcon /></button>
           </li>
         ))}
         {columns.length === 0 && <li className="hint">No columns yet. Add some below.</li>}

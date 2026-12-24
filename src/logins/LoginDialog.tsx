@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { db } from '../db/db';
 import { providerName } from '../expirations/items';
 import { isTerminated, type Provider } from '../model/types';
+import { useFieldError } from '../ui/field-error';
 import { Modal } from '../ui/Modal';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
 import { KNOWN_SITES, cleanUrl, knownSite } from './sites';
@@ -19,12 +20,12 @@ export function LoginDialog({ start, login, providers, unreadable, onClose, onSa
   const [d, setD] = useState(start);
   const [show, setShow] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState('');
+  const { fail, clear, mark, message } = useFieldError();
   const [busy, setBusy] = useState(false);
   const payers = useLiveQuery(() => db.payers.orderBy('sort_order').toArray(), []) ?? [];
   useUnsaved(JSON.stringify(d) !== JSON.stringify(start));
 
-  const set = (patch: Partial<LoginDraft>) => { setD((c) => ({ ...c, ...patch })); setError(''); };
+  const set = (patch: Partial<LoginDraft>) => { setD((c) => ({ ...c, ...patch })); clear(); };
   const setSite = (site: string) => {
     // Fills in the link of a known site, but never replaces one the user typed.
     const ours = !d.url || d.url === knownSite(d.site)?.url;
@@ -38,18 +39,18 @@ export function LoginDialog({ start, login, providers, unreadable, onClose, onSa
       onSaved(message);
       onClose();
     } catch (err) {
-      setError(`Could not save: ${err instanceof Error ? err.message : String(err)}`);
+      fail(`Could not save: ${err instanceof Error ? err.message : String(err)}`);
       setBusy(false);
     }
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (!d.provider_id) return setError('Pick the provider.');
-    if (!d.site.trim()) return setError('Enter the site, such as CAQH.');
-    if (!d.username.trim() && !d.password) return setError('Enter the username or the password.');
+    if (!d.provider_id) return fail('Pick the provider.', 'provider');
+    if (!d.site.trim()) return fail('Enter the site, such as CAQH.', 'site');
+    if (!d.username.trim() && !d.password) return fail('Enter the username or the password.', 'username', 'password');
     const url = cleanUrl(d.url);
-    if (d.url.trim() && !url) return setError('This link is not a web address. Check it, or leave it blank.');
+    if (d.url.trim() && !url) return fail('This link is not a web address. Check it, or leave it blank.', 'link');
     void run(() => saveLogin({ ...d, url }, login), `Saved the ${d.site.trim()} login.`);
   };
 
@@ -59,12 +60,12 @@ export function LoginDialog({ start, login, providers, unreadable, onClose, onSa
       {unreadable && <p className="warning">The saved username and password were locked on another computer and cannot be opened here. Type them again.</p>}
       <div className="form-section">
         <label>Provider
-          <select value={d.provider_id} onChange={(e) => set({ provider_id: e.target.value })}>
+          <select {...mark('provider')} value={d.provider_id} onChange={(e) => set({ provider_id: e.target.value })}>
             <option value="">Pick a provider</option>
             {providers.map((p) => <option key={p.provider_id} value={p.provider_id}>{providerName(p)}{isTerminated(p) ? ' (terminated)' : ''}</option>)}
           </select>
         </label>
-        <label>Site<input list="login-sites" autoComplete="off" placeholder="CAQH, PECOS, a payer portal" value={d.site} onChange={(e) => setSite(e.target.value)} /></label>
+        <label>Site<input {...mark('site')} list="login-sites" autoComplete="off" placeholder="CAQH, PECOS, a payer portal" value={d.site} onChange={(e) => setSite(e.target.value)} /></label>
         <datalist id="login-sites">
           {KNOWN_SITES.map((s) => <option key={s.name} value={s.name} />)}
           {payers.map((p) => <option key={p.payer_id} value={`${p.name} portal`} />)}
@@ -72,17 +73,17 @@ export function LoginDialog({ start, login, providers, unreadable, onClose, onSa
         {knownSite(d.site)?.medicare && (
           <p className="hint beside">Medicare does not allow shared accounts. If you have surrogate access, save your own login here instead of the provider's.</p>
         )}
-        <label>Link<input inputMode="url" autoComplete="off" spellCheck={false} value={d.url} onChange={(e) => set({ url: e.target.value })} /></label>
-        <label>Username<input autoComplete="off" autoCapitalize="off" spellCheck={false} value={d.username} onChange={(e) => set({ username: e.target.value })} /></label>
+        <label>Link<input {...mark('link')} inputMode="url" autoComplete="off" spellCheck={false} value={d.url} onChange={(e) => set({ url: e.target.value })} /></label>
+        <label>Username<input {...mark('username')} autoComplete="off" autoCapitalize="off" spellCheck={false} value={d.username} onChange={(e) => set({ username: e.target.value })} /></label>
         {/* Not type=password: Chrome would offer to save it to the user's Google account. */}
         <div className="pass-row">
-          <label>Password<input className={show ? undefined : 'masked'} autoComplete="off" autoCapitalize="off" spellCheck={false} value={d.password} onChange={(e) => set({ password: e.target.value })} /></label>
+          <label>Password<input {...mark('password')} className={show ? undefined : 'masked'} autoComplete="off" autoCapitalize="off" spellCheck={false} value={d.password} onChange={(e) => set({ password: e.target.value })} /></label>
           <button type="button" aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow((v) => !v)}>{show ? 'Hide' : 'Show'}</button>
         </div>
         <label>Sign-in code goes to<input autoComplete="off" placeholder="Phone or email that gets the code" value={d.code_to} onChange={(e) => set({ code_to: e.target.value })} /></label>
         <label className="tall">Notes<textarea className="follow-note" rows={3} spellCheck={false} placeholder="Security questions, PIN" value={d.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
       </div>
-      {error && <p role="alert" className="error">{error}</p>}
+      {message}
       {asking ? (
         <div className="row-actions" role="alertdialog" aria-label="Confirm delete">
           <p>Delete this login? You can undo it in Data, Audit Log.</p>

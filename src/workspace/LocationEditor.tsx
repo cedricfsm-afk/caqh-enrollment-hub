@@ -122,10 +122,10 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
   return (
     <Modal label="Edit location" onClose={cancel} className="wide has-jump form-modal"
       onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <header className="jump-head">
+      <div className="jump-head">
         <h2>{location.service_location_name || 'New location'}</h2>
         <SectionNav label="Jump to a section of this form" />
-      </header>
+      </div>
       {choices.length > 0 && (
         <div className="caqh-fill">
           <label>Fill from CAQH practice location

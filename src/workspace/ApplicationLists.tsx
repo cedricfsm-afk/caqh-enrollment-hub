@@ -8,6 +8,7 @@ import { DateInput } from '../ui/DateInput';
 import { Modal } from '../ui/Modal';
 import { CardTitle } from '../ui/topics';
 import { confirmDiscard, useUnsaved } from '../ui/unsaved';
+import { PlusIcon } from '../ui/icons';
 
 /** Read-modify-write of the saved row, so two quick edits never undo each other. */
 export async function patchProfile(id: string, fn: (c: CaqhProfile, p: Provider) => Partial<CaqhProfile>, also?: (c: CaqhProfile, p: Provider) => Partial<Provider>): Promise<void> {
@@ -95,7 +96,7 @@ function EntryList<T extends object>({ spec, list, first, onEdit }: { spec: List
           ))}</tbody>
         </table>
       )}
-      <button type="button" onClick={() => setOpen(list.length)}>+ Add {spec.what}</button>
+      <button type="button" onClick={() => setOpen(list.length)}><PlusIcon />Add {spec.what}</button>
       {open !== null && <EntryDialog spec={spec} isNew={open === list.length} value={list[open] ?? { ...spec.blank, ...(list.length ? {} : first) }} onSave={save} onClose={() => setOpen(null)} />}
     </>
   );
