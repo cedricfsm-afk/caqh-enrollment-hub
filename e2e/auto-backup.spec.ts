@@ -43,7 +43,7 @@ test('automatic backups: pick a folder, save, survive a reload, restore the save
   await shot('2-choose-folder');
   await dialog.getByRole('button', { name: 'Choose folder' }).click();
   await expect(dialog.getByText('Backup saved.')).toBeVisible();
-  await expect(dialog.getByText('ProviderKeep Backups')).toBeVisible();
+  await expect(dialog.getByText('ProviderKeep Backups', { exact: true })).toBeVisible();
   await shot('3-on');
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('status', { name: 'Backup reminder' })).toHaveCount(0); // a good save resets the reminder
@@ -60,7 +60,7 @@ test('automatic backups: pick a folder, save, survive a reload, restore the save
   await page.getByRole('button', { name: 'Unlock' }).click();
   await expect(page.getByTestId('workspace')).toBeVisible();
   await menu('Automatic Backups');
-  await expect(dialog.getByText('ProviderKeep Backups')).toBeVisible();
+  await expect(dialog.getByText('ProviderKeep Backups', { exact: true })).toBeVisible();
   expect(await saved()).toHaveLength(1); // nothing changed, so nothing new
   await dialog.getByRole('button', { name: 'Back Up Now' }).click();
   await expect(dialog.getByText('Backup saved.')).toBeVisible();

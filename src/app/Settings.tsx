@@ -4,6 +4,7 @@ import { clearAllData } from '../backup/backup';
 import { HqShareSetting } from '../team/ShareWithHq';
 import { AccountSettings } from './AccountSettings';
 import { db } from '../db/db';
+import { browserName } from './device';
 import { APP_VERSION } from '../version';
 import { useReadable } from './EncryptionNotice';
 import { setSetupCard } from './SetupCard';
@@ -27,10 +28,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
       <p>Version {APP_VERSION}</p>
       {readable === 0 && <p>Encryption: on. Providers, clinics, enrollments, logins, forms and the Audit Log are encrypted on this computer and open only with your passcode or recovery code.</p>}
       <HqShareSetting />
-      {persisted === true && <p>Storage: persistent. Chrome will not clear this data on its own.</p>}
+      {persisted === true && <p>Storage: persistent. {browserName()} will not clear this data on its own.</p>}
       {persisted === false && (
         <div className="setting-row">
-          <p className="warning">Storage: not persistent. Chrome may clear this data if the disk fills up. Install the app and export backups regularly.</p>
+          <p className="warning">Storage: not persistent. {browserName()} may clear this data if the disk fills up. Install the app and export backups regularly.</p>
           <button type="button" onClick={() => void requestPersistence()}>Ask again</button>
         </div>
       )}

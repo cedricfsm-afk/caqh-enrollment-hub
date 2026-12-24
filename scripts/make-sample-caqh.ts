@@ -1,5 +1,6 @@
 // Generates synthetic CAQH-style provider summary PDFs for tests and the
 // "Download sample CAQH PDF" button. All people and numbers are fictional.
+import { pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
 export interface FixtureProvider {
@@ -639,4 +640,4 @@ async function main() {
   console.log('fixtures written');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) void main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) void main();

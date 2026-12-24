@@ -911,3 +911,9 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .verify-card .row-actions { margin: var(--s3) 0; }
 .verify-card .verify-all td:first-child { white-space: nowrap; }
 .modal textarea.letter-text { max-width: none; }
+/* Windows contrast themes drop backgrounds and shadows, so what is picked needs the theme's own highlight. */
+@media (forced-colors: active) {
+  :is(button, li, span, a):is([aria-current]:not([aria-current="false"]), [aria-pressed="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: HighlightText; }
+  :is(button, li, span, a):is([aria-current]:not([aria-current="false"]), [aria-pressed="true"], [aria-selected="true"]) * { background: transparent; color: inherit; }
+  [role=option][data-active] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

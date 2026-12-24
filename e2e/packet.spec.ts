@@ -21,7 +21,7 @@ test('puts a filled form and the attached documents into one PDF', async ({ page
   const [blank] = await Promise.all([page.waitForEvent('download'), pdf.getByRole('button', { name: 'Download Sample Test PDF' }).click()]);
   await pdf.locator('input[type=file]').setInputFiles({ name: 'SAMPLE_Form.pdf', mimeType: 'application/pdf', buffer: readFileSync(await blank.path()) });
   await pdf.getByRole('button', { name: 'Save Template' }).click();
-  await expect(pdf.getByText(/Saved template/)).toBeVisible();
+  await expect(pdf.getByText(/^Saved template "/)).toBeVisible(); // not the "Saved templates:" heading, which is there too
 
   await page.getByRole('button', { name: 'Packet', exact: true }).click();
   const packet = page.getByRole('region', { name: 'Packet builder' });

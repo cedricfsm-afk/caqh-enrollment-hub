@@ -1,3 +1,4 @@
+import { copyKeys } from '../app/device';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EnrollmentStatus, Payer, PayerPreset } from '../model/types';
@@ -139,7 +140,7 @@ export function RosterExport({ onFix, closeSignal = 0, active = true }: { onFix:
       setMsg(`Copied ${t.rows.length} rows.${flagged ? ` ${flagged} flagged BLOCKED.` : ''} Paste into cell A1 of your sheet.`);
     } catch {
       setManualTsv(tsv);
-      setMsg('Clipboard blocked. The text below is selected: press ⌘C.');
+      setMsg(`Clipboard blocked. The text below is selected: press ${copyKeys()}.`);
       setTimeout(() => { manualRef.current?.focus(); manualRef.current?.select(); });
     }
     await logRosterExport(t, 'TSV', flagged);

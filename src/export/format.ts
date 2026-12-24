@@ -32,9 +32,14 @@ const csvCell = (v: string): string => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-/** RFC 4180 CSV with CRLF line ends and a header row. */
-export const toCsv = (headers: string[], rows: string[][]): string =>
-  [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+/**
+ * RFC 4180 CSV with CRLF line ends and a header row. Excel, on Windows above all, garbles names like Muñoz unless the
+ * file starts with a byte order mark. Plain files go without it, since some payer portals trip over the mark.
+ */
+export const toCsv = (headers: string[], rows: string[][]): string => {
+  const text = [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  return /[^\x00-\x7f]/.test(text) ? `\uFEFF${text}` : text;
+};
 
 /** Tab-separated text for pasting into Google Sheets / Excel. Tabs and line breaks inside cells become spaces. */
 export const toTsv = (headers: string[], rows: string[][]): string =>

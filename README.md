@@ -2,7 +2,7 @@
 
 A local-only, offline-capable web app for managing multi-provider CAQH credentialing data, clinic locations and payer enrollments. **All provider data stays in your browser (IndexedDB).** The hosted page serves code only.
 
-- Supported browser: **Chrome on macOS**. Install it from Chrome's address bar ("Install app") after the first visit.
+- Supported browsers: **Chrome and Microsoft Edge, on Windows and macOS**. Install it from the address bar ("Install app" in Chrome, "App available" in Edge) after the first visit. CI runs the browser tests in both on Windows.
 - Spec: `docs/credentialing-hub-spec-v4.1.md` (current). `docs/caqh_enrollment_hub_plan.md` is the original phase plan. Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
 - **Screens**: Today (what needs you, monthly checks), Facility Info, Provider Info (home), Expirations, and Forms & Exports (PDF Forms, Payer Spreadsheets, Roster Export, Find a Form, Status Report). PDF Forms and Payer Spreadsheets can be filled for providers, or for a group or facility alone. The Import menu adds data; the Data menu has the Audit Log, backups (by hand, or saved automatically into a folder you pick) and sample data.
 - **Roster Export**: one editable column layout per payer, one row per provider × location × payer enrollment. Export CSV or Copy for Sheets (TSV). Yellow cells = required but blank. Column getters, required columns and action codes live in `src/export/presets.ts`.
