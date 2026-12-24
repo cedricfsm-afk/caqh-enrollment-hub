@@ -44,7 +44,8 @@ test('phase 2 smoke: roster preview, CSV export and TSV copy, all local', async 
   expect(names[0]).toMatch(/^roster-superior-/);
   expect(names[1]).toMatch(/^roster-tmhp-/);
   const csv = await zip.file(names[1])!.async('string');
-  expect(csv.split('\r\n')[0]).toMatch(/^Action_Type,Effective_Date,Payer_MCO_Name,/);
+  // The sample clinic names have a long dash, so the file starts with the mark Excel needs to read it.
+  expect(csv.split('\r\n')[0]).toMatch(/^\uFEFFAction_Type,Effective_Date,Payer_MCO_Name,/);
   expect(csv).toContain('***-**-2222');
   expect(csv).not.toMatch(/900-?11-?2222/);
 
