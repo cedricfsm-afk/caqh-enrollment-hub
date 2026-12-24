@@ -1,7 +1,14 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A newer push replaces the run in progress, to save build minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,6 +24,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
   windows:
+    # Windows minutes count double on a private repository, and the pull request has already run these.
+    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     strategy:
       fail-fast: false

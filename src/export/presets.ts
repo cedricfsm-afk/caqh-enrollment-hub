@@ -28,7 +28,7 @@ export interface PresetDef {
   fileStem: string;
   /** Column order exactly as in the build plan. */
   columns: string[];
-  /** Columns highlighted yellow when blank. Proposed list; Cedric to review. */
+  /** Columns highlighted yellow when blank. Proposed list, to be reviewed. */
   required: string[];
   /** Columns required only for some rows, e.g. Termination_Reason on a termination. */
   requiredWhen?: Record<string, (r: RowCtx) => boolean>;

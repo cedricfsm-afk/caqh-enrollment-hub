@@ -12,8 +12,7 @@ const stripCspInDev = (): Plugin => ({
   transformIndexHtml: (html) => html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/, ''),
 });
 
-// GitHub Pages serves the app under /<repo>/; the deploy workflow sets BASE_PATH.
-// Local dev, tests and e2e keep the root path.
+// The app is served from the root path. Set BASE_PATH to build for a host that serves it under a folder.
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
