@@ -606,6 +606,8 @@ export type AuditAction =
   | 'CREATE' | 'UPDATE' | 'DELETE' | 'PDF_IMPORT_OVERWRITE' | 'MERGE' | 'BULK_ROSTER_EXPORT' | 'REVERT'
   /** Phase 6: filled-PDF batch from the Phase 5 form filler (counts and names only). */
   | 'PDF_FORM_GENERATE'
+  /** One PDF packet for a payer (names of its parts only). */
+  | 'PACKET_GENERATE'
   /** Filled Excel/CSV roster template (counts and names only). */
   | 'SHEET_FORM_GENERATE'
   /** One entry for a whole Existing Enrollments import; its rows share the batch_id. */

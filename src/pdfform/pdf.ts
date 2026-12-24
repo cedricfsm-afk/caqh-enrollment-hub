@@ -81,6 +81,10 @@ const safe = (s: string) => s.trim().replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-
 export const outputFileName = (last: string, first: string, template: string, today: string): string =>
   `${safe(last)}_${safe(first)}_${safe(template)}_${fmtDate(today)}.pdf`;
 
+/** `[Who]_[Payer]_Packet_[MM-DD-YYYY].pdf` */
+export const packetFileName = (who: string, payer: string, today: string): string =>
+  `${[who, payer].filter(Boolean).map(safe).join('_')}_Packet_${fmtDate(today)}.pdf`;
+
 /** `[Facility]_[TemplateName]_[MM-DD-YYYY].pdf`, for a form with no provider. */
 export const facilityFileName = (facility: string, template: string, today: string): string =>
   `${safe(facility)}_${safe(template)}_${fmtDate(today)}.pdf`;

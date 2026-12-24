@@ -9,11 +9,14 @@ const SheetFormFiller = lazy(() => import('../sheetform/SheetFormFiller').then((
 // The form list is long too.
 const FormFinder = lazy(() => import('../formlib/FormFinder').then((m) => ({ default: m.FormFinder })));
 
+const PacketBuilder = lazy(() => import('../packet/PacketBuilder').then((m) => ({ default: m.PacketBuilder })));
+
 // Makes PDFs and Excel files too.
 const StatusReport = lazy(() => import('../report/StatusReport').then((m) => ({ default: m.StatusReport })));
 
 export const FORM_CHOICES: { id: FormChoice; label: string; hint: string }[] = [
   { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.' },
+  { id: 'packet', label: 'Packet', hint: 'Put forms and documents for a payer into one PDF.' },
   { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.' },
   { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.' },
   { id: 'find', label: 'Find a Form', hint: 'Get the form a payer uses to join its network, then fill it here.' },
@@ -41,6 +44,7 @@ export function FormsHub({ active = true, choice, onChoice, onFix, closeSignal }
           <Suspense fallback={<p className="empty" role="status">Loading…</p>}>
             {c === 'pdf' ? <PdfFormFiller picks={picks} />
               : c === 'sheet' ? <SheetFormFiller picks={picks} />
+              : c === 'packet' ? <PacketBuilder picks={picks} />
               : c === 'report' ? <StatusReport />
               : c === 'find' ? <FormFinder onFill={onChoice} />
               : <RosterExport active={active && c === choice} onFix={onFix} closeSignal={closeSignal} />}

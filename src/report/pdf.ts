@@ -1,29 +1,10 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
+import { safe, wrap } from './pdf-text';
 import { REPORT_COLUMNS, type Report } from './status';
 
 const W = 792, H = 612, M = 36; // letter, landscape
 const WIDTHS = [118, 130, 74, 92, 62, 76, 82, 86]; // adds up to the page less its margins
 const INK = rgb(0.1, 0.13, 0.17), GREY = rgb(0.38, 0.42, 0.48), LINE = rgb(0.82, 0.85, 0.88), BRAND = rgb(0.09, 0.29, 0.45), BAND = rgb(0.95, 0.96, 0.98);
-
-/** The built-in PDF fonts hold Western European letters only. */
-const safe = (s: string) => [...s.replace(/\s+/g, ' ')].map((c) => (/[\x20-\x7e\xa0-\xff–—‘’“”•…]/.test(c) ? c : c.normalize('NFD').replace(/[^\x20-\x7e]/g, '') || '?')).join('');
-
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
-  const out: string[] = [];
-  let line = '';
-  for (let word of safe(text).split(' ')) {
-    while (font.widthOfTextAtSize(word, size) > width) { // one long word: cut it
-      let n = word.length;
-      while (n > 1 && font.widthOfTextAtSize(word.slice(0, n), size) > width) n--;
-      if (line) { out.push(line); line = ''; }
-      out.push(word.slice(0, n)); word = word.slice(n);
-    }
-    const next = line ? `${line} ${word}` : word;
-    if (font.widthOfTextAtSize(next, size) > width) { out.push(line); line = word; } else line = next;
-  }
-  if (line || !out.length) out.push(line);
-  return out;
-}
 
 /** Clean letter-size PDF, ready to email. */
 export async function reportPdf(r: Report): Promise<Uint8Array> {
