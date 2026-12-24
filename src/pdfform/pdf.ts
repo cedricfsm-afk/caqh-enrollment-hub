@@ -85,6 +85,10 @@ export const outputFileName = (last: string, first: string, template: string, to
 export const packetFileName = (who: string, payer: string, today: string): string =>
   `${[who, payer].filter(Boolean).map(safe).join('_')}_Packet_${fmtDate(today)}.pdf`;
 
+/** `[Who]_[Letter]_[Payer]_[MM-DD-YYYY].pdf` */
+export const letterFileName = (who: string, letter: string, payer: string, today: string): string =>
+  `${[who, letter, payer].filter(Boolean).map(safe).join('_')}_${fmtDate(today)}.pdf`;
+
 /** `[Facility]_[TemplateName]_[MM-DD-YYYY].pdf`, for a form with no provider. */
 export const facilityFileName = (facility: string, template: string, today: string): string =>
   `${safe(facility)}_${safe(template)}_${fmtDate(today)}.pdf`;

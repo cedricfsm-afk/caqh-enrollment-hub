@@ -72,6 +72,7 @@ export function mergedProvider(keep: Provider, drop: Provider, choices: Record<s
   if (cdsList(drop).length) out.cds_registrations = regs(cdsList(keep), cdsList(drop));
   if (!out.provider_type && drop.provider_type) out.provider_type = drop.provider_type;
   if (drop.exclusion_checks?.length) out.exclusion_checks = [...(keep.exclusion_checks ?? []), ...drop.exclusion_checks].sort((a, b) => b.checked_on.localeCompare(a.checked_on));
+  if (drop.verifications?.length) out.verifications = [...(keep.verifications ?? []), ...drop.verifications];
   if (!(out.malpractice_policies ?? []).length) out.malpractice_policies = drop.malpractice_policies ?? [];
   if (drop.caqh_profile) out.caqh_profile = mergeProfiles(keep.caqh_profile, drop.caqh_profile);
   if (choices.languages !== 'drop') out.languages = [...new Set([...keep.languages, ...drop.languages])];

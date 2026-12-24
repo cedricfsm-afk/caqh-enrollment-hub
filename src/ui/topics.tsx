@@ -52,6 +52,7 @@ const TITLES = {
   'Hospital / facility privileges': 'hospital',
   'Practice locations in CAQH': 'pin',
   'Exclusion checks': 'search',
+  'Verification log': 'shield',
   'Facility/Group': 'building',
   'Authorized signer & credentialing contact': 'pen',
   'Facility/Group license': 'license',
@@ -69,7 +70,7 @@ const TITLES = {
 const SHORT: Partial<Record<keyof typeof TITLES, string>> = {
   'IDs & CAQH': 'IDs', 'Main license & DEA': 'License & DEA', 'Board & education': 'Board',
   'Medicare, Medicaid & disclosures': 'Medicare & Medicaid', 'Licenses by state': 'State licenses',
-  'Provider documents': 'Documents', 'Group documents': 'Documents', 'Malpractice policies in CAQH': 'CAQH policies',
+  'Provider documents': 'Documents', 'Group documents': 'Documents', 'Verification log': 'Verification', 'Malpractice policies in CAQH': 'CAQH policies',
   'Education & training': 'Education', 'Disclosure questions': 'Disclosures', 'Facility enrollment checklist': 'Enrollment checklist',
   'Taxonomies (NPPES)': 'Taxonomies', 'Hospital / facility privileges': 'Hospitals', 'Practice locations in CAQH': 'CAQH locations',
   'Authorized signer & credentialing contact': 'Signer & contact', 'Facility/Group license': 'License', 'Group liability insurance': 'Liability',

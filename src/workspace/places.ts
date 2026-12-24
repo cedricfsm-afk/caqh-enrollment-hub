@@ -3,7 +3,7 @@ import { forgetScreens } from '../ui/remember';
 import { confirmDiscard } from '../ui/unsaved';
 
 export type View = 'today' | 'facility' | 'workspace' | 'logins' | 'expirations' | 'payers' | 'forms' | 'audit';
-export type FormChoice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find' | 'packet';
+export type FormChoice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find' | 'packet' | 'letters';
 
 /** Where the user is: enough to open the same screen again. Holds ids only, never names. */
 export interface Place { view: View; locationId: string; providerId: string; form: FormChoice }

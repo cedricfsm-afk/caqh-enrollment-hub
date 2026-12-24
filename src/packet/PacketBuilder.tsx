@@ -9,7 +9,7 @@ import { FilePreview } from '../docs/FilePreview';
 import { fileBytes, filesOf, isPage } from '../docs/store';
 import { locationName, providerName } from '../export/roster';
 import { todayIso } from '../model/dates';
-import { isTerminated, type Enrollment, type Location, type Payer, type Provider, type StoredFile } from '../model/types';
+import { type Enrollment, type Location, type Payer, type Provider, type StoredFile } from '../model/types';
 import { generateFacilityFiles, generateFiles, usesFullSsn } from '../pdfform/batch';
 import { packetFileName } from '../pdfform/pdf';
 import { listTemplates } from '../pdfform/store';
@@ -17,6 +17,7 @@ import { PickMenu, pickSummary } from '../ui/PickMenu';
 import { downloadBytes } from '../ui/download';
 import { DownIcon, UpIcon } from '../ui/icons';
 import { EmptyState } from '../ui/topics';
+import { OneWho } from '../workspace/OneWho';
 import type { Picks } from '../workspace/picks';
 import { buildPacket, type Cover, type PacketPart } from './build';
 import { neededDocs, packetDocs, type PacketDoc } from './contents';
@@ -131,26 +132,12 @@ export function PacketBuilder({ picks }: { picks: Picks }) {
 
   return (
     <section className="expirations pdf-filler packet" aria-label="Packet builder">
-      <div className="who-bar" role="group" aria-label="Who this packet is for">
-        <div className="who-mode">
-          <span aria-hidden="true">Packet is for</span>
-          <div className="seg" role="group" aria-label="Packet is for">
-            <button type="button" aria-pressed={!facilityOnly} onClick={() => changed(setFacilityOnly)(false)}>Provider</button>
-            <button type="button" aria-pressed={facilityOnly} onClick={() => changed(setFacilityOnly)(true)}>Group / Facility only</button>
-          </div>
-        </div>
-        {!facilityOnly && (
-          <label className="who-place">Provider<select value={pid} onChange={(e) => { const id = e.target.value; changed(picks.setProviderIds)(() => (id ? [id] : [])); }}>
-            <option value="">Pick a provider</option>{data.providers.map((p) => <option key={p.provider_id} value={p.provider_id}>{providerName(p)}{isTerminated(p) ? ' (terminated)' : ''}</option>)}</select></label>
-        )}
-        <label className="who-place">Group / Facility<select value={lid} onChange={(e) => { const id = e.target.value; changed(picks.setLocationIds)(() => (id ? [id] : [])); }}>
-          <option value="">Pick a facility</option>{data.locations.map((l) => <option key={l.location_id} value={l.location_id}>{locationName(l)}{isTerminated(l) ? ' (terminated)' : ''}</option>)}</select></label>
-        <label className="who-place">Payer<select value={payerId} onChange={(e) => changed(setPayerId)(e.target.value)}>
-          <option value="">Any payer</option>{data.payers.map((p) => <option key={p.payer_id} value={p.payer_id}>{p.name}</option>)}</select></label>
+      <OneWho what="Packet" picks={picks} providers={data.providers} locations={data.locations} payers={data.payers} payerId={payerId} onPayer={setPayerId} noPayer="Any payer"
+        facilityOnly={facilityOnly} onFacilityOnly={setFacilityOnly} onChange={() => { setMsg(''); setError(''); }}>
         <button type="button" className="primary" disabled={!chosen.length || busy} onClick={() => void make()}>{busy ? 'Making…' : 'Make packet'}</button>
         {error && <p role="alert" className="pdf-error">{error}</p>}
         {msg && <p role="status" className="exp-msg">{msg}</p>}
-      </div>
+      </OneWho>
       {!ready ? (
         <EmptyState icon="file" title="Make one PDF to send a payer">Pick {facilityOnly ? 'the facility' : 'the provider, the facility'} and the payer above. The packet gathers the filled forms and the documents that payer asks for, in order, behind a cover sheet.</EmptyState>
       ) : (

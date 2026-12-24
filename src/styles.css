@@ -896,3 +896,13 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .bill-grid :is(thead th:first-child, tbody th) { position: sticky; left: 0; z-index: 1; background: var(--panel); min-width: 13rem; } .bill-grid thead th:first-child { z-index: 3; background: var(--band); }
 .payers-body .exp-filters input:not([type=search], [type=checkbox]) { width: 8rem; } .view .bill-grid td .cell { display: block; margin: 0; border: 0; background: none; padding: 2px 0; min-height: 0; text-align: left; font-weight: 400; } .bill-grid .cell:hover { text-decoration: underline; }
 .bill-grid td.dim { opacity: .45; }
+
+/* Letters and the verification log. */
+.letter-text, .modal textarea.letter-text { width: 100%; max-width: 48rem; font: inherit; line-height: 1.5; padding: var(--s4); border: 1px solid var(--line); border-radius: 8px; background: var(--panel); resize: vertical; }
+.expirations .exp-filters select.letter-kind { max-width: 18rem; }
+.verify-card .sub { display: block; } .verify-card tbody th { text-align: left; font-weight: 600; } .verify-card table { width: 100%; }
+.verify-card table td, .verify-card table tbody th[scope] { vertical-align: middle; font-size: var(--fs-small); padding-block: var(--s1); }
+.verify-card table tbody th[scope] { color: var(--ink); }
+.verify-card .row-actions { margin: var(--s3) 0; }
+.verify-card .verify-all td:first-child { white-space: nowrap; }
+.modal textarea.letter-text { max-width: none; }
