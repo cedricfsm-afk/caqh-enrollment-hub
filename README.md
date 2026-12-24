@@ -20,22 +20,18 @@ npm run e2e      # Playwright, Chromium only, against the production build
                  # (set CHROME_PATH=/path/to/chrome to use an installed Chrome)
 ```
 
-## Host (one-time)
+## Hosting (Cloudflare Pages)
 
-Any static host works. Recommended: **Cloudflare Pages** connected to this private repo.
+Cloudflare Pages builds and publishes `main` on every push. Data still stays only in each user's browser.
 
-1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → pick this repo.
-2. Framework preset: none. Build command: `npm run build`. Output directory: `dist`.
-3. Share the resulting `https://<name>.pages.dev` URL with your colleague. Each person's data is separate and never leaves their browser.
+- Build command: `npm run build`. Output directory: `dist`. Node version: `.node-version`.
+- Preview builds for other branches are off.
+- Browser data belongs to the web address. If the address ever changes, everyone must save a backup at the old address and restore it at the new one before the old address closes.
 
 New versions show a "Reload to update" toast; the app never reloads mid-edit.
 
-## Hosting (GitHub Pages)
-
-`.github/workflows/deploy-pages.yml` builds with `BASE_PATH=/caqh-enrollment-hub/`, runs the unit tests and deploys `dist` on every push to `main`. One-time setup: repo Settings → Pages → Source: **GitHub Actions**. Live at https://cedricfsm-afk.github.io/caqh-enrollment-hub/. Data still stays only in each user's browser.
-
 ## Copyright
 
-This is not open-source software. The code is public to view, but it may not be copied, changed, shared, sold or reused without written permission from the owner. See [LICENSE](LICENSE).
+This is not open-source software. The code may not be copied, changed, shared, sold or reused without written permission from the owner. See [LICENSE](LICENSE).
 
 Outside libraries keep their own licenses, listed in [THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt).
