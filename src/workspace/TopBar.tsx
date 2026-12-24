@@ -84,7 +84,7 @@ export function TopBar(p: Props) {
               <span className="menu-item"><b>Providers Without CAQH</b><span>Excel, CSV or a pasted list</span></span>
             </button>
             <button type="button" onClick={p.onImportLocations}>
-              <span className="menu-item"><b>Groups and Facilities</b><span>Excel, CSV or a pasted list</span></span>
+              <span className="menu-item"><b>Groups and Facilities</b><span>Excel, CSV, W-9 PDFs or a pasted list</span></span>
             </button>
             <button type="button" onClick={p.onImportEnrollments}>
               <span className="menu-item"><b>Existing Enrollments</b><span>Excel, CSV or a pasted table</span></span>

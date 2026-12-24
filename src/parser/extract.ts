@@ -10,7 +10,7 @@ export interface PdfjsLike {
   }> };
 }
 
-async function loadPdfjs() {
+export async function loadPdfjs() {
   const lib = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   lib.GlobalWorkerOptions.workerSrc = worker.default;

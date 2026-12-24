@@ -468,6 +468,8 @@ export interface Location {
   // ---- Facility/Group details. All optional: older records lack them (read with `?? ''` / `?? []`). ----
   /** e.g. Solo, Group, FQHC, Clinic, Hospital-Owned, IPA. */
   group_type?: string;
+  /** Federal tax classification, as on the W-9 (line 3). */
+  tax_classification?: string;
   /** Languages spoken at the Facility/Group. Default ['English']. */
   languages?: string[];
   /** Defaulted fields (see LOCATION_DEFAULTS) someone has confirmed or edited. Missing = none yet. */

@@ -21,6 +21,7 @@ const ALSO: Partial<Record<LocationKey, string[]>> = {
   group_type: ['Group Type', 'Facility Type', 'Practice Type', 'Organization Type'],
   group_npi: ['NPI', 'Type 2 NPI', 'NPI Type 2', 'Facility NPI', 'Billing NPI', 'Organization NPI', 'Organizational NPI', 'Location NPI', 'NPI Number', 'Group NPI Number'],
   ein_tin: ['Tax ID', 'EIN', 'TIN', 'Tax ID Number', 'Tax Identification Number', 'Federal Tax ID', 'FEIN', 'Group Tax ID', 'TIN/EIN', 'EIN/TIN'],
+  tax_classification: ['Tax Class', 'Tax Type', 'Entity Tax Classification', 'Federal Tax Classification', 'W-9 Tax Classification'],
   group_medicaid_number: ['Medicaid', 'Medicaid ID', 'Medicaid Number', 'Group Medicaid', 'Group Medicaid ID'],
   group_medicare_number: ['Medicare', 'Medicare Number', 'PTAN', 'Medicare PTAN', 'Group PTAN', 'Group Medicare', 'Group Medicare PTAN'],
   medicare_revalidation_due: ['Medicare Revalidation Due', 'Medicare Revalidation Date', 'Revalidation Due', 'Revalidation Due Date'],
@@ -115,7 +116,8 @@ export interface LocationRow {
   saves: boolean;
 }
 
-type Patch = Partial<Record<LocationKey, string>>;
+/** Boxes to fill, as text. */
+export type LocationPatch = Partial<Record<LocationKey, string>>;
 const text = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')).trim();
 
 const YES = /^(y|yes|true|x|1)$/i, NO = /^(n|no|false|0)$/i;
@@ -138,7 +140,7 @@ function zipText(s: string): string {
 }
 
 /** A billing or mailing address in the file decides whether it is the service address. */
-function setSameFlags(patch: Patch, service: Partial<Record<LocationKey, unknown>>): void {
+function setSameFlags(patch: LocationPatch, service: Partial<Record<LocationKey, unknown>>): void {
   for (const g of ['billing', 'correspondence'] as const) {
     const a1 = patch[`${g}_address_1`];
     if (!a1) continue;
@@ -150,8 +152,8 @@ function setSameFlags(patch: Patch, service: Partial<Record<LocationKey, unknown
 }
 
 /** One file row → the boxes it fills. Notes say what was left out; errors stop the row. */
-function readRow(r: string[], columns: LocationColumns, date1904: boolean): { patch: Patch; notes: string[]; errors: string[] } {
-  const patch: Patch = {}, notes: string[] = [], errors: string[] = [];
+function readRow(r: string[], columns: LocationColumns, date1904: boolean): { patch: LocationPatch; notes: string[]; errors: string[] } {
+  const patch: LocationPatch = {}, notes: string[] = [], errors: string[] = [];
   for (const { key } of LOCATION_COLUMNS) {
     const at = columns[key];
     const raw = at === undefined ? '' : (r[at] ?? '').replace(/\s+/g, ' ').trim();
@@ -230,7 +232,7 @@ export function compareLocation(a: Ids, l: Ids): 'sure' | 'maybe' | 'other' | nu
 }
 
 /** The typed value of a box: languages are a list, everything else is text. */
-const typed = (p: Patch): Partial<Location> => {
+const typed = (p: LocationPatch): Partial<Location> => {
   const { languages, ...rest } = p;
   return { ...rest, ...(languages ? { languages: languages.split(', ') } : {}) } as Partial<Location>;
 };
@@ -239,8 +241,15 @@ const confirming = (l: Location, keys: string[]): Location => {
   return add.length ? { ...l, confirmed_defaults: [...new Set([...(l.confirmed_defaults ?? []), ...add])] } : l;
 };
 
-/** What a row changes on a location that is already in the app. */
-function merge(stored: Location, patch: Patch, replace: boolean): { location: Location; filled: LocationKey[]; conflicts: FillConflict[] } {
+/** A location that is not in the app yet. It gets its id when it is saved. */
+export function newLocation(patch: LocationPatch): Location {
+  const p = { ...patch };
+  setSameFlags(p, p);
+  return applySameAsService(confirming({ ...blankLocation(''), ...typed(p) }, Object.keys(p)));
+}
+
+/** What new values change on a location that is already in the app. */
+export function mergeLocation(stored: Location, patch: LocationPatch, replace: boolean): { location: Location; filled: LocationKey[]; conflicts: FillConflict[] } {
   // "Same as service" boxes count as the address they stand for.
   const current = applySameAsService(stored);
   const p = { ...patch };
@@ -256,7 +265,7 @@ function merge(stored: Location, patch: Patch, replace: boolean): { location: Lo
   const base = { ...current, languages: text(current.languages) } as unknown as Location;
   for (const k of Object.keys(p)) if (isLocationDefault(current, k)) Object.assign(base, { [k]: '' });
   const plan = planFill(base, p as Partial<Record<keyof Location, string>>);
-  const updates = plan.updates as Patch;
+  const updates = plan.updates as LocationPatch;
   let conflicts = plan.conflicts;
   // planFill lets a new street bring its own city. Without a street in the file, what is typed here stays.
   for (const g of ADDRESS_GROUPS) {
@@ -317,7 +326,7 @@ export function planLocations({ rows, headerRow, columns, decisions, date1904 }:
     if (row.target && !(maybe && decision === 'add')) {
       const t = row.target;
       const before = taken.get(t.location_id);
-      const m = merge(t, patch, decision === 'replace');
+      const m = mergeLocation(t, patch, decision === 'replace');
       row.conflicts = m.conflicts;
       if (maybe && !decision) {
         row.kind = 'Check';
@@ -355,8 +364,7 @@ export function planLocations({ rows, headerRow, columns, decisions, date1904 }:
     if (other) row.notes.push(`${locationLabel(other)}, another group, is at this address too.`);
     if (!patch.service_address_1) row.notes.push('No service address in the file. Add it later.');
     if (!patch.group_npi) row.notes.push('No group NPI in the file. Add it later.');
-    const keys = Object.keys(patch);
-    row.location = applySameAsService(confirming({ ...blankLocation(''), ...typed(patch) }, keys));
+    row.location = newLocation(patch);
     row.saves = true;
   });
   return out;

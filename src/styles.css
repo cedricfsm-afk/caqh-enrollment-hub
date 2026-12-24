@@ -439,6 +439,11 @@ button.pill { min-height: 0; padding: 1px 8px; display: inline-block; }
 .payer-info { margin: 0 0 var(--s2); }
 .imp-pick { margin: 2px 0; }
 .imp-words { border: 1px solid var(--warn-line); border-radius: var(--radius); display: grid; gap: var(--s2); padding: var(--s3); }
+.w9-card { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: var(--s3); padding: var(--s4); }
+.w9-card legend { font-weight: 600; padding: 0 var(--s1); } .w9-card p { margin: 0; }
+.w9-fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s3); } .w9-fields .half { grid-column: span 3; }
+.w9-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--s3); }
+.w9-differs { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: var(--radius); display: grid; gap: var(--s1); padding: var(--s3); }
 .imp-words legend { font-weight: 600; }
 .modal .imp-words label.inline { flex-wrap: wrap; }
 /* The dialog's bottom padding moves into the bar, so the buttons stay in view on long lists. */
