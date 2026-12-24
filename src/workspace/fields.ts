@@ -76,7 +76,7 @@ export const LOCATION_FIELDS: FieldDef<Location>[] = [
   { field: 'clia_number', label: 'CLIA number' }, yn('after_hours_access', 'After-hours access'),
   yn('handicap_accessible', 'Handicap accessible'), yn('cultural_competency', 'Cultural competency training'),
   { field: 'panel_id_or_ipa_site_code', label: 'Panel ID / IPA site code' },
-  { field: 'group_type', label: 'Facility/Group type' },
+  { field: 'group_type', label: 'Facility/Group type' }, { field: 'tax_classification', label: 'Tax classification' },
   { field: 'languages', label: 'Facility/Group languages', kind: 'list' }, { field: 'practice_limitations', label: 'Practice/Facility limitations' },
   { field: 'authorized_signer_name', label: 'Authorized signer name' }, { field: 'authorized_signer_title', label: 'Authorized signer title' },
   { field: 'cred_contact_name', label: 'Credentialing contact name' }, { field: 'cred_contact_title', label: 'Credentialing contact title' },
@@ -106,7 +106,7 @@ export const providerFieldLabel = (f: string): string => LABELS.get(f) ?? f;
 
 /** Facility/Group Details sections (field names from LOCATION_FIELDS; any field not listed shows under "Other"). */
 export const LOCATION_SECTIONS: Array<{ title: string; fields: Array<keyof Location & string> }> = [
-  { title: 'Facility/Group', fields: ['group_name', 'dba_name', 'group_type', 'group_npi', 'ein_tin', 'group_medicaid_number', 'group_medicare_number', 'medicare_revalidation_due', 'clia_number', 'panel_id_or_ipa_site_code'] },
+  { title: 'Facility/Group', fields: ['group_name', 'dba_name', 'group_type', 'group_npi', 'ein_tin', 'tax_classification', 'group_medicaid_number', 'group_medicare_number', 'medicare_revalidation_due', 'clia_number', 'panel_id_or_ipa_site_code'] },
   { title: 'Authorized signer & credentialing contact', fields: ['authorized_signer_name', 'authorized_signer_title', 'cred_contact_name', 'cred_contact_title', 'cred_contact_phone', 'cred_contact_fax', 'cred_contact_email'] },
   { title: 'Facility/Group license', fields: ['group_license_number', 'group_license_state', 'group_license_type', 'group_license_effective_date', 'group_license_exp_date'] },
   { title: 'Group liability insurance', fields: ['group_malpractice_carrier', 'group_malpractice_policy_no', 'group_malpractice_effective_date', 'group_malpractice_exp_date', 'group_malpractice_per_claim', 'group_malpractice_aggregate'] },
