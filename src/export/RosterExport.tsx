@@ -32,8 +32,21 @@ const setMany = (set: Set<string>, keys: string[], off: boolean) => {
   return n;
 };
 
-/** Roster Export panel. `onFix` takes the user to their provider data; a new `closeSignal` closes the layout editor. */
-export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; closeSignal?: number }) {
+/** Rows drawn per payer before "Show all". Copy and export always take every row. */
+const PREVIEW_ROWS = 50;
+
+/** Live data while `active`. Otherwise it keeps what it had, so a panel out of sight does no work. */
+function useLiveWhile<T>(active: boolean, load: () => Promise<T>): T | undefined {
+  const held = useRef<T | undefined>(undefined);
+  return useLiveQuery(async () => (active ? (held.current = await load()) : held.current), [active]);
+}
+
+/**
+ * Roster Export panel. `onFix` takes the user to their provider data; a new `closeSignal` closes the layout editor.
+ * `active` is false while another screen covers it: the picks stay, the preview is not drawn.
+ */
+export function RosterExport({ onFix, closeSignal = 0, active = true }: { onFix: () => void; closeSignal?: number; active?: boolean }) {
+  const [allRows, setAllRows] = useState<Set<string>>(new Set());
   const [statuses, setStatuses] = useState<EnrollmentStatus[]>(DEFAULT_STATUSES);
   const [unenrolled, setUnenrolled] = useState(true);
   const [msg, setMsg] = useState('');
@@ -48,9 +61,9 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
   const [showTerminated, setShowTerminated] = useState(false);
   const [withTerminations, setWithTerminations] = useState(false);
   useEffect(() => setEditing(null), [closeSignal]);
-  const fullSnapshot = useLiveQuery(loadSnapshot, []);
+  const fullSnapshot = useLiveWhile(active, loadSnapshot);
   const snapshot = useMemo(() => (fullSnapshot && !showTerminated ? withoutTerminated(fullSnapshot, withTerminations) : fullSnapshot), [fullSnapshot, showTerminated, withTerminations]);
-  const readiness = useLiveQuery(loadReadinessIndex, []);
+  const readiness = useLiveWhile(active, loadReadinessIndex);
   const [gate, setGate] = useState<{ action: Action; tables: RosterTable[] } | null>(null);
 
   const allPayers = useMemo(() => [...(snapshot?.payers ?? [])].sort((a, b) => a.sort_order - b.sort_order), [snapshot]);
@@ -258,7 +271,7 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
             ? 'Tick one or more payers above.'
             : 'No enrollments match these payers, statuses and location/provider picks.'}</p>
         </div>
-      ) : visible.map((t) => (
+      ) : active && visible.map((t) => (
         <section className="roster-block" key={t.payer?.payer_id ?? t.preset} aria-label={`${t.title} roster`}>
           {multi && (
             <h3 className="roster-section">{t.title}{' '}
@@ -279,7 +292,7 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
                 </tr>
               </thead>
               <tbody>
-                {t.rows.map((r) => (
+                {(allRows.has(t.payer?.payer_id ?? t.preset) ? t.rows : t.rows.slice(0, PREVIEW_ROWS)).map((r) => (
                   <tr key={r.key}>
                     <th scope="row">{r.label}{' '}
                       {readiness?.byEnrollment.get(r.key) && <ReadinessPill status={readiness.byEnrollment.get(r.key)!.status} />}</th>
@@ -292,6 +305,10 @@ export function RosterExport({ onFix, closeSignal = 0 }: { onFix: () => void; cl
               </tbody>
             </table>
           </div>
+          {t.rows.length > PREVIEW_ROWS && !allRows.has(t.payer?.payer_id ?? t.preset) && (
+            <p className="hint roster-more">Showing the first {PREVIEW_ROWS} of {t.rows.length} rows. Copy and export take them all.
+              <button type="button" aria-label={`Show all ${t.rows.length} rows of ${t.title}`} onClick={() => setAllRows((c) => new Set(c).add(t.payer?.payer_id ?? t.preset))}>Show all</button></p>
+          )}
         </section>
       ))}
       {!empty && emptyPayers.length > 0 && <p className="hint">No rows for: {emptyPayers.join(', ')}.</p>}

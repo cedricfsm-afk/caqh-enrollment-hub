@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIRST_FIELD = 'input:not([disabled]):not([hidden]):not([type=hidden]):not([type=checkbox]):not([type=radio]), select:not([disabled]), textarea:not([disabled])';
@@ -17,16 +17,17 @@ export function Modal({ label, onClose, className = '', onSubmit, children }: {
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Read before the dialog is on the page: a box in it with autoFocus takes the focus before any effect runs.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
 
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     const el = ref.current;
     if (el && !el.contains(document.activeElement)) {
       const target = el.querySelector<HTMLElement>(FIRST_FIELD) ?? el;
       target.focus();
     }
     return () => { if (opener && opener.isConnected) opener.focus(); };
-  }, []);
+  }, [opener]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }

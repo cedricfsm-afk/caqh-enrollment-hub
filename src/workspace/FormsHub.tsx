@@ -21,7 +21,7 @@ export const FORM_CHOICES: { id: FormChoice; label: string; hint: string }[] = [
 ];
 
 /** Everything that makes a file for a payer. A choice stays mounted once opened, so its work survives switching. */
-export function FormsHub({ choice, onChoice, onFix, closeSignal }: { choice: FormChoice; onChoice: (c: FormChoice) => void; onFix: () => void; closeSignal: number }) {
+export function FormsHub({ active = true, choice, onChoice, onFix, closeSignal }: { /** False while another screen covers it. */ active?: boolean; choice: FormChoice; onChoice: (c: FormChoice) => void; onFix: () => void; closeSignal: number }) {
   const [opened, setOpened] = useState<FormChoice[]>([choice]);
   if (!opened.includes(choice)) setOpened([...opened, choice]);
   const picks = usePicks();
@@ -43,7 +43,7 @@ export function FormsHub({ choice, onChoice, onFix, closeSignal }: { choice: For
               : c === 'sheet' ? <SheetFormFiller picks={picks} />
               : c === 'report' ? <StatusReport />
               : c === 'find' ? <FormFinder onFill={onChoice} />
-              : <RosterExport onFix={onFix} closeSignal={closeSignal} />}
+              : <RosterExport active={active && c === choice} onFix={onFix} closeSignal={closeSignal} />}
           </Suspense>
         </div>
       ))}

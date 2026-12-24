@@ -78,7 +78,6 @@ function CustomerDialog({ start, isNew, onClose }: { start: Customer; isNew: boo
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!c.name.trim()) return setError('Enter a name.');
-    if (e.currentTarget.querySelector('[aria-invalid=true]')) return setError('Check the date. Use MM-DD-YYYY.');
     void run(() => saveCustomer({ ...c, name: c.name.trim(), email: c.email.trim() }));
   };
   const text = (label: string, key: 'name' | 'email' | 'country' | 'plan' | 'paid', placeholder = '', list?: string) => (

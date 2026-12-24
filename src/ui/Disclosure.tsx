@@ -31,6 +31,8 @@ export function Disclosure({ label, icon, align = 'end', className = '', childre
       </button>
       {open && (
         <div id={id} className={`disclosure-panel ${align}`} role="group" aria-label={label}
+          // The item is gone once used. Focus goes to the menu button first, so a dialog hands it back there.
+          onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) btn.current?.focus(); }}
           onClick={(e) => { if ((e.target as HTMLElement).closest('button')) setOpen(false); }}>
           {children}
         </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { forgetScreens } from '../ui/remember';
+import { confirmDiscard } from '../ui/unsaved';
 
 export type View = 'today' | 'facility' | 'workspace' | 'logins' | 'expirations' | 'forms' | 'audit';
 export type FormChoice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find';
@@ -164,6 +165,12 @@ export function usePlaces(ref: RefObject<HTMLElement | null>, onMove: () => void
       }
       // A box saves when the user leaves it. The keyboard shortcut and the swipe do not leave it by themselves.
       (document.activeElement as HTMLElement | null)?.blur?.();
+      // It may hold something that can't be saved, like a date that isn't one.
+      if (!confirmDiscard()) {
+        undoing = true;
+        window.history.go(-steps);
+        return;
+      }
       leaveSpot(ref.current);
       at = to.at;
       trail[at] ??= { place: to.place };

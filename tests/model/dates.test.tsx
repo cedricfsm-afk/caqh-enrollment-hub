@@ -6,6 +6,7 @@ import { blankLocation, blankProvider } from '../../src/model/factories';
 import { digitsOnly } from '../../src/model/ssn';
 import { resolveText, type FillContext } from '../../src/pdfform/sources';
 import { DateInput } from '../../src/ui/DateInput';
+import { confirmDiscard } from '../../src/ui/unsaved';
 
 describe('MM-DD-YYYY', () => {
   it('formats ISO dates as MM-DD-YYYY', () => {
@@ -40,6 +41,40 @@ describe('MM-DD-YYYY', () => {
     await u.tab();
     expect(save).toHaveBeenCalledTimes(1);
     expect(box).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('a bad date says so, blocks its form and asks before leaving; fixing it clears all three', async () => {
+    const u = userEvent.setup();
+    const save = vi.fn();
+    const send = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { unmount } = render(<form onSubmit={send}><DateInput aria-label="When" value="2026-03-04" onChange={save} /><button>Save</button></form>);
+    const box = screen.getByLabelText('When');
+    await u.clear(box);
+    await u.type(box, '13-45-2027');
+    await u.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Not saved. Use MM-DD-YYYY.');
+    expect(box).toHaveAccessibleDescription('Not saved. Use MM-DD-YYYY.');
+    expect(send).not.toHaveBeenCalled();
+    expect(confirmDiscard()).toBe(false);
+
+    await u.clear(box);
+    await u.type(box, '12-05-2027');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenLastCalledWith('2027-12-05');
+    expect(send).toHaveBeenCalledTimes(1);
+    ask.mockClear();
+    expect(confirmDiscard()).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+
+    // Leaving takes the mark away.
+    await u.clear(box);
+    await u.type(box, 'x');
+    await u.tab();
+    unmount();
+    expect(confirmDiscard()).toBe(true);
+    ask.mockRestore();
   });
 });
 
