@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { browserName } from '../app/device';
 import { canPickFolder, chooseFolder, loadAuto, nextDue, pickFolder, runAuto, setAutoOn, type AutoError } from '../backup/auto';
 import { fmtDateTime } from '../model/dates';
 import { Modal } from '../ui/Modal';
 
 export const autoErrorText = (error: AutoError, folder: string): string => ({
-  permission: `Chrome needs your OK to save in “${folder}”.`,
+  permission: `${browserName()} needs your OK to save in “${folder}”.`,
   missing: `The folder “${folder}” was not found. It may have been moved or deleted.`,
   write: `The backup could not be saved in “${folder}”. The disk may be full or the folder offline.`,
 })[error];
@@ -50,7 +51,7 @@ export function AutoBackupDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal label="Automatic backups" onClose={onClose}>
       <h2>Automatic Backups</h2>
-      {!canPickFolder() ? <p className="warning">This browser can’t save into a folder. Open ProviderKeep in Chrome on a computer.</p> : (
+      {!canPickFolder() ? <p className="warning">This browser can’t save into a folder. Open ProviderKeep in Chrome or Edge on a computer.</p> : (
         <>
           <p>ProviderKeep saves an encrypted backup into a folder you choose, every 12 hours while it is open and unlocked. If one is late, it saves at your next unlock.</p>
           {state && (
@@ -64,8 +65,8 @@ export function AutoBackupDialog({ onClose }: { onClose: () => void }) {
             </>
           )}
           <ul className="hint">
-            <li><b>On this computer:</b> any folder. If the computer is lost, so are the backups.</li>
-            <li><b>In the cloud:</b> a folder in iCloud Drive, Google Drive, OneDrive or Dropbox. It survives a lost computer. That service’s own app must be on this computer.</li>
+            <li><b>On this computer:</b> a folder you make for it, such as “ProviderKeep Backups” inside Documents. The browser won’t save straight into Documents, Desktop or Downloads. If the computer is lost, so are the backups.</li>
+            <li><b>In the cloud:</b> a folder in OneDrive, Google Drive, iCloud Drive or Dropbox. It survives a lost computer. That service’s own app must be on this computer.</li>
           </ul>
           <p className="hint">Backups open with the app passcode or recovery code you had when they were saved. Without either they can’t be opened. The newest 14 are kept, plus one a week for 8 weeks. Attached documents are saved once, in files of their own named “documents”. Keep those too.</p>
         </>

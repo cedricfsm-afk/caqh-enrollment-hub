@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { copyKeys } from '../app/device';
 import { CheckIcon, CopyIcon } from './icons';
 
 type State = 'idle' | 'copied' | 'manual';
@@ -54,7 +55,7 @@ export function CopyButton({ value, label, selectTarget, load, onBlocked }: Prop
       {!selectTarget && !load && <span ref={ref} className="copy-value" title={value || undefined} data-testid={`copy-${label}`}>{value}</span>}
       <button type="button" className={`copy-btn ${state}`} aria-label={`Copy ${label}`} title={value ? `Copy ${label}` : undefined}
         onClick={() => void copy()} disabled={!value}>
-        {state === 'copied' ? <><CheckIcon /><span>Copied!</span></> : state === 'manual' ? <span>Press ⌘C</span> : <CopyIcon />}
+        {state === 'copied' ? <><CheckIcon /><span>Copied!</span></> : state === 'manual' ? <span>Press {copyKeys()}</span> : <CopyIcon />}
       </button>
     </span>
   );

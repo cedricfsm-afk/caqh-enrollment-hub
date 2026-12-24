@@ -72,7 +72,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
         }
         markBackedUp();
         if (out.length === 1) return onClose();
-        setDone(`Saved ${out.length} files. Keep them together: your records are in ${out[0].name}, and the attached documents are in the ones named “documents”. If Chrome asks, allow it to download several files.`);
+        setDone(`Saved ${out.length} files. Keep them together: your records are in ${out[0].name}, and the attached documents are in the ones named “documents”. If your browser asks, allow it to download several files.`);
       } else if (files.length) {
         const read = [];
         for (const f of files) {

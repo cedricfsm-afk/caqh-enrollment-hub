@@ -14,6 +14,10 @@ describe('export formatting', () => {
     expect(toCsv(['A', 'B'], [['x, y', 'say "hi"'], ['line\nbreak', 'plain']]))
       .toBe('A,B\r\n"x, y","say ""hi"""\r\n"line\nbreak",plain\r\n');
   });
+  it('marks a file with accents as UTF-8, so Excel on Windows reads the names right', () => {
+    expect(toCsv(['Name'], [['Muñoz']])).toBe('\uFEFFName\r\nMuñoz\r\n');
+    expect(toCsv(['Name'], [['Munoz']])).toBe('Name\r\nMunoz\r\n');
+  });
   it('neutralizes formula-looking cells but keeps negative numbers', () => {
     expect(neutralize('=HYPERLINK("x")')).toBe(`'=HYPERLINK("x")`);
     expect(neutralize('+1')).toBe(`'+1`);
