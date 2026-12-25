@@ -1,4 +1,4 @@
-import { isoDate, fmtDate } from '../model/dates';
+import { isoDate, fmtDate } from '../core/model/dates';
 import { CopyButton } from '../ui/CopyButton';
 import { downloadText } from '../ui/download';
 

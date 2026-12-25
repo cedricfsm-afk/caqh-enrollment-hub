@@ -1,6 +1,6 @@
 # ProviderKeep: Master Specification (v4.1)
 
-Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it on 12-22-2026, and it replaces v4. Steps 1 and 2 of the build order are built. The appendix lists every change from v4.
+Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). The owner approved it on 12-22-2026, and it replaces v4. Steps 1 and 2 of the build order are built. The appendix lists every change from v4.
 
 **Tags:** `[Built]` is live, so keep it as is. `[Change]` is live but needs an edit. `[New]` is not built yet.
 
@@ -11,7 +11,7 @@ Revision of v4, checked against `main` at PR 20 (`9dc9ac9`). Cedric approved it 
 - **Data model.** Keep `providers`, `locations` and `assignments` normalized, and keep the 14 pre-loaded payers. Schema changes need a Dexie version bump, and old records and old backups must still load.
 - **Dates.** Store `YYYY-MM-DD`. Show, export and fill `MM-DD-YYYY`. Month-only values stay `MM/YYYY`. Imports also accept `M/D/YYYY`, `YYYY-MM-DD` and Excel date cells.
 - **Identifiers.** Tax ID, SSN and NPI are digits only.
-- **Everything is encrypted on disk** with the key the passcode opens, except ids, sort fields and a few app settings. See `docs/superpowers/specs/2026-12-23-encrypt-everything-design.md`.
+- **Everything is encrypted on disk** with the key the passcode opens, except ids, sort fields and a few app settings. See `docs/history/specs/2026-12-23-encrypt-everything-design.md`.
 - **SSN.** Provider and owner SSNs are stored encrypted, with the last 4 digits kept separately. Screens show `***-**-1234` with a timed Reveal for providers. A full SSN never appears in the audit log, CSV/TSV files or an unencrypted file. It goes into a PDF only when the user maps that field by hand.
 - **Terms.** *Facility/Group* is the entity. *Facility/Group Name* is the field label. *Location* is one service address. Never write "Group/Clinic".
 - **Sample data.** Keep Load Synthetic Sample Data (3 providers, 2 locations). Tests use synthetic data only.
@@ -76,7 +76,7 @@ Clear All Data stays in Settings, behind typing DELETE. `[Built]`
 
 ## 2. Data model
 
-`src/model/types.ts` is the source of truth for fields. Do not remove a field because it is missing here. Additions:
+`src/core/model/types.ts` is the source of truth for fields. Do not remove a field because it is missing here. Additions:
 
 | Store | Add | Why |
 |---|---|---|
@@ -103,7 +103,7 @@ One screen with a four-way switcher. The choices do different jobs, so keep all 
 | **PDF Forms** | The payer sent a fillable PDF |
 | **Payer Spreadsheets** | The payer sent their own Excel or CSV file to fill in |
 | **Roster Export** | You need a roster built from your data |
-| **Find a Form** | You need the payer's own join form. Search by payer, state, individual or group/facility, specialty and file type. Rows link to the payer's site; nothing is copied or fetched. The list is `src/formlib/catalog.ts` |
+| **Find a Form** | You need the payer's own join form. Search by payer, state, individual or group/facility, specialty and file type. Rows link to the payer's site; nothing is copied or fetched. The list is `src/forms/finder/catalog.ts` |
 
 Keep the picked location and providers when switching.
 
@@ -138,7 +138,7 @@ Keep the picked location and providers when switching.
 | CAQH attestation | | Blank, or over 120 days (over 90 for WellMed) |
 | Work history gap over 6 months | No explanation | |
 
-DEA rules skip `Exempt` and `N/A`. Payer rules for TMHP and the Texas Medicaid plans, Medicare, TriWest/TRICARE and WellMed are in `src/readiness/engine.ts`. Change them there and update this section.
+DEA rules skip `Exempt` and `N/A`. Payer rules for TMHP and the Texas Medicaid plans, Medicare, TriWest/TRICARE and WellMed are in `src/credentialing/readiness/engine.ts`. Change them there and update this section.
 
 **Pre-export gate:** lists `BLOCKED` rows, then Fix First or Export Anyway (Flagged). The flag goes in the audit log, never in the file sent to the payer.
 
@@ -192,8 +192,8 @@ Template columns: `Individual_NPI, Provider_Last_Name, Provider_First_Name, Faci
 - Reminder after more than 7 days or 15 edits, with a 24-hour snooze.
 - Encrypted file (PBKDF2 and AES-GCM). Uses the app passcode by default, or a separate one. The passcode is never saved.
 - Import detects encrypted or plain files, previews the contents, then Replace All or Merge. Merge adds new IDs and leaves existing records alone.
-- Automatic Backups: every 12 hours while open and unlocked, into a local or cloud-synced folder the user picks. Design: `docs/superpowers/specs/2026-12-23-auto-backup-design.md`.
-- With a recovery code, a backup opens with the passcode or the code it was made with. Design: `docs/superpowers/specs/2026-12-23-username-recovery-code-design.md`.
+- Automatic Backups: every 12 hours while open and unlocked, into a local or cloud-synced folder the user picks. Design: `docs/history/specs/2026-12-23-auto-backup-design.md`.
+- With a recovery code, a backup opens with the passcode or the code it was made with. Design: `docs/history/specs/2026-12-23-username-recovery-code-design.md`.
 - No plain JSON export. It would put provider data in a readable file.
 
 ### Username, passcode and recovery code `[Built]`
@@ -219,7 +219,7 @@ Every step: unit and end-to-end tests pass, no network calls, and an old backup 
 **Would have undone your decisions**
 
 1. Three grouped presets are now one editable layout per payer (PRs 13 and 14).
-2. The pinned Back to Workspace button is gone (PR 20). Audit Log moves into the Data menu, as v4 had it (Cedric, 12-21-2026).
+2. The pinned Back to Workspace button is gone (PR 20). Audit Log moves into the Data menu, as v4 had it (owner, 12-21-2026).
 3. The payer Excel/CSV form filler was missing. Added (PR 17).
 4. `ssn_masked` and plain-text owner `ssn` are now encrypted storage. v4 as written would lose the full SSN that PDF filling needs.
 5. Plain JSON export removed. The approved design keeps full SSNs out of unencrypted files.
@@ -247,18 +247,18 @@ Every step: unit and end-to-end tests pass, no network calls, and an old backup 
 
 ## Added 12-23-2026: every state, every specialty
 
-Asked for by Cedric ("Build it all"). It widens the older "Texas license and one DEA" rule.
+Asked for by the owner ("Build it all"). It widens the older "Texas license and one DEA" rule.
 
 - **Tabs:** Today | Facility Info | Provider Info (home) | Expirations | Forms & Exports.
-- **Today** (`src/today/`): one list of what needs a person: exclusion matches, follow-ups, denials, packets ready to send, payer renewals (120 days ahead), expiring credentials (30 days ahead) and unfinished records. At most one line per enrollment. Monthly checks sit below it.
-- **Any state** (`src/model/credentials.ts`): readiness, rosters and forms use the license, DEA and state drug permit of the location's state. Texas Medicaid rules run only in Texas. Payers of other states are tucked away.
-- **No Texas-first rules** (12-23-2026, Cedric: "it has to be across all state"): a CAQH import takes the main license from the state most practice locations are in, and the DEA that matches it. New payers can use a Medicaid (any state) roster layout. Fields only Texas asks for (`state: 'TX'` in `src/workspace/fields.ts`) show only for a provider with a Texas license, clinic or saved value. The 14 pre-loaded payers are unchanged.
-- **Enrollments** (`src/enrollments/`): follow-up log, next follow-up date, days with the payer, renewal date (entered, or estimated from the payer's cycle: 60 months for Medicare and state Medicaid, else 36), and past requests.
-- **Checklists** (`src/checklists/`): documents by provider type, editable. They count as missing only after someone sets the type.
-- **Monthly checks** (`src/checks/`): the user downloads the OIG, SAM.gov or CMS file; the app compares it on the computer. A short OIG file is refused, so a cut-off download never reads as "clear".
-- **Status Report** (`src/report/`): PDF or Excel for a client. No SSN, birth date, license, DEA or policy numbers. Notes only when ticked. **Email report** copies the same report, or only the items needed, as a formatted message for the user's own mail; the app sends nothing.
+- **Today** (`src/screens/today/`): one list of what needs a person: exclusion matches, follow-ups, denials, packets ready to send, payer renewals (120 days ahead), expiring credentials (30 days ahead) and unfinished records. At most one line per enrollment. Monthly checks sit below it.
+- **Any state** (`src/core/model/credentials.ts`): readiness, rosters and forms use the license, DEA and state drug permit of the location's state. Texas Medicaid rules run only in Texas. Payers of other states are tucked away.
+- **No Texas-first rules** (12-23-2026, owner: "it has to be across all state"): a CAQH import takes the main license from the state most practice locations are in, and the DEA that matches it. New payers can use a Medicaid (any state) roster layout. Fields only Texas asks for (`state: 'TX'` in `src/core/model/fields.ts`) show only for a provider with a Texas license, clinic or saved value. The 14 pre-loaded payers are unchanged.
+- **Enrollments** (`src/credentialing/enrollments/`): follow-up log, next follow-up date, days with the payer, renewal date (entered, or estimated from the payer's cycle: 60 months for Medicare and state Medicaid, else 36), and past requests.
+- **Checklists** (`src/credentialing/checklists/`): documents by provider type, editable. They count as missing only after someone sets the type.
+- **Monthly checks** (`src/credentialing/checks/`): the user downloads the OIG, SAM.gov or CMS file; the app compares it on the computer. A short OIG file is refused, so a cut-off download never reads as "clear".
+- **Status Report** (`src/forms/report/`): PDF or Excel for a client. No SSN, birth date, license, DEA or policy numbers. Notes only when ticked. **Email report** copies the same report, or only the items needed, as a formatted message for the user's own mail; the app sends nothing.
 - **Data:** new fields are optional on existing records, so there is no database version change and old backups still load.
-- **Going back** (`src/workspace/places.ts`, `src/ui/remember.ts`): Back and Forward sit in the top bar and use the browser history, so the browser's own Back does the same. A place keeps its provider, location, form choice, filters, open rows and scroll, also after a lock. An open dialog closes first. Forms & Exports stays loaded once opened. New screens keep their filters with `useRemembered`.
-- **Import instructions** (`src/workspace/ImportGuide.tsx`): every Import window starts with numbered steps, what to know, and an example, and shows the current step on top. CAQH PDFs has its own first window.
-- **Providers without CAQH** (`src/workspace/AddProvider.tsx`, `src/provider-import/`): "+ Add Provider" opens a short form where only the name is needed; Import, Providers Without CAQH reads a list from Excel, CSV or pasted rows. `Provider.no_caqh` marks them: nothing asks for a CAQH ID or attestation, and the mark is ignored once a CAQH ID is on file. A list never changes providers already in the app, never imports SSNs, and is undone as one batch; undo keeps a provider who has enrollments. The Contact card (email, phones, home address) is stored in `caqh_profile`, like the CAQH import does.
-- **Groups and Facilities import** (`src/location-import/`, `src/workspace/LocationImport.tsx`): Import, Groups and Facilities reads a list from Excel, CSV or pasted rows into Facility Info. It takes every box on that form. A row is matched to a saved location by name, address, group NPI and Tax ID: new places are added, known places get blank boxes filled, and a value that differs is shown and kept unless the user picks "Use the file" for that row. Unsure matches wait for a choice. Opening hours, owners and SSNs are not read from a list, and a Tax ID written like an SSN is left out. The import is undone as one batch; undo keeps an added location that has providers.
+- **Going back** (`src/app/places.ts`, `src/ui/remember.ts`): Back and Forward sit in the top bar and use the browser history, so the browser's own Back does the same. A place keeps its provider, location, form choice, filters, open rows and scroll, also after a lock. An open dialog closes first. Forms & Exports stays loaded once opened. New screens keep their filters with `useRemembered`.
+- **Import instructions** (`src/imports/shared/ImportGuide.tsx`): every Import window starts with numbered steps, what to know, and an example, and shows the current step on top. CAQH PDFs has its own first window.
+- **Providers without CAQH** (`src/screens/provider/AddProvider.tsx`, `src/imports/providers/`): "+ Add Provider" opens a short form where only the name is needed; Import, Providers Without CAQH reads a list from Excel, CSV or pasted rows. `Provider.no_caqh` marks them: nothing asks for a CAQH ID or attestation, and the mark is ignored once a CAQH ID is on file. A list never changes providers already in the app, never imports SSNs, and is undone as one batch; undo keeps a provider who has enrollments. The Contact card (email, phones, home address) is stored in `caqh_profile`, like the CAQH import does.
+- **Groups and Facilities import** (`src/imports/facilities/`, `src/imports/facilities/LocationImport.tsx`): Import, Groups and Facilities reads a list from Excel, CSV or pasted rows into Facility Info. It takes every box on that form. A row is matched to a saved location by name, address, group NPI and Tax ID: new places are added, known places get blank boxes filled, and a value that differs is shown and kept unless the user picks "Use the file" for that row. Unsure matches wait for a choice. Opening hours, owners and SSNs are not read from a list, and a Tax ID written like an SSN is left out. The import is undone as one batch; undo keeps an added location that has providers.

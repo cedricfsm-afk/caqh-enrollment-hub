@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { useIdleLock } from '../app/useIdleLock';
-import { fmtDate, isoDate, todayIso } from '../model/dates';
-import { daysUntil } from '../readiness/engine';
+import { fmtDate, isoDate, todayIso } from '../core/model/dates';
+import { daysUntil } from '../credentialing/readiness/engine';
 import { GearIcon, KeepMark, LockIcon } from '../ui/icons';
 import { SkipLink } from '../ui/SkipLink';
 import { useTopbarHeight } from '../ui/topbar-height';

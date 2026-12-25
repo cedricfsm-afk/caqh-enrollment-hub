@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { setupPasscode } from '../crypto/keyring';
+import { setupPasscode } from '../core/crypto/keyring';
 import { forgetLater } from './FinishSetup';
 import { NewPasscodeFields, passcodeProblem } from './NewPasscodeFields';
 import { requestPersistence } from './storage';
-import { MAX_USERNAME, saveUsername } from './username';
+import { MAX_USERNAME, saveUsername } from '../core/db/username';
 
 export function FirstRun() {
   const [name, setName] = useState('');

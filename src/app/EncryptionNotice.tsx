@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { countReadable, sealExisting } from '../db/seal-existing';
+import { countReadable, sealExisting } from '../core/db/seal-existing';
 
 /** How many saved records are not encrypted yet. Null while counting. */
 export function useReadable(): [number | null, () => Promise<void>] {

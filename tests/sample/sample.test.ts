@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db } from '../../src/db/db';
-import { seedPayers } from '../../src/db/payers';
-import { lock, setupPasscode } from '../../src/crypto/keyring';
-import { decryptSsn } from '../../src/crypto/ssn-crypto';
+import { db } from '../../src/core/db/db';
+import { seedPayers } from '../../src/core/db/payers';
+import { lock, setupPasscode } from '../../src/core/crypto/keyring';
+import { decryptSsn } from '../../src/core/crypto/ssn-crypto';
 import { loadSampleData } from '../../src/sample/sample-data';
-import { isValidNpi } from '../../src/validation/npi';
+import { isValidNpi } from '../../src/core/validation/npi';
 
 beforeEach(async () => {
   lock();

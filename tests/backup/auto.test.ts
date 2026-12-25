@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTO_KEY, EVERY_MS, autoFileName, chooseFolder, dirStore, loadAuto, runAuto, setAutoOn, toKeep, type AutoFile, type AutoState } from '../../src/backup/auto';
 import { buildPayload, readBackup } from '../../src/backup/backup';
-import * as keyring from '../../src/crypto/keyring';
-import { attachFile } from '../../src/docs/store';
-import { db } from '../../src/db/db';
-import { upsert } from '../../src/db/repo';
-import { blankProvider } from '../../src/model/factories';
+import * as keyring from '../../src/core/crypto/keyring';
+import { attachFile } from '../../src/credentialing/documents/store';
+import { db } from '../../src/core/db/db';
+import { upsert } from '../../src/core/db/repo';
+import { blankProvider } from '../../src/core/model/factories';
 import { loadSampleData } from '../../src/sample/sample-data';
 import { FakeDir } from './fake-dir';
 

@@ -1,7 +1,7 @@
-import { fromB64, randomBytes, toB64 } from '../crypto/b64';
-import { IV_BYTES } from '../crypto/kdf';
-import { LockedError, unwrapWith, wrapWith, type WrappedKey } from '../crypto/keyring';
-import { normalizeCode } from '../crypto/recovery-code';
+import { fromB64, randomBytes, toB64 } from '../core/crypto/b64';
+import { IV_BYTES } from '../core/crypto/kdf';
+import { LockedError, unwrapWith, wrapWith, type WrappedKey } from '../core/crypto/keyring';
+import { normalizeCode } from '../core/crypto/recovery-code';
 import { newIdentity, type Identity } from '../team/status-file';
 import { hq, type SealedRow } from './db';
 

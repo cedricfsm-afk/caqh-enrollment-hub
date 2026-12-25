@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import { Settings } from '../../src/app/Settings';
-import { loadUsername, saveUsername } from '../../src/app/username';
-import { db } from '../../src/db/db';
-import { isPasscodeSet, isUnlocked, lock, recoveryInfo, resetWithCode, setRecoveryCode, setupPasscode, unlock } from '../../src/crypto/keyring';
-import { newRecoveryCode } from '../../src/crypto/recovery-code';
+import { loadUsername, saveUsername } from '../../src/core/db/username';
+import { db } from '../../src/core/db/db';
+import { isPasscodeSet, isUnlocked, lock, recoveryInfo, resetWithCode, setRecoveryCode, setupPasscode, unlock } from '../../src/core/crypto/keyring';
+import { newRecoveryCode } from '../../src/core/crypto/recovery-code';
 
 beforeEach(async () => {
   sessionStorage.clear();
@@ -26,7 +26,7 @@ describe('setup', () => {
     await u.type(screen.getByLabelText('Confirm passcode'), 'long enough');
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a username.');
-    await u.type(screen.getByLabelText('Username'), '  Cedric ');
+    await u.type(screen.getByLabelText('Username'), '  Maria ');
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));
     await screen.findByRole('heading', { name: 'Save your recovery code' });
     const code = shownCode();
@@ -34,7 +34,7 @@ describe('setup', () => {
     expect(await recoveryInfo()).toBeNull();
     await u.click(screen.getByLabelText('I saved my recovery code'));
     await u.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await within(await workspace()).findByText('Cedric')).toBeInTheDocument();
+    expect(await within(await workspace()).findByText('Maria')).toBeInTheDocument();
     lock();
     expect(await resetWithCode(code, 'another one')).toBe(true);
   });
@@ -62,13 +62,13 @@ describe('setup', () => {
 describe('lock screen', () => {
   it('greets by name and resets a forgotten passcode with the code', async () => {
     await setupPasscode('long enough');
-    await saveUsername('Cedric');
+    await saveUsername('Maria');
     const code = newRecoveryCode();
     await setRecoveryCode(code);
     lock();
     const u = userEvent.setup();
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Welcome back, Cedric' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Maria' })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Forgot passcode?' }));
     await u.type(await screen.findByLabelText('Recovery code'), newRecoveryCode());
     await u.type(screen.getByLabelText('New passcode'), 'brand new one');
@@ -106,13 +106,13 @@ describe('lock screen', () => {
 });
 
 describe('settings', () => {
-  beforeEach(async () => { await setupPasscode('long enough'); await saveUsername('Cedric'); });
+  beforeEach(async () => { await setupPasscode('long enough'); await saveUsername('Maria'); });
 
   it('changes the username', async () => {
     const u = userEvent.setup();
     render(<Settings onClose={() => {}} />);
     const box = screen.getByLabelText('Username');
-    await waitFor(() => expect(box).toHaveValue('Cedric'));
+    await waitFor(() => expect(box).toHaveValue('Maria'));
     await u.clear(box);
     await u.type(box, 'Ced');
     await u.click(screen.getByRole('button', { name: 'Save username' }));

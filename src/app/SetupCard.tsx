@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
-import { db } from '../db/db';
+import { db } from '../core/db/db';
 import { CheckIcon } from '../ui/icons';
 
 const KEY = 'setup_card';

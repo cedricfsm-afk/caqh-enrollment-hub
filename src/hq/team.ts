@@ -1,5 +1,5 @@
-import { daysUntil } from '../readiness/engine';
-import { CREDENTIAL_LEAD_DAYS, dueWords, expiryWords } from '../today/items';
+import { daysUntil } from '../credentialing/readiness/engine';
+import { CREDENTIAL_LEAD_DAYS, dueWords, expiryWords } from '../credentialing/tasks/items';
 import type { StatusPayload, StatusTask } from '../team/status-file';
 import type { Tone } from './customers';
 

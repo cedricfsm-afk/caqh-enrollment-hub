@@ -3,14 +3,14 @@ import { FinishSetup, finishLater } from './app/FinishSetup';
 import { FirstRun } from './app/FirstRun';
 import { LockScreen } from './app/LockScreen';
 import { useIdleLock } from './app/useIdleLock';
-import { loadUsername } from './app/username';
+import { loadUsername } from './core/db/username';
 import { useAutoBackup } from './backup/useAutoBackup';
-import { isPasscodeSet, isUnlocked, onLockChange, recoveryInfo } from './crypto/keyring';
-import { seedPayers } from './db/payers';
-import { sealExisting } from './db/seal-existing';
+import { isPasscodeSet, isUnlocked, onLockChange, recoveryInfo } from './core/crypto/keyring';
+import { seedPayers } from './core/db/payers';
+import { sealExisting } from './core/db/seal-existing';
 import { useShareWithHq } from './team/ShareWithHq';
 import { KeepMark } from './ui/icons';
-import { Workspace } from './workspace/Workspace';
+import { Workspace } from './app/Workspace';
 
 type Gate = 'loading' | 'setup' | 'locked' | 'opening' | 'unlocked';
 

@@ -1,12 +1,12 @@
 import { liveQuery } from 'dexie';
 import { beforeEach, expect, it } from 'vitest';
-import { saveUsername } from '../../src/app/username';
-import { lock } from '../../src/crypto/keyring';
-import { upsert } from '../../src/db/repo';
+import { saveUsername } from '../../src/core/db/username';
+import { lock } from '../../src/core/crypto/keyring';
+import { upsert } from '../../src/core/db/repo';
 import { hq } from '../../src/hq/db';
 import { askApp, loadOwnWork } from '../../src/hq/store';
 import { eraseHq, setUpHq } from '../../src/hq/vault';
-import { blankProvider } from '../../src/model/factories';
+import { blankProvider } from '../../src/core/model/factories';
 import { loadStatus } from '../../src/team/build-status';
 import { answerShare, loadHqKey, loadOwnSealed, loadShare, putOwnSealed } from '../../src/team/own-status';
 import { sealStatus } from '../../src/team/status-file';

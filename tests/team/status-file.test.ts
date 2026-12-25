@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { setupPasscode } from '../../src/crypto/keyring';
-import { db } from '../../src/db/db';
-import { seedPayers } from '../../src/db/payers';
+import { setupPasscode } from '../../src/core/crypto/keyring';
+import { db } from '../../src/core/db/db';
+import { seedPayers } from '../../src/core/db/payers';
 import { loadSampleData } from '../../src/sample/sample-data';
 import { loadStatus } from '../../src/team/build-status';
 import { makeInvite, newIdentity, openStatus, readInvite, sealStatus, type StatusPayload } from '../../src/team/status-file';

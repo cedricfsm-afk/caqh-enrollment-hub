@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
-import { db } from '../db/db';
-import { fmtDate, todayIso } from '../model/dates';
-import { isTerminated } from '../model/types';
+import { db } from '../core/db/db';
+import { fmtDate, todayIso } from '../core/model/dates';
+import { isTerminated } from '../core/model/types';
 import { Modal } from '../ui/Modal';
 import { downloadText } from '../ui/download';
 import { loadStatus } from './build-status';

@@ -21,7 +21,7 @@ test('username, recovery code, forgotten passcode, change passcode, backup with 
 
   // Setup, step by step.
   await page.goto('/');
-  await page.getByLabel('Username').fill('Cedric');
+  await page.getByLabel('Username').fill('Maria');
   await page.getByLabel('New passcode').fill('first passcode');
   await page.getByLabel('Confirm passcode').fill('first passcode');
   await shot('1-setup');
@@ -31,7 +31,7 @@ test('username, recovery code, forgotten passcode, change passcode, backup with 
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as a file' }).click()]);
   const text = await readFile((await file.path())!, 'utf8');
   expect(text).toContain(code);
-  expect(text).toContain('Username: Cedric');
+  expect(text).toContain('Username: Maria');
   await page.getByLabel('I saved my recovery code').check();
   await shot('2-recovery-code');
   // Printing shows the sheet and nothing else.
@@ -44,7 +44,7 @@ test('username, recovery code, forgotten passcode, change passcode, backup with 
 
   await data('Load Synthetic Sample Data');
   await page.getByRole('button', { name: /^Today/ }).click();
-  await expect(page.getByText(/Hello, Cedric/)).toBeVisible();
+  await expect(page.getByText(/Hello, Maria/)).toBeVisible();
   await shot('3-today');
   await data('Export Encrypted Backup');
   const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export', exact: true }).click()]);
@@ -52,7 +52,7 @@ test('username, recovery code, forgotten passcode, change passcode, backup with 
 
   // Forgotten passcode.
   await page.getByRole('button', { name: 'Lock', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome back, Cedric' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome back, Maria' })).toBeVisible();
   await shot('4-lock');
   await page.getByRole('button', { name: 'Forgot passcode?' }).click();
   await page.getByLabel('Recovery code').fill(code.toLowerCase());

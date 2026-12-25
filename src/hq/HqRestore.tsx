@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { fmtDate, isoDate } from '../model/dates';
+import { fmtDate, isoDate } from '../core/model/dates';
 import { readHqBackup, restoreHqBackup, type HqBackup } from './backup';
 
 const PROBLEMS = {

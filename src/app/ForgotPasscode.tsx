@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { clearAllData } from '../backup/backup';
-import { recoveryInfo, resetWithCode } from '../crypto/keyring';
+import { recoveryInfo, resetWithCode } from '../core/crypto/keyring';
 import { NewPasscodeFields, passcodeProblem } from './NewPasscodeFields';
 
 export function ForgotPasscode({ onBack }: { onBack: () => void }) {

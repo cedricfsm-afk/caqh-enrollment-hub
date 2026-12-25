@@ -1,12 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { db } from '../../src/db/db';
-import { seedPayers } from '../../src/db/payers';
-import { hasSessionPasscode, lock, sessionPasscode, setupPasscode, unlock } from '../../src/crypto/keyring';
+import { db } from '../../src/core/db/db';
+import { seedPayers } from '../../src/core/db/payers';
+import { hasSessionPasscode, lock, sessionPasscode, setupPasscode, unlock } from '../../src/core/crypto/keyring';
 import { exportBackup, readBackup } from '../../src/backup/backup';
 import { loadSampleData } from '../../src/sample/sample-data';
-import { BackupDialog } from '../../src/workspace/BackupDialog';
+import { BackupDialog } from '../../src/backup/BackupDialog';
 
 const PASS = 'first passcode';
 

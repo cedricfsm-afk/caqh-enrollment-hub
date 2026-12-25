@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { setUp } from './setup';
-import { inspectXlsx } from '../src/sheetform/xlsx';
-import { makeRosterXlsx } from '../tests/sheetform/fixture';
+import { inspectXlsx } from '../src/files/xlsx';
+import { makeRosterXlsx } from '../tests/forms/sheet/fixture';
 
 const ORIGIN = 'http://localhost:4173';
 

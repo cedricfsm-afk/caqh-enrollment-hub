@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { GROUP, makeW9 } from '../tests/w9/make';
+import { GROUP, makeW9 } from '../tests/imports/w9/make';
 import { setUp } from './setup';
 
 const SHOTS = process.env.SHOTS;

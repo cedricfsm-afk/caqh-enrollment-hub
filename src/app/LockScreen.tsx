@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { unlock } from '../crypto/keyring';
+import { unlock } from '../core/crypto/keyring';
 import { useFieldError } from '../ui/field-error';
 import { ForgotPasscode } from './ForgotPasscode';
-import { useUsername } from './username';
+import { useUsername } from '../core/db/username';
 
 export function LockScreen() {
   const name = useUsername();

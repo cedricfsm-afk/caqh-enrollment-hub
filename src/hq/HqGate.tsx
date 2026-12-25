@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { NewPasscodeFields, passcodeProblem } from '../app/NewPasscodeFields';
 import { RecoveryCode } from '../app/RecoveryCode';
-import { newRecoveryCode } from '../crypto/recovery-code';
+import { newRecoveryCode } from '../core/crypto/recovery-code';
 import { HqRestore } from './HqRestore';
 import { eraseHq, resetHqWithCode, setUpHq, unlockHq } from './vault';
 

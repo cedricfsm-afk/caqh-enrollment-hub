@@ -1,10 +1,10 @@
-import { encryptSsn } from '../crypto/ssn-crypto';
-import { db } from '../db/db';
-import { upsert } from '../db/repo';
-import { saveLogin } from '../logins/store';
-import { addDays, todayIso } from '../model/dates';
-import { blankAssignment, blankEnrollment, blankLocation, blankProvider } from '../model/factories';
-import type { DocItem, Enrollment, Location, Provider } from '../model/types';
+import { encryptSsn } from '../core/crypto/ssn-crypto';
+import { db } from '../core/db/db';
+import { upsert } from '../core/db/repo';
+import { saveLogin } from '../credentialing/logins/store';
+import { addDays, todayIso } from '../core/model/dates';
+import { blankAssignment, blankEnrollment, blankLocation, blankProvider } from '../core/model/factories';
+import type { DocItem, Enrollment, Location, Provider } from '../core/model/types';
 
 // Entirely fictional. NPIs pass the CMS Luhn check but are not real providers.
 // SSNs are in the 900 series, which the SSA never issues.
