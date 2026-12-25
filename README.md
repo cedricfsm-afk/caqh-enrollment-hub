@@ -4,6 +4,7 @@ A local-only, offline-capable web app for managing multi-provider CAQH credentia
 
 - Supported browsers: **Chrome and Microsoft Edge, on Windows and macOS**. Install it from the address bar ("Install app" in Chrome, "App available" in Edge) after the first visit. CI runs the browser tests in both on Windows.
 - **Start with the map: [docs/APP-MAP.md](docs/APP-MAP.md).** It lists every screen, code folder and database table, and where to change what.
+- **Taking over or publishing the app: [docs/HANDOVER.md](docs/HANDOVER.md).**
 - Spec: `docs/credentialing-hub-spec-v4.1.md` (current). Older plans and designs: `docs/history/`.
 - **Roster Export**: one editable column layout per payer, one row per provider × location × payer enrollment. Export CSV or Copy for Sheets (TSV). Yellow cells = required but blank. Column getters, required columns and action codes live in `src/forms/roster/presets.ts`.
 - **Readiness checks**: READY / WARN / BLOCKED pills per provider × location × payer (sidebar shows the worst). Click a pill for issues + fixes. Rules in `src/credentialing/readiness/` (hygiene, global, TMHP/MCO, Medicare, TriWest/Tricare, WellMed). Duplicate finder with a Merge / Resolve window. Exports with BLOCKED rows ask Fix First or Export Anyway (Flagged).
