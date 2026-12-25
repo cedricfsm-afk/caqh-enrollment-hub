@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import { IDLE_LOCK_MS, useIdleLock } from '../../src/app/useIdleLock';
 import { UpdateToast } from '../../src/app/UpdateToast';
-import { saveUsername } from '../../src/app/username';
-import { newRecoveryCode } from '../../src/crypto/recovery-code';
-import { db } from '../../src/db/db';
-import { LockedError, getDataKey, isPasscodeSet, lock, setRecoveryCode, setupPasscode } from '../../src/crypto/keyring';
+import { saveUsername } from '../../src/core/db/username';
+import { newRecoveryCode } from '../../src/core/crypto/recovery-code';
+import { db } from '../../src/core/db/db';
+import { LockedError, getDataKey, isPasscodeSet, lock, setRecoveryCode, setupPasscode } from '../../src/core/crypto/keyring';
 
 beforeEach(async () => {
   sessionStorage.clear();

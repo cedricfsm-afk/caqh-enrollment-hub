@@ -2,10 +2,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { chooseFolder, dirStore, loadAuto, runAuto } from '../../src/backup/auto';
-import { lock, setupPasscode } from '../../src/crypto/keyring';
-import { db } from '../../src/db/db';
-import { AutoBackupDialog } from '../../src/workspace/AutoBackupDialog';
-import { BackupBanner } from '../../src/workspace/BackupBanner';
+import { lock, setupPasscode } from '../../src/core/crypto/keyring';
+import { db } from '../../src/core/db/db';
+import { AutoBackupDialog } from '../../src/backup/AutoBackupDialog';
+import { BackupBanner } from '../../src/backup/BackupBanner';
 import { FakeDir } from './fake-dir';
 
 let dir: FakeDir;

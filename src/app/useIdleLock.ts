@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { lock } from '../crypto/keyring';
+import { lock } from '../core/crypto/keyring';
 
 export const IDLE_LOCK_MS = 15 * 60 * 1000;
 const EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] as const;

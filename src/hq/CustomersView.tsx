@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
-import { fmtDate, todayIso } from '../model/dates';
+import { fmtDate, todayIso } from '../core/model/dates';
 import { DateInput } from '../ui/DateInput';
 import { useFieldError } from '../ui/field-error';
 import { Modal } from '../ui/Modal';

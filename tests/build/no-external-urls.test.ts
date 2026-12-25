@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { KNOWN_SITES } from '../../src/logins/sites';
-import { FORM_CATALOG } from '../../src/formlib/catalog';
+import { KNOWN_SITES } from '../../src/screens/logins/sites';
+import { FORM_CATALOG } from '../../src/forms/finder/catalog';
 
 // Namespace / license / doc strings that are never fetched at runtime.
 // Every addition must be a string the app cannot request.

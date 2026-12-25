@@ -1,6 +1,6 @@
-import { normalizeCode } from '../crypto/recovery-code';
-import { unwrapWith, type WrappedKey } from '../crypto/keyring';
-import { todayIso } from '../model/dates';
+import { normalizeCode } from '../core/crypto/recovery-code';
+import { unwrapWith, type WrappedKey } from '../core/crypto/keyring';
+import { todayIso } from '../core/model/dates';
 import { hq, type SealedRow } from './db';
 import { lockHq, openHq, unseal } from './vault';
 

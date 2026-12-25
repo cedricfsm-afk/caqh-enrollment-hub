@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { setRecoveryCode } from '../crypto/keyring';
-import { newRecoveryCode } from '../crypto/recovery-code';
+import { setRecoveryCode } from '../core/crypto/keyring';
+import { newRecoveryCode } from '../core/crypto/recovery-code';
 import { RecoveryCode } from './RecoveryCode';
-import { MAX_USERNAME, saveUsername } from './username';
+import { MAX_USERNAME, saveUsername } from '../core/db/username';
 
 const LATER = 'finish_setup_later';
 export const finishLater = (): boolean => sessionStorage.getItem(LATER) === '1';

@@ -1,5 +1,5 @@
 import { forwardRef, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { DATE_FORMAT, fmtDate, parseDate } from '../model/dates';
+import { DATE_FORMAT, fmtDate, parseDate } from '../core/model/dates';
 import { useUnsaved } from './unsaved';
 
 interface Props {

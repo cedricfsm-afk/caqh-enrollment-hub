@@ -1,8 +1,8 @@
 import Dexie from 'dexie';
-import { loadUsername } from '../app/username';
-import { randomBytes, toB64 } from '../crypto/b64';
-import { db } from '../db/db';
-import { isPasscodeSet } from '../crypto/keyring';
+import { loadUsername } from '../core/db/username';
+import { randomBytes, toB64 } from '../core/crypto/b64';
+import { db } from '../core/db/db';
+import { isPasscodeSet } from '../core/crypto/keyring';
 import { DECLINED, HQ_KEY, HQ_STATUS, loadHqKey, loadOwnSealed } from '../team/own-status';
 import { makeInvite, openStatus, type OpenError, type StatusPayload } from '../team/status-file';
 import type { Customer } from './customers';

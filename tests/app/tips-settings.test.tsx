@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '../../src/app/Settings';
 import { Tips } from '../../src/app/Tips';
-import { db } from '../../src/db/db';
+import { db } from '../../src/core/db/db';
 import { APP_VERSION } from '../../src/version';
 import { unlocked } from '../unlocked';
 

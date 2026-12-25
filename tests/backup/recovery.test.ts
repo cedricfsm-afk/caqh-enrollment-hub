@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db } from '../../src/db/db';
+import { db } from '../../src/core/db/db';
 import { exportBackup, readBackup, restoreBackup } from '../../src/backup/backup';
-import { changePasscode, lock, resetWithCode, setRecoveryCode, setupPasscode } from '../../src/crypto/keyring';
-import { newRecoveryCode } from '../../src/crypto/recovery-code';
-import { blankDraft, openSecret, saveLogin } from '../../src/logins/store';
+import { changePasscode, lock, resetWithCode, setRecoveryCode, setupPasscode } from '../../src/core/crypto/keyring';
+import { newRecoveryCode } from '../../src/core/crypto/recovery-code';
+import { blankDraft, openSecret, saveLogin } from '../../src/credentialing/logins/store';
 import { loadSampleData } from '../../src/sample/sample-data';
 
 beforeEach(async () => {

@@ -1,6 +1,6 @@
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { newRecoveryCode } from '../../src/crypto/recovery-code';
+import { newRecoveryCode } from '../../src/core/crypto/recovery-code';
 import { makeHqBackup, readHqBackup, restoreHqBackup } from '../../src/hq/backup';
 import { blankCustomer } from '../../src/hq/customers';
 import { hq } from '../../src/hq/db';

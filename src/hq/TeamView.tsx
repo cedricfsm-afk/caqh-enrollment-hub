@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fmtDate, todayIso } from '../model/dates';
-import { TASK_TYPES, type TaskType } from '../today/items';
+import { fmtDate, todayIso } from '../core/model/dates';
+import { TASK_TYPES, type TaskType } from '../credentialing/tasks/items';
 import { EmptyState } from '../ui/topics';
 import { useRemembered } from '../ui/remember';
 import { MemberDialog } from './MemberDialog';

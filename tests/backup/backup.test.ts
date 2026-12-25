@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db } from '../../src/db/db';
-import { seedPayers } from '../../src/db/payers';
-import { lock, setupPasscode } from '../../src/crypto/keyring';
-import { decryptSsn } from '../../src/crypto/ssn-crypto';
+import { db } from '../../src/core/db/db';
+import { seedPayers } from '../../src/core/db/payers';
+import { lock, setupPasscode } from '../../src/core/crypto/keyring';
+import { decryptSsn } from '../../src/core/crypto/ssn-crypto';
 import { loadSampleData } from '../../src/sample/sample-data';
-import { loadRenewals, setRenewal } from '../../src/expirations/store';
+import { loadRenewals, setRenewal } from '../../src/credentialing/expirations/store';
 import { backupFileName, exportBackup, restoreBackup } from '../../src/backup/backup';
 
 const SAMPLE_SSNS = ['900112222', '900334444', '900556666'];
@@ -106,8 +106,8 @@ describe('encrypted backup', () => {
 
 describe('restore robustness', () => {
   it('a decryptable but malformed payload is corrupt and leaves data untouched', async () => {
-    const { deriveKey } = await import('../../src/crypto/kdf');
-    const { toB64 } = await import('../../src/crypto/b64');
+    const { deriveKey } = await import('../../src/core/crypto/kdf');
+    const { toB64 } = await import('../../src/core/crypto/b64');
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const key = await deriveKey('backup phrase', salt);
@@ -121,7 +121,7 @@ describe('restore robustness', () => {
 });
 describe('backup: PDF templates (Phase 5)', () => {
   it('round-trips saved templates', async () => {
-    const { saveTemplate } = await import('../../src/pdfform/store');
+    const { saveTemplate } = await import('../../src/forms/pdf/store');
     const bytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
     await saveTemplate({ name: 'Form A', file_name: 'a.pdf', pdf_bytes: bytes, mapping: { NPI: 'provider.individual_npi' } });
     const blob = await exportBackup('backup phrase');
@@ -187,7 +187,7 @@ describe('import backup (Phase 6)', () => {
 
   it('Clear All Data wipes every store incl. audit log, templates and keyring', async () => {
     const { clearAllData } = await import('../../src/backup/backup');
-    const { saveTemplate } = await import('../../src/pdfform/store');
+    const { saveTemplate } = await import('../../src/forms/pdf/store');
     await saveTemplate({ name: 'Form A', file_name: 'a.pdf', pdf_bytes: new Uint8Array([1]), mapping: {} });
     localStorage.setItem('edits_since_backup', '9');
     expect(await db.audit_log.count()).toBeGreaterThan(0);

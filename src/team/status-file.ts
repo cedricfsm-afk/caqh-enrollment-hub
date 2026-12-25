@@ -1,6 +1,6 @@
-import { fromB64, randomBytes, toB64 } from '../crypto/b64';
-import { IV_BYTES } from '../crypto/kdf';
-import { TASK_TYPES, type Task } from '../today/items';
+import { fromB64, randomBytes, toB64 } from '../core/crypto/b64';
+import { IV_BYTES } from '../core/crypto/kdf';
+import { TASK_TYPES, type Task } from '../credentialing/tasks/items';
 
 /** One thing to do, as HQ sees it. Names and dates only: never an ID number. */
 export type StatusTask = Pick<Task, 'type' | 'due' | 'when' | 'who' | 'what' | 'where' | 'why' | 'waiting'>;

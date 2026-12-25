@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type FormEvent } from 'react';
-import { changePasscode, checkPasscode, recoveryInfo, setRecoveryCode } from '../crypto/keyring';
-import { newRecoveryCode } from '../crypto/recovery-code';
-import { fmtDate, isoDate } from '../model/dates';
+import { changePasscode, checkPasscode, recoveryInfo, setRecoveryCode } from '../core/crypto/keyring';
+import { newRecoveryCode } from '../core/crypto/recovery-code';
+import { fmtDate, isoDate } from '../core/model/dates';
 import { NewPasscodeFields, passcodeProblem } from './NewPasscodeFields';
 import { RecoveryCode } from './RecoveryCode';
-import { MAX_USERNAME, saveUsername, useUsername } from './username';
+import { MAX_USERNAME, saveUsername, useUsername } from '../core/db/username';
 
 const WRONG = 'Current passcode is not right.';
 

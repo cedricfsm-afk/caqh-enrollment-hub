@@ -1,4 +1,4 @@
-import { db } from '../db/db';
+import { db } from '../core/db/db';
 
 /** Asks Chrome not to evict our IndexedDB; remembers the answer for Settings. */
 export async function requestPersistence(): Promise<boolean> {

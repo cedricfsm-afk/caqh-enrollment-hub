@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
-import { db } from '../../src/db/db';
-import { lock } from '../../src/crypto/keyring';
-import { BackupDialog } from '../../src/workspace/BackupDialog';
-import { ImportReviewModal } from '../../src/workspace/ImportReviewModal';
+import { db } from '../../src/core/db/db';
+import { lock } from '../../src/core/crypto/keyring';
+import { BackupDialog } from '../../src/backup/BackupDialog';
+import { ImportReviewModal } from '../../src/imports/caqh/ImportReviewModal';
 
 beforeEach(async () => {
   lock();

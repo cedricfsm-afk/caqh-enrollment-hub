@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
-import { browserName, isMac, isWindows } from './device';
+import { db } from '../core/db/db';
+import { browserName, isMac, isWindows } from '../ui/device';
 
 /** `filevault` is the disk encryption tip on every system: the id is saved when someone dismisses it. */
 const tips = () => [

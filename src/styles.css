@@ -865,7 +865,7 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .hq .state.muted { color: var(--muted); } .invite-steps { margin: 0; padding-left: 1.2rem; font-size: var(--fs-small); }
 .modal .gate-form { margin-top: var(--s3); } .modal .gate-form button { justify-self: start; }
 
-/* Who a form is for, and the button that makes it (src/workspace/WhoBar.tsx): pinned above the field list */
+/* Who a form is for, and the button that makes it (src/forms/shared/WhoBar.tsx): pinned above the field list */
 .who-bar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) 0; padding: var(--s3) var(--s5); background: var(--panel); border-bottom: 1px solid var(--line); }
 .who-place { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; color: var(--muted); font-size: var(--fs-small); } .who-place select { min-width: 0; max-width: 26rem; font-size: var(--fs-small); }
 .who-bar > [role=radiogroup] { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-left: auto; font-size: var(--fs-small); } .who-bar > button.primary:not([role=radiogroup] + *) { margin-left: auto; }

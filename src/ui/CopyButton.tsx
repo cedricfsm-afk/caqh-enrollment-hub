@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { copyKeys } from '../app/device';
+import { copyKeys } from './device';
 import { CheckIcon, CopyIcon } from './icons';
 
 type State = 'idle' | 'copied' | 'manual';

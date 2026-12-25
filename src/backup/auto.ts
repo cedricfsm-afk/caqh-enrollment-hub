@@ -1,8 +1,8 @@
-import { LockedError, hasSessionPasscode, keyringId, sessionPasscode } from '../crypto/keyring';
-import { db } from '../db/db';
-import { isoDate } from '../model/dates';
+import { LockedError, hasSessionPasscode, keyringId, sessionPasscode } from '../core/crypto/keyring';
+import { db } from '../core/db/db';
+import { isoDate } from '../core/model/dates';
 import { buildPayload, encryptPayload, filesPayload, fingerprint, groupFiles, readBackup, type Payload } from './backup';
-import { markBackedUp } from './status';
+import { markBackedUp } from '../core/db/backup-status';
 
 /** Automatic backups: this browser's settings. Not part of a backup; Clear All Data removes them. */
 export const AUTO_KEY = 'auto_backup';

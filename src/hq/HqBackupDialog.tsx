@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fmtDate } from '../model/dates';
+import { fmtDate } from '../core/model/dates';
 import { Modal } from '../ui/Modal';
 import { downloadText } from '../ui/download';
 import { LAST_BACKUP, hqBackupName, makeHqBackup } from './backup';

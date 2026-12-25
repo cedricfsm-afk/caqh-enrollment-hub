@@ -1,5 +1,5 @@
-import { newId } from '../model/id';
-import { daysUntil } from '../readiness/engine';
+import { newId } from '../core/model/id';
+import { daysUntil } from '../credentialing/readiness/engine';
 
 export const CUSTOMER_STATUSES = ['Trying it', 'Active', 'Ended'] as const;
 export interface Customer {

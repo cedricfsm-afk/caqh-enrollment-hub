@@ -1,4 +1,4 @@
-import { db } from '../db/db';
+import { db } from '../core/db/db';
 import type { StatusPayload } from './status-file';
 
 /**
