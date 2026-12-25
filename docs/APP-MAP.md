@@ -154,7 +154,7 @@ The app starts at `src/main.tsx`, which opens `src/App.tsx` (setup, lock or unlo
 | `scripts/` | Makes the fake CAQH PDFs that the tests use |
 | `public/` | App icons and the licenses of outside libraries |
 | `hq/` | The web page that opens Admin HQ |
-| `docs/` | This map, the spec (`docs/credentialing-hub-spec-v4.1.md`), and older plans and designs in `docs/history/` |
+| `docs/` | This map, the handover guide (`docs/HANDOVER.md`), the spec (`docs/credentialing-hub-spec-v4.1.md`), and older plans and designs in `docs/history/` |
 | `.github/` | The checks that run on every change |
 
 ## 4. Where the data is
@@ -211,4 +211,4 @@ Admin HQ has its own database, set up in `src/hq/db.ts`.
 - **No calls to other websites.** The app never sends or fetches data. Links open only when clicked.
 - **Never put real provider data in the code or tests.** Use made-up data only.
 
-To run, test and publish the app, see `README.md`.
+To run, test, publish or take over the app, see [the handover guide](HANDOVER.md).

@@ -31,7 +31,7 @@ describe('the app map (docs/APP-MAP.md)', () => {
     expect(folders.filter((d) => !map.includes(`\`${d}/\``)), 'add these folders to docs/APP-MAP.md').toEqual([]);
   });
 
-  it.each(['docs/APP-MAP.md', 'docs/credentialing-hub-spec-v4.1.md', 'README.md'])('%s names only files and folders that exist', (doc) => {
+  it.each(['docs/APP-MAP.md', 'docs/HANDOVER.md', 'docs/credentialing-hub-spec-v4.1.md', 'README.md'])('%s names only files and folders that exist', (doc) => {
     const named = [...readFileSync(doc, 'utf8').matchAll(/`((?:src|tests|e2e|docs|public|scripts|hq|\.github)\/[^`\s*]*)`/g)].map((m) => m[1]);
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((p) => !existsSync(p)), `fix these paths in ${doc}`).toEqual([]);
