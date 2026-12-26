@@ -9,7 +9,7 @@ test('W-9 PDFs: read, check, save, undo', async ({ page }) => {
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
   await page.goto('/');
   await setUp(page, 'w9 passcode');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
   await page.getByRole('button', { name: 'Import', exact: true }).click();

@@ -89,6 +89,12 @@ export function Workspace() {
       : to.view === 'forms' ? FORM_CHOICES.find((c) => c.id === to.form)!.label : '';
     return [TABS.find((t) => t.view === to.view)?.label ?? 'Audit Log', detail].filter(Boolean).join(': ');
   };
+  /** The open location if the provider works there, else one where they do, so their enrollments show. */
+  const worksAt = (id: string): string => {
+    const own = assignments.filter((a) => a.provider_id === id);
+    if (!own.length || own.some((a) => a.location_id === locationId)) return locationId;
+    return (own.find((a) => a.is_primary_location) ?? own[0]).location_id;
+  };
   /** Closes whatever is open, then goes on. Unsaved edits ask first. */
   const leave = (then: () => void) => {
     if (!confirmDiscard()) return;
@@ -122,7 +128,7 @@ export function Workspace() {
       <TopBar
         locations={locations} locationId={locationId} onLocation={(id) => leave(() => go({ locationId: id }))}
         backTo={backTo && (backTo === true ? 'Back' : `Back to ${describe(backTo)}`)} forwardTo={forwardTo && `Forward to ${describe(forwardTo)}`}
-        onImportPdfs={() => leave(() => setDialog('caqh'))} onImportProviders={importProviders} onImportLocations={importLocations} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))} onSample={() => void loadSampleData()}
+        onImportPdfs={() => leave(() => setDialog('caqh'))} onImportProviders={importProviders} onImportLocations={importLocations} onImportEnrollments={() => leave(() => setDialog('enrollments'))} onImportPayers={() => leave(() => setDialog('payers'))}
         view={view}
         todayCount={tasks?.filter((t) => t.when === 'now').length}
         onView={(v) => leave(() => { setFocus(null); go({ view: v }); setTabClicks((n) => n + 1); })}
@@ -147,14 +153,14 @@ export function Workspace() {
         <main className="view">
           {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} onPayers={(tab) => leave(() => { preset(PAYERS_TAB, tab); go({ view: 'payers' }, { top: true }); })} />
             : view === 'expirations' ? <ExpirationsDashboard />
-            : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id }, { top: true })} onAddProvider={addProvider} />
+            : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id, locationId: worksAt(id) }, { top: true })} onAddProvider={addProvider} />
             : view === 'payers' ? <PayersView onOpen={openTarget} />
             : view === 'audit' ? <AuditLogView />
             : <FacilityDetails location={locations.find((l) => l.location_id === locationId)} onAdd={() => editLocation(blankLocation(newId()))} onImport={importLocations} />}
         </main>
       ) : (
       <div className="panes">
-        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} onSelect={(id) => leave(() => { setFocus(null); go({ providerId: id }); })} onAdd={addProvider}
+        <RosterSidebar providers={providers} locations={locations} assignments={assignments} selectedId={providerId} locationId={locationId} onSelect={(id, at) => leave(() => { setFocus(null); go({ providerId: id, ...(at ? { locationId: at } : {}) }); })} onAdd={addProvider}
           duplicateCount={openDups.length} onResolveDuplicates={() => setDialog('duplicates')} />
         <main className="center">
           <SetupCard onAddLocation={() => editLocation(blankLocation(newId()))} onImportLocations={importLocations} onSample={() => void loadSampleData()} onImportPdfs={() => leave(() => setDialog('caqh'))}
@@ -203,7 +209,7 @@ export function Workspace() {
           <PayerImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} />
         </Suspense>
       )}
-      {dialog === 'settings' && <Settings onClose={() => setDialog(null)} />}
+      {dialog === 'settings' && <Settings onClose={() => setDialog(null)} onSample={() => { setDialog(null); void loadSampleData(); }} />}
       {dialog === 'send-status' && <SendStatus onClose={() => setDialog(null)} />}
       {dialog === 'auto-backup' && <AutoBackupDialog onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (

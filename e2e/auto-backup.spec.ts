@@ -32,7 +32,8 @@ test('automatic backups: pick a folder, save, survive a reload, restore the save
 
   await page.goto('/');
   await setUp(page, 'auto backup pass');
-  await menu('Load Synthetic Sample Data');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('status', { name: 'Backup reminder' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Data', exact: true }).click();

@@ -26,9 +26,19 @@ import { NPI_REGISTRY_URL } from '../../core/model/links';
 import { VerificationCard } from '../../credentialing/verification/VerificationCard';
 import { ExternalIcon } from '../../ui/icons';
 import { Avatar, CardTitle } from '../../ui/topics';
-import { SectionNav } from '../../ui/SectionNav';
+import { SectionNav, type StopGroup } from '../../ui/SectionNav';
 
 const READY_TEXT: Record<ReadinessStatus, string> = { READY: 'Ready', WARN: 'Has warnings', BLOCKED: 'Blocked' };
+
+/** The jump menus. The cards further down the page follow the same order. */
+const SECTIONS: StopGroup[] = [
+  { label: 'Profile', stops: ['Identity', 'IDs', 'Contact', 'Directory', 'Taxonomies'] },
+  { label: 'Locations', stops: ['Locations', 'Hospitals', 'CAQH locations'] },
+  { label: 'Licenses & coverage', stops: ['License & DEA', 'State licenses', 'Board', 'Medicare & Medicaid', 'Malpractice', 'CAQH policies'] },
+  { label: 'Documents & checks', stops: ['Documents', 'Verification', 'Exclusion checks'] },
+  { label: 'Education & work', stops: ['Education', 'CME', 'Work history', 'References'] },
+  { label: 'Disclosures', stops: ['Disclosures', 'Claims'] },
+];
 
 export function ProviderPanel({ provider, locations, readiness, onLogins }: {
   provider: Provider; locations: Location[];
@@ -59,7 +69,7 @@ export function ProviderPanel({ provider, locations, readiness, onLogins }: {
       <header className="provider-head jump-head">
         <div className="provider-id"><Avatar first={provider.legal_first_name} last={provider.legal_last_name} /><div><h2>{[provider.legal_last_name, provider.legal_first_name].filter(Boolean).join(', ') || 'New provider'}{provider.degree ? `, ${provider.degree}` : ''}</h2>{state && <p className="provider-state" data-testid="provider-state">{state}</p>}</div></div>
         <ProviderActions provider={provider} onLogins={onLogins} />
-        <SectionNav key={provider.provider_id} label="Jump to a section" />
+        <SectionNav key={provider.provider_id} label="Jump to a section" groups={SECTIONS} />
       </header>
       <div className="cards packed">
         {PROVIDER_CARDS.map((card) => (
@@ -86,21 +96,21 @@ export function ProviderPanel({ provider, locations, readiness, onLogins }: {
         ))}
         <ContactCard key={provider.provider_id} provider={provider} />
       </div>
+      <TaxonomiesEditor provider={provider} />
       <AssignmentsCard provider={provider} locations={locations} />
+      <HospitalPrivilegesCard provider={provider} />
+      <CaqhLocationsCard provider={provider} locations={locations} />
       <StateLicenses key={`lic-${provider.provider_id}`} provider={provider} />
+      <CaqhCredentialsCard provider={provider} />
       <ProviderDocuments key={`doc-${provider.provider_id}`} provider={provider} />
       <VerificationCard key={`ver-${provider.provider_id}`} provider={provider} />
-      <CaqhCredentialsCard provider={provider} />
-      <WorkHistoryEditor provider={provider} />
+      <ExclusionHistory checks={provider.exclusion_checks} />
       <EducationCard provider={provider} />
       <CoursesCard key={`ce-${provider.provider_id}`} provider={provider} />
+      <WorkHistoryEditor provider={provider} />
       <ReferencesCard provider={provider} />
       <DisclosuresCard provider={provider} />
       <ClaimsCard provider={provider} />
-      <TaxonomiesEditor provider={provider} />
-      <HospitalPrivilegesCard provider={provider} />
-      <CaqhLocationsCard provider={provider} locations={locations} />
-      <ExclusionHistory checks={provider.exclusion_checks} />
     </section>
   );
 }

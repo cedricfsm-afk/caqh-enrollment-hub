@@ -306,7 +306,6 @@ button:focus-visible, .button:focus-within, select:focus-visible, input:focus-vi
 .disclosure-panel button:focus-visible { outline-color: var(--brand); outline-offset: -2px; }
 .appbar .menu-current > button { background: rgba(255,255,255,.24); border-color: #fff; font-weight: 600; }
 .disclosure-panel button[aria-current] { font-weight: 600; }
-.menu-head { padding: var(--s1) var(--s3) 0; font-size: var(--fs-small); font-weight: 600; color: var(--muted); }
 .menu-item { display: grid; text-align: left; } .menu-item b { font-weight: 600; } .menu-item span { color: var(--muted); font-size: var(--fs-small); }
 .primary-menu .disclosure-panel button { padding-block: var(--s2); }
 .disclosure-panel hr { border: 0; border-top: 1px solid var(--line); margin: var(--s1) 0; }
@@ -526,11 +525,13 @@ section.today { padding: var(--gutter); display: grid; grid-auto-rows: max-conte
 .task-table td { padding-block: var(--s2); }
 .do-now > h3 .muted { color: var(--bad); font-weight: 700; }
 .kpi:hover { background: var(--wbg); border-color: var(--w); } .kpi[aria-pressed="true"] { background: var(--wbg); outline-color: var(--w); }
-/* Setup steps shrink once the needed ones are done, so the provider is not pushed off the screen. */
-.setup-card.ready li { padding: var(--s1) 0; border-top: 0; } .setup-card.ready li.done .hint { display: none; }
-.setup-card.ready ol { margin: var(--s2) 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--s5); }
-.setup-card.ready li:not(.done) { grid-column: 1 / -1; }
-.setup-card.ready li { flex-wrap: nowrap; } .setup-card.ready .setup-text { flex: 1 1 0; }
+/* Once the needed steps are done, the card is one slim line, so the provider is not pushed off the screen. */
+.setup-card.ready { display: flex; align-items: center; gap: var(--s1) var(--s4); padding: var(--s2) var(--s4); margin-bottom: var(--s4); font-size: var(--fs-small); }
+.setup-card.ready header { display: contents; } .setup-card.ready h2 { font-size: 0.9375rem; white-space: nowrap; } .setup-card.ready header button { order: 3; margin-left: auto; min-height: var(--control-sm); }
+.setup-card.ready ol { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); margin: 0; }
+.setup-card.ready li { gap: var(--s1); padding: 0; border: 0; flex-wrap: nowrap; min-height: var(--control-sm); } .setup-card.ready .setup-actions { margin-left: var(--s1); } .setup-card.ready .setup-text { flex: none; } .setup-card.ready b { font-weight: 400; } .setup-card.ready .hint { display: none; }
+.setup-card.ready .setup-mark { width: 1.25rem; height: 1.25rem; } .setup-card.ready .setup-mark .icon { width: 12px; height: 12px; } .setup-card.ready li:not(.done) .setup-mark { display: none; }
+.setup-card.ready .setup-actions button { min-height: var(--control-sm); }
 .setup-mark { background: var(--select-bg); color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .form-finder table, .audit-list { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
@@ -938,3 +939,19 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .add-task { margin-left: auto; } .own-later { font-size: var(--fs-small); } .own-later td:first-child { width: 7rem; white-space: nowrap; }
 .modal .row-actions .start { margin-right: auto; }
 .fresh-days input { width: 4rem; } .courses-card td input { width: 7rem; } .courses-card .dea-training { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s3) 0; }
+
+/* ---------- Fewer choices at once ---------- */
+/* One notice at a time: a tip waits until nothing more important is showing. */
+.notices > .tip:not(:only-child) { display: none; }
+.disclosure-panel button.danger-quiet { color: var(--bad); } .disclosure-panel button.danger-quiet:hover { background: var(--bad-bg); }
+.provider-actions .disclosure-panel { min-width: 9rem; }
+/* Jump menus: the list keeps plain menu rows, not chips. */
+.section-nav .disclosure > button { gap: 3px; } .section-nav .disclosure > button .icon { width: 12px; height: 12px; } .section-nav .disclosure > button[aria-expanded=true] { border-color: var(--brand); }
+.section-nav .disclosure-panel { min-width: 11rem; } .section-nav .disclosure-panel button { background: none; color: var(--ink); font-weight: 400; padding: 0 var(--s2); } .section-nav .disclosure-panel button:hover { background: var(--select-bg); border-color: transparent; }
+.seg-groups { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+.matrix header { margin-bottom: var(--s3); } .matrix header h2, .matrix header p { margin: 0; } .matrix header p { font-size: var(--fs-small); }
+.payers-body :is(.speed-table, .contracts-table, .directory-table) { background: var(--panel); border: 1px solid var(--line); border-collapse: separate; border-spacing: 0; border-radius: 8px; overflow: hidden; }
+.payers-body :is(.speed-table, .contracts-table, .directory-table) :is(th, td) { padding: 6px var(--s3); } .payers-body :is(.speed-table, .contracts-table, .directory-table) tr:last-child > * { border-bottom: 0; }
+.payers-body :is(.speed-table, .contracts-table, .directory-table) thead th { background: var(--band); color: var(--muted); font-size: var(--fs-small); font-weight: 600; border-bottom: 1px solid var(--line); }
+/* Half-screen windows: the menu words stay, their pictures go, so the bar keeps to one line. */
+@media (max-width: 74.4375em) { .appbar-actions .disclosure > button > .icon:first-child { display: none; } .appbar-actions .disclosure > button { padding-inline: var(--s2); } .appbar-actions .divider { display: none; } }

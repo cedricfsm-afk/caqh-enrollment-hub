@@ -43,6 +43,7 @@ describe('terminate a facility', () => {
   it('lists everyone’s live enrollments there, ends the ticked ones, keeps providers active, and can be reactivated', async () => {
     const u = userEvent.setup();
     const v = await show('north');
+    await u.click(screen.getByRole('button', { name: 'More' }));
     await u.click(screen.getByRole('button', { name: 'Terminate' }));
     const form = screen.getByRole('form', { name: 'Terminate facility' });
     expect((await within(form).findAllByRole('checkbox')).length).toBe(2);
@@ -101,6 +102,7 @@ describe('delete a facility', () => {
     const u = userEvent.setup();
     const before = { a: await rows('assignments'), e: await rows('enrollments'), l: await db.locations.get('north') };
     await show('north');
+    await u.click(screen.getByRole('button', { name: 'More' }));
     await u.click(screen.getByRole('button', { name: 'Delete' }));
     const dlg = screen.getByRole('dialog', { name: 'Delete facility' });
     expect(await within(dlg).findByText(/takes 2 providers off it and deletes 3 payer enrollments/)).toBeInTheDocument();

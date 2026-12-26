@@ -68,6 +68,25 @@ describe('roster grouped by Facility/Group location', () => {
     expect(within(north).queryAllByRole('button', { name: /SAMPLE-/ })).toHaveLength(0);
   });
 
+  it('picking a provider under a location opens that location too', async () => {
+    const u = userEvent.setup();
+    render(<Workspace />);
+    const roster = await screen.findByRole('navigation', { name: 'Provider roster' });
+    const under = (name: RegExp) => within(within(roster).getByRole('region', { name }));
+    await within(roster).findByRole('region', { name: /Houston/ });
+    const select = screen.getByLabelText('Facility/Group Name');
+    const matrix = screen.getByRole('complementary', { name: 'Payer enrollment matrix' });
+    await u.click(under(/Houston/).getByRole('button', { name: /SAMPLE-Nguyen/ }));
+    await waitFor(() => expect(select).toHaveValue('sample-loc-2'));
+    expect(within(matrix).getByText('At SAMPLE Gulf Coast – Houston Medical Center')).toBeInTheDocument();
+    expect(await within(matrix).findByRole('checkbox', { name: 'Enroll in UHC', checked: true })).toBeInTheDocument();
+    // Listed twice, marked once.
+    expect(within(roster).getAllByRole('button', { current: true })).toHaveLength(1);
+    await u.click(under(/North Austin/).getByRole('button', { name: /SAMPLE-Nguyen/ }));
+    await waitFor(() => expect(select).toHaveValue('sample-loc-1'));
+    expect(await within(matrix).findByRole('checkbox', { name: 'Enroll in Wellmed', checked: true })).toBeInTheDocument();
+  });
+
   it('hides terminated providers unless shown', async () => {
     const u = userEvent.setup();
     const p = (await db.providers.get('sample-prov-2'))!;

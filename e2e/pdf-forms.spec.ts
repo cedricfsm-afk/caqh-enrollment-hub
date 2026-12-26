@@ -16,7 +16,7 @@ test('sample form → map → save → batch zip + flattened single, all local',
   });
   await page.goto('/');
   await setUp(page, 'phase five pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
 

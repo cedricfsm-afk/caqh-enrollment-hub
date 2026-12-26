@@ -9,6 +9,7 @@ test('jump buttons bring a far section into view, below the pinned header', asyn
   const details = page.getByRole('region', { name: 'Provider details' });
   const docs = details.getByRole('region', { name: 'Provider documents' });
   await expect(docs).not.toBeInViewport();
+  await details.getByRole('button', { name: 'Documents & checks' }).click();
   await details.getByRole('button', { name: 'Go to Documents' }).click();
   await expect(docs).toBeInViewport();
   await expect(docs).toBeFocused();

@@ -8,7 +8,7 @@ test('groups and facilities: import a list, open one, undo the list', async ({ p
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
   await page.goto('/');
   await setUp(page, 'facility pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
 

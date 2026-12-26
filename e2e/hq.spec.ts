@@ -27,7 +27,7 @@ async function setUpHq(page: Page) {
 test('a teammate in another browser sends work to HQ; customers and backup hold', async ({ browser }) => {
   const lead = await open(browser, '/');
   await setUp(lead, 'lead passcode', 'Lead Sample');
-  await lead.getByRole('button', { name: 'Data', exact: true }).click();
+  await lead.getByRole('button', { name: 'Settings', exact: true }).click();
   await lead.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await sampleIn(lead);
 
@@ -59,7 +59,7 @@ test('a teammate in another browser sends work to HQ; customers and backup hold'
 
   const mate = await open(browser, '/');
   await setUp(mate, 'mate passcode', 'Ben');
-  await mate.getByRole('button', { name: 'Data', exact: true }).click();
+  await mate.getByRole('button', { name: 'Settings', exact: true }).click();
   await mate.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await sampleIn(mate);
   await mate.getByRole('button', { name: 'Data', exact: true }).click();

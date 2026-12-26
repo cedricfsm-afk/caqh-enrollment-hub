@@ -45,9 +45,10 @@ One Import button with three choices: **CAQH PDFs** `[Built]`, **Existing Enroll
 
 | Group | Items |
 |---|---|
-| History | Audit Log |
 | Backup | Automatic Backups, Export Encrypted Backup, Restore Backup |
-| Testing | Load Synthetic Sample Data |
+| History and team | Audit Log, Send Status to HQ |
+
+Load Synthetic Sample Data is in Settings, away from daily work, since it adds made-up records next to real ones.
 
 The Data button is highlighted while Audit Log is open. "Import Backup" is renamed Restore Backup, so "Import" always means adding data.
 

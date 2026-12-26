@@ -9,7 +9,7 @@ test('terminate, reactivate, delete and undo a facility', async ({ page }) => {
   const tab = (name: string) => page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name }).click();
   await page.goto('/');
   await setUp(page, 'facility pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
   await tab('Facility Info');
@@ -18,6 +18,7 @@ test('terminate, reactivate, delete and undo a facility', async ({ page }) => {
   const heading = page.getByRole('heading', { level: 2, name: 'SAMPLE Lone Star – North Austin' });
   await expect(heading).toBeVisible();
 
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Terminate', exact: true }).click();
   const form = page.getByRole('form', { name: 'Terminate facility' });
   await expect(form.getByRole('group', { name: 'Live enrollments to end' })).toBeVisible();
@@ -36,6 +37,7 @@ test('terminate, reactivate, delete and undo a facility', async ({ page }) => {
   await page.getByRole('button', { name: 'Reactivate' }).click();
   await expect(page.getByTestId('facility-terminated')).toHaveCount(0);
 
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   const dlg = page.getByRole('dialog', { name: 'Delete facility' });
   await expect(dlg.getByText(/payer enrollment/)).toBeVisible();

@@ -17,7 +17,7 @@ const onDisk = (page: Page) => page.evaluate(() => new Promise<string>((done, fa
 test('nothing about a provider is readable in the browser’s storage, and all of it is back after unlocking', async ({ page }) => {
   await page.goto('/');
   await setUp(page, 'long enough');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('region', { name: 'Get started' }).getByText('(done)')).toHaveCount(3);
   await expect(page.getByText(/SAMPLE-Rivera/).first()).toBeVisible();

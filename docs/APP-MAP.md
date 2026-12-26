@@ -28,12 +28,12 @@ An automatic test (`tests/build/app-map.test.ts`) fails when a tab, database tab
 
 | Choice | What it makes | Code |
 |---|---|---|
+| **Find a Form** | Links to payers' official forms | `src/forms/finder/` |
 | **PDF Forms** | A payer's own PDF, filled in | `src/forms/pdf/` |
+| **Payer Spreadsheets** | A payer's own Excel or CSV file, filled in | `src/forms/sheet/` |
 | **Packet** | One PDF with a cover sheet, forms and documents | `src/forms/packet/` |
 | **Letters & Emails** | Letters to payers and emails to providers, offices and references, filled from the record | `src/forms/letters/` |
-| **Payer Spreadsheets** | A payer's own Excel or CSV file, filled in | `src/forms/sheet/` |
 | **Roster Export** | A roster from the app's own data, one layout per payer | `src/forms/roster/` |
-| **Find a Form** | Links to payers' official forms | `src/forms/finder/` |
 | **Status Report** | Where every enrollment stands, for a client | `src/forms/report/` |
 
 ### The Import menu
@@ -53,8 +53,7 @@ An automatic test (`tests/build/app-map.test.ts`) fails when a tab, database tab
 | Audit Log | Every change, with Revert | `src/screens/audit/` |
 | Automatic Backups, Export Encrypted Backup, Restore Backup | Save and bring back all data | `src/backup/` |
 | Send Status to HQ | A locked file with this person's work, for the team lead | `src/team/` |
-| Load Synthetic Sample Data | Made-up records for trying things out | `src/sample/` |
-| Settings | Username, passcode, recovery code, Clear All Data | `src/app/` |
+| Settings | Username, passcode, recovery code, Load Synthetic Sample Data (`src/sample/`), Clear All Data | `src/app/` |
 
 ### Admin HQ
 
@@ -204,6 +203,7 @@ Admin HQ has its own database, set up in `src/hq/db.ts`.
 | The CAQH reader, when CAQH changes its PDF | `src/imports/caqh/parser/` |
 | Colors and spacing | `src/styles.css` |
 | Tabs and menus | `src/app/TopBar.tsx` and `src/app/Workspace.tsx` |
+| The jump menus on Provider Info | `SECTIONS` in `src/screens/provider/ProviderPanel.tsx` |
 
 ## 6. Rules that must not be broken
 

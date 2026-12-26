@@ -67,6 +67,17 @@ describe('expirations dashboard', () => {
     await waitFor(() => expect(rows().every((r) => /Rivera|North Austin/.test(r.textContent ?? ''))).toBe(true));
   });
 
+  it('credential types are picked from one drop-down', async () => {
+    const u = userEvent.setup();
+    render(<ExpirationsDashboard />);
+    await screen.findByRole('table', { name: 'Action queue' });
+    await u.click(screen.getByRole('button', { name: 'Credential type: All' }));
+    await u.click(screen.getByRole('checkbox', { name: 'DEA' }));
+    await waitFor(() => expect(rows().every((r) => /DEA/.test(r.textContent ?? ''))).toBe(true));
+    await u.click(screen.getByRole('button', { name: 'Show all types' }));
+    expect(screen.getByRole('button', { name: 'Credential type: All' })).toBeInTheDocument();
+  });
+
   it('Missing Docs lists what payers need, and Mark on file clears the row and is logged', async () => {
     const u = userEvent.setup();
     render(<ExpirationsDashboard />);

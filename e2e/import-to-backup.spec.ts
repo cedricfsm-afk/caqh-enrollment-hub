@@ -24,7 +24,7 @@ test('import, assign, enroll, back up and restore, all local', async ({ browser 
   guardNetwork(page, offenders);
   await setPasscode(page, 'first passcode');
 
-  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
 
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });

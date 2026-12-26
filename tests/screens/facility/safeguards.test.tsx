@@ -76,6 +76,7 @@ describe('terminating a provider', () => {
     const u = userEvent.setup();
     await live();
     render(<ProviderPanel provider={(await db.providers.get('sample-prov-1'))!} locations={await db.locations.toArray()} />);
+    await u.click(screen.getByRole('button', { name: 'More' }));
     await u.click(screen.getByRole('button', { name: 'Terminate' }));
     const form = screen.getByRole('form', { name: 'Terminate provider' });
     expect(await within(form).findAllByRole('checkbox')).toHaveLength(2);

@@ -174,7 +174,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor, state =
 
   return (
     <section className="matrix">
-      <h2>Payer enrollments</h2>
+      <header><h2>Payer enrollments</h2>{where && <p className="hint">At {where}</p>}</header>
       <table>
         <thead><tr><th>Payer</th><th className="cell-center">Enrolled</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>

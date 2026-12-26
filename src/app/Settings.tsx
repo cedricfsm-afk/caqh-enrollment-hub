@@ -11,7 +11,7 @@ import { setSetupCard } from './SetupCard';
 import { requestPersistence } from './storage';
 import { Modal } from '../ui/Modal';
 
-export function Settings({ onClose }: { onClose: () => void }) {
+export function Settings({ onClose, onSample }: { onClose: () => void; /** Adds made-up records. */ onSample?: () => void }) {
   const [confirm, setConfirm] = useState('');
   const [clearing, setClearing] = useState(false);
   const wipe = async () => {
@@ -39,6 +39,12 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <p>The Get started steps on Provider Info.</p>
         <button type="button" onClick={() => void setSetupCard('open').then(onClose)}>Show setup steps</button>
       </div>
+      {onSample && (
+        <div className="setting-row">
+          <p>Made-up records to practice with. They are added next to your own, so use this in an empty app.</p>
+          <button type="button" onClick={onSample}>Load Synthetic Sample Data</button>
+        </div>
+      )}
       <fieldset className="clear-all">
         <legend>Clear All Data</legend>
         <p className="warning">

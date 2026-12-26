@@ -31,6 +31,7 @@ describe('terminate and delete', () => {
   it('Terminate sets status and an MM-DD-YYYY date; rosters leave the provider out unless included', async () => {
     const u = userEvent.setup();
     await panel('sample-prov-1');
+    await u.click(screen.getByRole('button', { name: 'More' }));
     await u.click(screen.getByRole('button', { name: 'Terminate' }));
     const form = screen.getByRole('form', { name: 'Terminate provider' });
     const box = within(form).getByLabelText('Termination date');
@@ -49,6 +50,7 @@ describe('terminate and delete', () => {
     await panel('sample-prov-3');
     const before = { a: await db.assignments.where('provider_id').equals('sample-prov-3').count(), e: await db.enrollments.where('provider_id').equals('sample-prov-3').count() };
     expect(before.a).toBe(2);
+    await u.click(screen.getByRole('button', { name: 'More' }));
     await u.click(screen.getByRole('button', { name: 'Delete' }));
     const dlg = screen.getByRole('dialog', { name: 'Delete provider' });
     expect(await db.providers.get('sample-prov-3')).toBeTruthy();

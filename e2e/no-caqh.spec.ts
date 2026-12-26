@@ -4,7 +4,7 @@ import { setUp } from './setup';
 test('providers without CAQH: type one in, import a list, undo the list', async ({ page }) => {
   await page.goto('/');
   await setUp(page, 'no caqh pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
   await expect(roster.getByRole('button', { name: /SAMPLE-Okafor/ })).toBeVisible();
