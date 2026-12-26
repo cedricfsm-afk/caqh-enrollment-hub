@@ -223,7 +223,8 @@ export interface PostgradTraining extends CaqhAddress {
 }
 
 /** A professional reference. `manual` = typed or edited here: a CAQH import keeps it. */
-export type Reference = CaqhContact & { manual?: boolean };
+export type Reference = CaqhContact & { manual?: boolean; asked_on?: string; received_on?: string; /** YYYY-MM-DD both. */ outcome?: string };
+export const REFERENCE_OUTCOMES = ['Good', 'Concerns', 'No answer'] as const;
 
 export interface CaqhHospital extends CaqhAddress {
   name: string;
@@ -311,7 +312,50 @@ export interface HospitalPrivilege {
   hospital_npi: string; // 10 digits
   hospital_ein: string; // digits only
   hospital_address: string;
+  // ---- Missing on older records. ----
+  status?: PrivilegeStatus | '';
+  start_date?: string; // YYYY-MM-DD
+  /** When the hospital decides again, usually every 2 or 3 years. */
+  reappointment_date?: string; // YYYY-MM-DD
 }
+export const PRIVILEGE_STATUSES = ['Applied', 'Provisional', 'Active', 'Courtesy', 'Consulting', 'Ended'] as const;
+export type PrivilegeStatus = (typeof PRIVILEGE_STATUSES)[number];
+
+/** A malpractice claim against a provider. */
+export interface MalpracticeClaim {
+  id: string;
+  incident_date: string; // YYYY-MM-DD
+  filed_date: string; // YYYY-MM-DD
+  status: string; // CLAIM_STATUSES
+  amount: string;
+  carrier: string;
+  description: string;
+}
+export const CLAIM_STATUSES = ['Open', 'Settled', 'Dismissed', 'Judgment'] as const;
+
+/** Something a licensing board did about a provider. */
+export interface BoardAction {
+  id: string;
+  date: string; // YYYY-MM-DD
+  state: string;
+  action: string;
+  status: string; // BOARD_ACTION_STATUSES
+  description: string;
+}
+export const BOARD_ACTION_STATUSES = ['In effect', 'Ended', 'Under appeal'] as const;
+
+export const COURSE_KINDS = ['CME / CE', 'DEA training'] as const;
+/** One course. `state` '' = counts for every license. */
+export interface Course {
+  id: string;
+  title: string;
+  kind: string; // COURSE_KINDS
+  date: string; // YYYY-MM-DD
+  hours: string;
+  state: string;
+}
+/** Hours one state wants for a license. */
+export interface CourseGoal { state: string; hours: string; /** Courses from this day on count. */ since: string }
 
 /** One NPPES taxonomy row. */
 export interface Taxonomy {
@@ -418,6 +462,15 @@ export interface Provider {
   verifications?: Verification[];
   /** Changes payers must be told about, newest first. */
   changes?: RecordChange[];
+  claims?: MalpracticeClaim[];
+  board_actions?: BoardAction[];
+  courses?: Course[];
+  course_goals?: CourseGoal[];
+  /** The one-time 8 hours on substance use that DEA registration asks for. Missing or '' = worked out from the courses. */
+  dea_training?: '' | 'Done' | 'Exempt';
+  /** For nurse practitioners, physician assistants and others who need one. */
+  supervising_name?: string;
+  supervising_npi?: string;
   field_confidence: Record<string, Confidence>;
 }
 
@@ -506,6 +559,8 @@ export interface Location {
   directory_checks?: Record<string, string>;
   /** The group's own Medicare revalidation due date. */
   medicare_revalidation_due?: string; // YYYY-MM-DD
+  /** The group's own Medicaid renewal due date. */
+  medicaid_renewal_due?: string; // YYYY-MM-DD
   /** Newest first. Covers the group and its owners. */
   exclusion_checks?: ExclusionCheck[];
   /** Changes payers must be told about, newest first. */
@@ -608,6 +663,12 @@ export interface Enrollment {
   recred_due?: string; // YYYY-MM-DD
   /** The day the payer said yes. Set with the status. */
   approved_on?: string; // YYYY-MM-DD
+  /** Last day to appeal a denial. */
+  appeal_by?: string; // YYYY-MM-DD
+  appeal_sent?: string; // YYYY-MM-DD
+  /** Application fee, as text. */
+  fee?: string;
+  fee_paid_on?: string; // YYYY-MM-DD
   /** Names of the payer's plans this enrollment covers, e.g. "Choice POS II". */
   plans?: string[];
   /** Calls and messages, newest first. */
@@ -644,6 +705,10 @@ export interface EnrollmentRound {
   recred_due: string;
   /** Missing on older rounds. */
   approved_on?: string; // YYYY-MM-DD
+  appeal_by?: string;
+  appeal_sent?: string;
+  fee?: string;
+  fee_paid_on?: string;
   closed_on: string; // YYYY-MM-DD
 }
 

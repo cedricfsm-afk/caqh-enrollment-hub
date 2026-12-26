@@ -95,11 +95,11 @@ describe('provider lists and NPI helper', () => {
 
     const v = await panel('sample-prov-1');
     await u.click(within(v.container).getByRole('button', { name: 'Add hospital' }));
-    v.unmount();
-    const w = await panel('sample-prov-1');
-    await u.type(within(w.container).getByLabelText('Hospital NPI 1'), '1234-567-893');
-    await u.type(within(w.container).getByLabelText('Hospital EIN 1'), '99-0000001');
-    await u.tab();
-    await waitFor(async () => expect((await db.providers.get('sample-prov-1'))!.hospital_privileges![0]).toMatchObject({ hospital_npi: '1234567893', hospital_ein: '990000001' }));
+    const d = within(screen.getByRole('dialog', { name: 'Add hospital' }));
+    await u.type(d.getByLabelText(/Hospital name/), 'SAMPLE General');
+    await u.type(d.getByLabelText('Hospital NPI'), '1234-567-893');
+    await u.type(d.getByLabelText('Hospital EIN'), '99-0000001');
+    await u.click(d.getByRole('button', { name: 'Save hospital' }));
+    await waitFor(async () => expect((await db.providers.get('sample-prov-1'))!.hospital_privileges![0]).toMatchObject({ id: expect.stringMatching(/./), hospital_npi: '1234567893', hospital_ein: '990000001' }));
   });
 });

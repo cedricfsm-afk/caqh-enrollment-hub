@@ -11,8 +11,10 @@ import { toCsv } from '../../files/format';
 /** CAQH ProView asks for re-attestation every 120 days. */
 export const CAQH_ATTEST_DAYS = 120;
 
-export const CREDENTIAL_TYPES = ['License', 'DEA', 'State CDS/CSR', 'Malpractice', 'Board Cert', 'CAQH Attestation', 'Payer Renewal', 'Payer Contract', 'Document'] as const;
+export const CREDENTIAL_TYPES = ['License', 'DEA', 'State CDS/CSR', 'Malpractice', 'Board Cert', 'CAQH Attestation', 'Payer Renewal', 'Payer Contract', 'Hospital Privileges', 'Document'] as const;
 export type CredentialType = (typeof CREDENTIAL_TYPES)[number];
+/** These come up for renewal; the rest expire. */
+export const isDueType = (t: CredentialType): boolean => t === 'Payer Renewal' || t === 'Payer Contract' || t === 'Hospital Privileges';
 
 export const WINDOWS = ['Expired', '0–30d', '31–60d', '61–90d', '90+d'] as const;
 export type Window = (typeof WINDOWS)[number];
@@ -32,8 +34,9 @@ export type Source =
   | { kind: 'provider_cds'; id: string }
   | { kind: 'enrollment'; location_id: string; payer_id: string }
   | { kind: 'location_doc'; doc_type: string }
+  | { kind: 'privilege'; id: string }
   | { kind: 'contract'; payer_id: string }
-  | { kind: 'location_field'; field: 'group_license_exp_date' | 'group_malpractice_exp_date' | 'medicare_revalidation_due' };
+  | { kind: 'location_field'; field: 'group_license_exp_date' | 'group_malpractice_exp_date' | 'medicare_revalidation_due' | 'medicaid_renewal_due' };
 
 export interface ExpirationItem {
   /** Stable id: renewal status is keyed by it. */
@@ -132,6 +135,9 @@ export function collectExpirations(providers: Provider[], locations: Location[],
         stored_date: p.caqh_last_attest_date, due: addDays(p.caqh_last_attest_date, CAQH_ATTEST_DAYS),
       });
     }
+    for (const h of p.hospital_privileges ?? []) {
+      if (isDate(h.reappointment_date) && h.status !== 'Ended') push({ ...who, id: `${p.provider_id}|privilege|${h.id}`, type: 'Hospital Privileges', detail: h.hospital_name, stored_date: h.reappointment_date, due: h.reappointment_date });
+    }
     for (const d of p.documents) {
       if (isDate(d.expires_on)) push({ ...who, id: `${p.provider_id}|doc|${d.doc_type}`, type: 'Document', detail: d.doc_type, stored_date: d.expires_on, due: d.expires_on });
     }
@@ -148,6 +154,7 @@ export function collectExpirations(providers: Provider[], locations: Location[],
     field('License', 'group_license_exp_date', ['Group license', `${l.group_license_state ?? ''} ${l.group_license_number ?? ''}`.trim(), l.group_license_type ?? '']);
     field('Malpractice', 'group_malpractice_exp_date', ['Group liability', l.group_malpractice_carrier ?? '', l.group_malpractice_policy_no ?? '']);
     field('Payer Renewal', 'medicare_revalidation_due', ['Group Medicare revalidation']);
+    field('Payer Renewal', 'medicaid_renewal_due', ['Group Medicaid renewal']);
     for (const [id, c] of Object.entries(l.payer_setup ?? {})) {
       if (!isDate(c.renewal) || c.contract === 'Ended') continue;
       push({
@@ -215,6 +222,7 @@ export function sourceOf(item: ExpirationItem): Source {
   if (item.location_id && second === 'contract') return { kind: 'contract', payer_id: third };
   if (item.location_id) return { kind: 'location_doc', doc_type: third };
   if (second === 'doc') return { kind: 'provider_doc', doc_type: third };
+  if (second === 'privilege') return { kind: 'privilege', id: third };
   if (second === 'dea') return { kind: 'provider_dea', id: third };
   if (second === 'cds') return { kind: 'provider_cds', id: third };
   if (second === 'recred') return { kind: 'enrollment', location_id: third, payer_id: item.id.split('|')[3] };
@@ -292,7 +300,7 @@ export function toIcs(items: ExpirationItem[], now = new Date()): string {
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${icsDate(i.due)}`,
       `DTEND;VALUE=DATE:${icsDate(addDays(i.due, 1))}`,
-      `SUMMARY:${icsText(`${label} ${i.type === 'Payer Renewal' || i.type === 'Payer Contract' ? 'due' : 'expires'} – ${i.initials}`)}`,
+      `SUMMARY:${icsText(`${label} ${isDueType(i.type) ? 'due' : 'expires'} – ${i.initials}`)}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`${label} – ${i.initials}`)}`, 'TRIGGER:-P30D', 'END:VALARM',
       'END:VEVENT',

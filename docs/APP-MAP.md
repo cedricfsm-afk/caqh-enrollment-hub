@@ -102,7 +102,7 @@ The app starts at `src/main.tsx`, which opens `src/App.tsx` (setup, lock or unlo
 | `src/credentialing/checks/` | Exclusion lists and Medicare revalidation dates |
 | `src/credentialing/changes/` | Which payers to tell when an address, owner or name changes, and by when |
 | `src/credentialing/contracts/` | Each group's contract and payment setup with each payer |
-| `src/credentialing/verification/` | Proof that a license or other credential was checked at its source |
+| `src/credentialing/verification/` | Proof that a license or other credential was checked at its source, the monthly license check, CME hours |
 | `src/credentialing/logins/` | Saving and opening logins |
 | `src/credentialing/audit/` | Undo, log export and clean-up |
 
@@ -184,7 +184,7 @@ providers ──< assignments >── locations
 | `pdf_templates` | Blank PDF forms and how their boxes are matched |
 | `sheet_templates` | Blank payer spreadsheets and how their columns are matched |
 | `audit_log` | Every change |
-| `meta` | Settings: locked keys, username, the user's own tasks, edited checklists and letters, backup folder |
+| `meta` | Settings: locked keys, username, the user's own tasks, how long a check stays good, edited checklists and letters, backup folder |
 
 Admin HQ has its own database, set up in `src/hq/db.ts`.
 

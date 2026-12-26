@@ -58,6 +58,7 @@ export async function updateStoredDate(item: ExpirationItem, date: string): Prom
       : src.kind === 'provider_license'
         ? { ...p, licenses: (p.licenses ?? []).map((l) => (l.number === src.number ? { ...l, exp_date: date } : l)) }
       : src.kind === 'provider_dea' ? { ...p, dea_registrations: redate(p.dea_registrations ?? [], src.id) }
+      : src.kind === 'privilege' ? { ...p, hospital_privileges: (p.hospital_privileges ?? []).map((h) => (h.id === src.id ? { ...h, reappointment_date: date } : h)) }
       : src.kind === 'provider_cds' ? { ...p, cds_registrations: redate(cdsList(p), src.id) }
       : { ...p, [src.field]: date, field_confidence: { ...p.field_confidence, [src.field]: 'confirmed' as const } };
     await upsert('providers', next, 'ui');

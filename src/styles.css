@@ -937,3 +937,4 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .modal.change-dialog .grid.beside { grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); } .change-dialog textarea { font: inherit; }
 .add-task { margin-left: auto; } .own-later { font-size: var(--fs-small); } .own-later td:first-child { width: 7rem; white-space: nowrap; }
 .modal .row-actions .start { margin-right: auto; }
+.fresh-days input { width: 4rem; } .courses-card td input { width: 7rem; } .courses-card .dea-training { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s3) 0; }

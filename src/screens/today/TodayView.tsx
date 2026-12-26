@@ -17,6 +17,8 @@ import { TASK_TYPES, todayTasks, type Task, type TaskType } from '../../credenti
 import { loadOwnTasks, removeOwnTask, saveOwnTask, type OwnTask } from '../../credentialing/tasks/own';
 import { PlusIcon } from '../../ui/icons';
 import { CardTitle } from '../../ui/topics';
+import { LicenseCheckDialog } from '../../credentialing/verification/LicenseCheckDialog';
+import { licenseCheckRows } from '../../credentialing/verification/items';
 import { TaskDialog } from './TaskDialog';
 
 export interface OpenTarget { providerId?: string; locationId?: string; payerId?: string }
@@ -37,7 +39,7 @@ export function TodayView({ tasks, onOpen, onPayers }: { tasks: Task[] | undefin
   const [owner, setOwner] = useRemembered('today.owner', '');
   const [q, setQ] = useRemembered('today.q', '');
   const [log, setLog] = useState<Task | null>(null);
-  const [check, setCheck] = useState<null | 'exclusions' | 'medicare'>(null);
+  const [check, setCheck] = useState<null | 'exclusions' | 'medicare' | 'licenses'>(null);
   const [editing, setEditing] = useState<OwnTask | 'new' | null>(null);
   const [done, setDone] = useState<OwnTask | null>(null);
   const own = useLiveQuery(loadOwnTasks, []) ?? [];
@@ -47,7 +49,8 @@ export function TodayView({ tasks, onOpen, onPayers }: { tasks: Task[] | undefin
     const [providers, locationList, enrollments, payers] = await Promise.all([db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray()]);
     const directory = directoryRows({ providers, locations: locationList, enrollments, payers }, today);
     const medicare = enrollments.filter((e) => e.payer_id === 'medicare').length;
-    return { providers, oig: checkState(providers, OIG, today), medicare, reval: ((await db.meta.get(REVAL_META))?.value as string | undefined) ?? '', directory: { all: directory.length, due: directory.filter((r) => r.isDue).length } };
+    const licenses = licenseCheckRows(providers, today);
+    return { providers, licenses: { all: licenses.length, due: licenses.filter((r) => r.due).length }, oig: checkState(providers, OIG, today), medicare, reval: ((await db.meta.get(REVAL_META))?.value as string | undefined) ?? '', directory: { all: directory.length, due: directory.filter((r) => r.isDue).length } };
   }, [today]);
   const target = useLiveQuery(async () => {
     if (!log?.payer_id || !log.provider_id || !log.location_id) return null;
@@ -139,6 +142,13 @@ export function TodayView({ tasks, onOpen, onPayers }: { tasks: Task[] | undefin
             <span className={extra.oig.due ? 'badge warn' : 'badge ok'}>{extra.oig.due ? 'Due' : 'Done'}</span>
             <button type="button" onClick={() => setCheck('exclusions')}>Run check</button>
           </div>
+          {extra.licenses.all > 0 && (
+            <div className="monthly-row">
+              <span><b>License check</b><span className="hint">{extra.licenses.due ? `${extra.licenses.due} of ${extra.licenses.all} not looked up in the last month` : `All ${extra.licenses.all} looked up in the last month`}</span></span>
+              <span className={extra.licenses.due ? 'badge warn' : 'badge ok'}>{extra.licenses.due ? 'Due' : 'Done'}</span>
+              <button type="button" onClick={() => setCheck('licenses')}>Check licenses</button>
+            </div>
+          )}
           {extra.directory.all > 0 && onPayers && (
             <div className="monthly-row">
               <span><b>Payer directories</b><span className="hint">{extra.directory.due ? `${extra.directory.due} of ${extra.directory.all} to look up. Health plans want this every 90 days` : `All ${extra.directory.all} checked in time`}</span></span>
@@ -158,6 +168,7 @@ export function TodayView({ tasks, onOpen, onPayers }: { tasks: Task[] | undefin
       {editing && <TaskDialog task={editing === 'new' ? null : editing} providers={extra.providers} onClose={() => setEditing(null)} />}
       {log && target && <FollowUpDialog key={log.id} enrollment={target.e} payer={target.payer} who={log.who} where={log.where} onClose={() => setLog(null)} />}
       {check === 'exclusions' && <ExclusionDialog onClose={() => setCheck(null)} />}
+      {check === 'licenses' && <LicenseCheckDialog onClose={() => setCheck(null)} />}
       {check === 'medicare' && <RevalidationDialog onClose={() => setCheck(null)} />}
     </section>
   );

@@ -2,7 +2,7 @@ import { providerName } from '../../core/model/names';
 import { addDays, todayIso } from '../../core/model/dates';
 import { isTerminated, type Assignment, type Enrollment, type Location, type Payer, type Provider } from '../../core/model/types';
 import { daysWaiting, followUpDays, isApproved, isOpen, isRenewing, recredDue } from '../enrollments/lifecycle';
-import { type ExpirationItem, type RenewalStatus } from '../expirations/items';
+import { isDueType, type ExpirationItem, type RenewalStatus } from '../expirations/items';
 import { openMatches } from '../checks/exclusions';
 import { daysUntil } from '../readiness/engine';
 import { openChanges } from '../changes/rules';
@@ -35,7 +35,7 @@ export interface Task {
 /** Payer renewals show this many days ahead: Medicare takes them up to 7 months early, most plans ask about 4 months out. */
 export const RENEWAL_LEAD_DAYS = 120;
 export const CREDENTIAL_LEAD_DAYS = 30;
-/** Longer than for a license: leaving or changing a contract often needs notice. */
+/** Longer than for a license: a contract often needs notice, and a hospital's reappointment papers take weeks. */
 export const CONTRACT_LEAD_DAYS = 90;
 /** A start date that passed this long ago is no longer news. */
 const START_PAST_DAYS = 30;
@@ -83,6 +83,14 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
       why, waiting: daysWaiting(e, today), owner: e.owner_analyst,
     });
     const next = e.next_follow_up ?? '';
+    // A missed appeal can't be made up, so it goes before any other plan for this denial.
+    if (e.status === 'Denied' && e.appeal_by && !e.appeal_sent && !(next && next < e.appeal_by && next <= today)) {
+      out.push({
+        id: `${e.provider_id}|${e.location_id}|${e.payer_id}`, type: 'Fix denial', due: e.appeal_by, when: 'now', provider_id: p.provider_id, location_id: l.location_id, payer_id: y.payer_id,
+        who: providerName(p), what: y.name, where: locationName(l), why: `Denied. Appeal ${dueWords(daysUntil(e.appeal_by, today))}`, waiting: null, owner: e.owner_analyst,
+      });
+      continue;
+    }
     if (next && next <= soonEnd) { add('Follow up', next, e.status === 'Info Needed' ? 'The payer asked for information' : e.status === 'Contract Sent' ? 'Contract sent, waiting for signatures' : `Follow-up ${dueWords(daysUntil(next, today))}`); continue; }
     if (next) continue; // planned for later
     if (e.status === 'Denied') { add('Fix denial', '', 'Denied, and no next step is set'); continue; }
@@ -110,14 +118,14 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
   }
 
   for (const i of s.expirations) {
-    if (i.days === null || i.days > (i.type === 'Payer Contract' ? CONTRACT_LEAD_DAYS : CREDENTIAL_LEAD_DAYS) || s.renewals[i.id] === 'Updated') continue;
+    if (i.days === null || i.days > (i.type === 'Payer Contract' || i.type === 'Hospital Privileges' ? CONTRACT_LEAD_DAYS : CREDENTIAL_LEAD_DAYS) || s.renewals[i.id] === 'Updated') continue;
     // Provider-level payer renewals are listed from the enrollment above; the group's own one is not.
     if (i.type === 'Payer Renewal' && i.provider_id) continue;
     const status = s.renewals[i.id];
     out.push({
       id: i.id, type: i.type === 'Payer Renewal' ? 'Payer renewal' : 'Expiring credential', due: i.due, when: 'now', provider_id: i.provider_id, location_id: i.location_id, payer_id: null,
       who: i.owner, what: i.type === 'Document' ? i.detail : i.type, where: i.type === 'Document' ? '' : i.detail,
-      why: `${i.type === 'Payer Contract' ? `Renewal ${dueWords(i.days)}` : expiryWords(i.days)}${status && status !== 'Not Started' ? ` · renewal ${status.toLowerCase()}` : ''}`,
+      why: `${isDueType(i.type) && i.type !== 'Payer Renewal' ? `Renewal ${dueWords(i.days)}` : expiryWords(i.days)}${status && status !== 'Not Started' ? ` · renewal ${status.toLowerCase()}` : ''}`,
       waiting: null, owner: '',
     });
   }

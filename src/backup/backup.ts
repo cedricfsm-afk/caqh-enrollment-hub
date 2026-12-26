@@ -16,11 +16,12 @@ import { CHECKLISTS_KEY } from '../credentialing/checklists/store';
 import { REVAL_META } from '../credentialing/checks/revalidation';
 import { DUP_IGNORED_KEY } from '../credentialing/readiness/batch';
 import { LETTERS_KEY } from '../forms/letters/letters';
+import { FRESH_DAYS_KEY } from '../credentialing/verification/store';
 import { OWN_TASKS_KEY } from '../credentialing/tasks/own';
 import { RENEWAL_KEY } from '../credentialing/expirations/store';
 
 /** App state kept in `meta` that belongs in a backup. The keyring rows never leave the device. */
-export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY, CHECKLISTS_KEY, REVAL_META, LETTERS_KEY, OWN_TASKS_KEY];
+export const BACKED_UP_META = [RENEWAL_KEY, DUP_IGNORED_KEY, CHECKLISTS_KEY, REVAL_META, LETTERS_KEY, OWN_TASKS_KEY, FRESH_DAYS_KEY];
 
 /** Document files travel inside the backup up to this size, and in files of their own of about this size above it. */
 export const FILES_PER_BACKUP = 40 * MB;
