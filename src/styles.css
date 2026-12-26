@@ -955,3 +955,7 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .payers-body :is(.speed-table, .contracts-table, .directory-table) thead th { background: var(--band); color: var(--muted); font-size: var(--fs-small); font-weight: 600; border-bottom: 1px solid var(--line); }
 /* Half-screen windows: the menu words stay, their pictures go, so the bar keeps to one line. */
 @media (max-width: 74.4375em) { .appbar-actions .disclosure > button > .icon:first-child { display: none; } .appbar-actions .disclosure > button { padding-inline: var(--s2); } .appbar-actions .divider { display: none; } }
+/* The page behind is hidden, not dimmed: nobody has been at the computer for hours. */
+.idle-prompt { width: min(30rem, 92vw); padding: var(--s5); border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); }
+.idle-prompt::backdrop { background: var(--gate); }
+.idle-prompt h2 { margin: 0 0 var(--s3); } .idle-prompt p { margin: 0 0 var(--s3); }

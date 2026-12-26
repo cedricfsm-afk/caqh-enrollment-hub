@@ -19,5 +19,7 @@ export function useUnsaved(isDirty: boolean): (on: boolean) => void {
   return useCallback((on: boolean) => mark(id, on), [id]);
 }
 
+export const hasUnsaved = (): boolean => dirty.size > 0;
+
 /** True when nothing is unsaved, or the user agrees to lose it. Call before closing a dialog. */
 export const confirmDiscard = (): boolean => dirty.size === 0 || window.confirm('Close without saving? Your changes will be lost.');

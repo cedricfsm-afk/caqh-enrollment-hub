@@ -195,11 +195,12 @@ async function savePacks(dir: BackupDir, s: AutoState, payload: Payload, pass: s
 let failedAt = 0;
 
 /**
- * Saves a backup when one is due. `force` (Back Up Now) saves regardless; `ask` lets Chrome ask for the
+ * Saves a backup when one is due. `force` (Back Up Now) saves regardless; `early` (before the app locks) saves when
+ * anything changed, due or not; `ask` lets Chrome ask for the
  * folder again, which only works right after a click such as Unlock.
  */
-export async function runAuto({ force = false, ask = false }: { force?: boolean; ask?: boolean } = {}): Promise<AutoResult> {
-  const r = await exclusive(force || ask, async (): Promise<AutoResult> => {
+export async function runAuto({ force = false, early = false, ask = false }: { force?: boolean; early?: boolean; ask?: boolean } = {}): Promise<AutoResult> {
+  const r = await exclusive(force || early || ask, async (): Promise<AutoResult> => {
     const s = await loadAuto();
     if (!s?.on) return 'off';
     if (!hasSessionPasscode()) return 'locked';
@@ -215,12 +216,12 @@ export async function runAuto({ force = false, ask = false }: { force?: boolean;
       if (access !== 'granted' && ask) access = await dir.requestPermission({ mode: 'readwrite' }).catch(() => access);
       const now = new Date();
       const keyring = await keyringId();
-      if (!force && !isDue(s, keyring, now.getTime())) {
+      if (!force && !early && !isDue(s, keyring, now.getTime())) {
         if (access === 'granted' && s.error === 'permission') await patch({ error: null });
         return 'not_due';
       }
       if (access !== 'granted') return s.error === 'permission' ? 'failed' : await fail('permission');
-      if (!force && !ask && s.error && Math.abs(now.getTime() - failedAt) < RETRY_MS) return 'failed';
+      if (!force && !early && !ask && s.error && Math.abs(now.getTime() - failedAt) < RETRY_MS) return 'failed';
 
       const pass = sessionPasscode();
       if (!pass) return 'locked';

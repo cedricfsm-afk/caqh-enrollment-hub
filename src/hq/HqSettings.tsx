@@ -30,7 +30,7 @@ export function HqSettings({ onClose }: { onClose: () => void }) {
         {note && <p role="status">{note}</p>}
         <div className="row-actions start"><button type="submit" disabled={!old || !pass}>Change passcode</button></div>
       </form>
-      <p className="hint">HQ locks by itself after 15 minutes without use. Version {APP_VERSION}</p>
+      <p className="hint">HQ locks by itself after 4 hours without use. Version {APP_VERSION}</p>
       <div className="row-actions"><button type="button" onClick={onClose}>Close</button></div>
     </Modal>
   );

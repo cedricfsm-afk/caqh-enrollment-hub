@@ -1,26 +1,26 @@
 import { useEffect } from 'react';
-import { lock } from '../core/crypto/keyring';
 
-export const IDLE_LOCK_MS = 15 * 60 * 1000;
+export const IDLE_LOCK_MS = 4 * 3_600_000;
 const EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] as const;
 const CHECK_MS = 30_000;
 
 /**
- * Locks after IDLE_LOCK_MS with no user input. Timers can stall
- * while a Mac sleeps, so the wall clock is also checked on wake/focus and every 30 s.
+ * Calls `onIdle` after IDLE_LOCK_MS with no user input, with the time of the last input. It can be called again
+ * while still idle. Timers can stall while a Mac sleeps, so the wall clock is also checked on wake/focus and every 30 s.
  */
-export function useIdleLock(ms = IDLE_LOCK_MS, lockNow: () => void = lock): void {
+export function useIdleLock(onIdle: (last: number) => void, ms = IDLE_LOCK_MS): void {
   useEffect(() => {
     let last = Date.now();
-    let t = setTimeout(lockNow, ms);
+    const idle = () => onIdle(last);
+    let t = setTimeout(idle, ms);
     const check = () => {
-      if (Date.now() - last >= ms) lockNow();
+      if (Date.now() - last >= ms) idle();
     };
     const reset = () => {
       check(); // input right after waking must not extend an expired session
       last = Date.now();
       clearTimeout(t);
-      t = setTimeout(lockNow, ms);
+      t = setTimeout(idle, ms);
     };
     const iv = setInterval(check, CHECK_MS);
     EVENTS.forEach((e) => window.addEventListener(e, reset, { passive: true }));
@@ -33,5 +33,5 @@ export function useIdleLock(ms = IDLE_LOCK_MS, lockNow: () => void = lock): void
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
     };
-  }, [ms, lockNow]);
+  }, [ms, onIdle]);
 }

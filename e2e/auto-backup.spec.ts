@@ -87,3 +87,60 @@ test('automatic backups: pick a folder, save, survive a reload, restore the save
   expect(offenders).toEqual([]);
   await ctx.close();
 });
+
+test('after 4 hours without use: backs up, asks, and locks', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      showDirectoryPicker: async () => (await navigator.storage.getDirectory()).getDirectoryHandle('ProviderKeep Backups', { create: true }),
+    });
+  });
+  const count = () => page.evaluate(async () => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('ProviderKeep Backups', { create: true });
+    let n = 0;
+    for await (const _ of (dir as unknown as { keys(): AsyncIterable<string> }).keys()) n++;
+    return n;
+  });
+  await page.clock.install();
+  await page.goto('/');
+  await setUp(page, 'idle lock pass');
+  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Automatic Backups' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Automatic backups' });
+  await dialog.getByRole('button', { name: 'Choose folder' }).click();
+  await expect(dialog.getByText('Backup saved.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
+  await expect(page.getByText('SAMPLE').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Logins', exact: true }).click();
+  await expect(page.getByText('dokafor@example.invalid')).toBeVisible(); // the last sample record is in
+  expect(await count()).toBe(1);
+
+  const ask = page.getByRole('dialog', { name: 'Ready to lock?' });
+  await page.clock.fastForward('03:50:00');
+  await expect(ask).toHaveCount(0);
+  await page.clock.fastForward('00:10:30');
+  await expect(ask).toContainText('Your backup is saved.');
+  expect(await count()).toBe(2);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/5-ready-to-lock.png` });
+  await ask.getByRole('button', { name: 'Keep working' }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByTestId('workspace')).toBeVisible();
+
+  await page.clock.fastForward('04:00:30');
+  await expect(ask).toContainText('Your backup is already up to date.');
+  await ask.getByRole('button', { name: 'Lock now' }).click();
+  await expect(page.getByLabel('Passcode')).toBeVisible();
+
+  // Nobody answers: it locks by itself.
+  await page.getByLabel('Passcode').fill('idle lock pass');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByTestId('workspace')).toBeVisible();
+  await page.clock.fastForward('04:00:30');
+  await expect(ask).toBeVisible();
+  await page.clock.fastForward('00:05:01');
+  await expect(page.getByLabel('Passcode')).toBeVisible();
+  await ctx.close();
+});

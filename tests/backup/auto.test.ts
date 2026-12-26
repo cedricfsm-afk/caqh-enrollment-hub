@@ -55,6 +55,16 @@ describe('saving', () => {
     expect(names()).toHaveLength(2);
   });
 
+  it('before the app locks, saves early if something changed', async () => {
+    await runAuto();
+    later(60_000);
+    expect(await runAuto({ early: true })).toBe('unchanged');
+    await edit('n1');
+    expect(await runAuto()).toBe('not_due');
+    expect(await runAuto({ early: true })).toBe('saved');
+    expect(names()).toHaveLength(2);
+  });
+
   it('notices a change the edit counter does not count', async () => {
     await runAuto();
     await db.pdf_templates.add({ template_id: 't', name: 'SAMPLE', file_name: 's.pdf', pdf_bytes: new Uint8Array([1]), mapping: {}, created_at: '', updated_at: '' });

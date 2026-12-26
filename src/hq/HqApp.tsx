@@ -37,7 +37,7 @@ function useTab(): [Tab, (t: Tab) => void] {
 }
 
 function Hq() {
-  useIdleLock(undefined, lockHq);
+  useIdleLock(lockHq);
   const [tab, setTab] = useTab();
   const [dialog, setDialog] = useState<null | 'backup' | 'settings'>(null);
   const bar = useRef<HTMLElement>(null);
