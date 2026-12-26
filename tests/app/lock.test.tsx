@@ -45,6 +45,7 @@ describe('first run', () => {
     await u.type(screen.getByLabelText('Confirm passcode'), 'long enougH');
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Passcodes do not match.');
+    await u.click(screen.getByLabelText('I agree to the terms and privacy page'));
     await u.clear(screen.getByLabelText('Confirm passcode'));
     await u.type(screen.getByLabelText('Confirm passcode'), 'long enough');
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));

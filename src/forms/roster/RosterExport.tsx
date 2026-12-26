@@ -265,6 +265,9 @@ export function RosterExport({ onFix, closeSignal = 0, active = true }: { onFix:
           <button type="button" onClick={() => { setWithTerminations((v) => !v); setMsg(''); }}>{withTerminations ? 'Leave out' : 'Include'}</button>
         </p>
       )}
+      {!empty && visible.some((t) => !t.payer?.layout) && (
+        <p className="hint" role="note">Columns, action codes and required cells are ProviderKeep’s suggestion unless you edited the layout. Check with the payer before you send a roster.</p>
+      )}
       {empty ? (
         <div className="roster-preview">
           <p className="empty">{chosen.size === 0

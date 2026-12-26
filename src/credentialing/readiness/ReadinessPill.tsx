@@ -8,7 +8,7 @@ export function ReadinessPill({ status, count, onClick, expanded }: {
 }) {
   const cls = `pill pill-${status.toLowerCase()}`;
   const text = count ? `${status} · ${count}` : status;
-  if (!onClick) return <span className={cls} data-testid="readiness-pill" title={`Readiness: ${status}`}>{text[0] + text.slice(1).toLowerCase()}</span>;
+  if (!onClick) return <span className={cls} data-testid="readiness-pill" title={`Readiness: ${status}. ProviderKeep’s own checks; the payer decides`}>{text[0] + text.slice(1).toLowerCase()}</span>;
   return (
     <button type="button" className={cls} data-testid="readiness-pill" aria-expanded={expanded}
       aria-label={`Readiness ${status}${count ? `, ${count} issues` : ''}. Show details`} onClick={onClick}>{text}</button>
@@ -16,7 +16,7 @@ export function ReadinessPill({ status, count, onClick, expanded }: {
 }
 
 export function FindingsList({ readiness, title }: { readiness: Readiness; title: string }) {
-  if (!readiness.findings.length) return <p className="findings-ok">No issues found. Ready to submit.</p>;
+  if (!readiness.findings.length) return <p className="findings-ok">No issues found by ProviderKeep’s checks. Check with the payer for anything else it needs.</p>;
   return (
     <ul className="findings" aria-label={title}>
       {readiness.findings.map((f) => (

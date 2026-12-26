@@ -36,6 +36,7 @@ export function LayoutEditor({ payer, onClose }: { payer: Payer; onClose: () => 
       <p className="hint">
         Template: {TEMPLATE_LABELS[payer.preset]}{payer.layout ? ' (edited)' : ''}. Columns export in this order.
         Required columns show yellow when blank.
+        {!payer.layout && ' These columns and Required marks are ProviderKeep’s suggestion. Check with the payer, then change them here.'}
       </p>
       <ol className="layout-cols">
         {columns.map((c, i) => (

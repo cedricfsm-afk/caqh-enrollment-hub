@@ -48,7 +48,7 @@ describe('settings', () => {
   it('shows the app version and storage persistence status', async () => {
     on('Win32', EDGE);
     await db.meta.put({ key: 'persisted', value: false });
-    render(<Settings onClose={() => {}} />);
+    render(<Settings onHelp={() => {}} onTerms={() => {}} onClose={() => {}} />);
     expect(screen.getByText(`Version ${APP_VERSION}`)).toBeInTheDocument();
     expect(await screen.findByText(/Edge may clear this data/)).toBeInTheDocument();
   });

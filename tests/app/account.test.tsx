@@ -28,6 +28,9 @@ describe('setup', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a username.');
     await u.type(screen.getByLabelText('Username'), '  Maria ');
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Tick the box to agree to the terms.');
+    await u.click(screen.getByLabelText('I agree to the terms and privacy page'));
+    await u.click(screen.getByRole('button', { name: 'Set passcode' }));
     await screen.findByRole('heading', { name: 'Save your recovery code' });
     const code = shownCode();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
@@ -110,7 +113,7 @@ describe('settings', () => {
 
   it('changes the username', async () => {
     const u = userEvent.setup();
-    render(<Settings onClose={() => {}} />);
+    render(<Settings onHelp={() => {}} onTerms={() => {}} onClose={() => {}} />);
     const box = screen.getByLabelText('Username');
     await waitFor(() => expect(box).toHaveValue('Maria'));
     await u.clear(box);
@@ -121,7 +124,7 @@ describe('settings', () => {
 
   it('changes the passcode only with the current one', async () => {
     const u = userEvent.setup();
-    render(<Settings onClose={() => {}} />);
+    render(<Settings onHelp={() => {}} onTerms={() => {}} onClose={() => {}} />);
     await u.click(screen.getByRole('button', { name: 'Change passcode' }));
     await u.type(screen.getByLabelText('Current passcode'), 'not this one');
     await u.type(screen.getByLabelText('New passcode'), 'brand new one');
@@ -138,7 +141,7 @@ describe('settings', () => {
 
   it('makes a new recovery code after the passcode is checked', async () => {
     const u = userEvent.setup();
-    render(<Settings onClose={() => {}} />);
+    render(<Settings onHelp={() => {}} onTerms={() => {}} onClose={() => {}} />);
     await u.click(await screen.findByRole('button', { name: 'Make a recovery code' }));
     await u.type(screen.getByLabelText('Current passcode'), 'long enough');
     await u.click(screen.getByRole('button', { name: 'Show new code' }));

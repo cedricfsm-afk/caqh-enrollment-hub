@@ -959,3 +959,13 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .idle-prompt { width: min(30rem, 92vw); padding: var(--s5); border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); }
 .idle-prompt::backdrop { background: var(--gate); }
 .idle-prompt h2 { margin: 0 0 var(--s3); } .idle-prompt p { margin: 0 0 var(--s3); }
+
+/* Terms, help and the error screen: text to read, not forms. */
+.modal.reading { width: min(680px, 92vw); line-height: 1.5; }
+.reading h3 { margin: var(--s4) 0 var(--s2); font-size: 1rem; }
+.reading ul { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s1); }
+.faq { margin: 0; } .faq dt { font-weight: 600; } .faq dd { margin: 0 0 var(--s2); }
+.report-text { margin: 0 0 var(--s2); padding: var(--s2) var(--s3); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-small); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.gate .agree { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
+.gate .agree label { display: inline-flex; align-items: center; gap: 6px; }
+.error-screen { justify-items: stretch; } .error-screen summary { cursor: pointer; } .error-screen details > * + * { margin-top: var(--s2); }

@@ -6,7 +6,7 @@ import { isSealed, openRow, sealRow } from '../crypto/row-crypto';
  * None holds provider details. Everything else in the database is encrypted.
  */
 export const PLAIN_META: ReadonlySet<string> = new Set([
-  'keyring', 'recovery', 'username', 'persisted', 'auto_backup', 'auto_backup_dir', 'hq_key', 'hq_status',
+  'keyring', 'recovery', 'username', 'terms', 'persisted', 'auto_backup', 'auto_backup_dir', 'hq_key', 'hq_status',
 ]);
 export const isPlain = (table: string, id: unknown): boolean => table === 'meta' && PLAIN_META.has(id as string);
 
