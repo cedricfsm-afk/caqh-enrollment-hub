@@ -24,6 +24,7 @@ test('username, recovery code, forgotten passcode, change passcode, backup with 
   await page.getByLabel('Username').fill('Maria');
   await page.getByLabel('New passcode').fill('first passcode');
   await page.getByLabel('Confirm passcode').fill('first passcode');
+  await page.getByLabel('I agree to the terms and privacy page').check();
   await shot('1-setup');
   await page.getByRole('button', { name: 'Set passcode' }).click();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();

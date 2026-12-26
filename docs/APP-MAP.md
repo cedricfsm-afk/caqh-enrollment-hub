@@ -8,7 +8,7 @@ An automatic test (`tests/build/app-map.test.ts`) fails when a tab, database tab
 
 ### The way in
 
-1. First visit: pick a passcode, a username, and save the recovery code.
+1. First visit: pick a passcode, a username, agree to the terms (`src/app/Terms.tsx`), and save the recovery code. Phones and browsers that may erase records get a warning first (`src/app/Unsupported.tsx`).
 2. Later visits: unlock with the passcode. A forgotten passcode is reset with the recovery code.
 3. After 4 hours without use the app saves an automatic backup and asks before it locks (`src/app/IdleLock.tsx`). With no answer in 5 minutes it locks by itself. HQ locks after 4 hours without asking.
 
@@ -53,7 +53,9 @@ An automatic test (`tests/build/app-map.test.ts`) fails when a tab, database tab
 | Audit Log | Every change, with Revert | `src/screens/audit/` |
 | Automatic Backups, Export Encrypted Backup, Restore Backup | Save and bring back all data | `src/backup/` |
 | Send Status to HQ | A locked file with this person's work, for the team lead | `src/team/` |
-| Settings | Username, passcode, recovery code, Load Synthetic Sample Data (`src/sample/`), Clear All Data | `src/app/` |
+| Settings | Username, passcode, recovery code, Help and Report a Problem, Terms and Privacy, Load Synthetic Sample Data (`src/sample/`), Clear All Data | `src/app/` |
+
+If a screen crashes, `src/app/ErrorScreen.tsx` offers Reload and a backup. The problem report (`src/app/problem-report.ts`) holds counts and code places only, never names, numbers or error messages.
 
 ### Admin HQ
 
@@ -201,6 +203,8 @@ Admin HQ has its own database, set up in `src/hq/db.ts`.
 | A letter's or email's wording | `src/forms/letters/templates.ts` |
 | A link in Find a Form | `src/forms/finder/catalog.ts` |
 | The CAQH reader, when CAQH changes its PDF | `src/imports/caqh/parser/` |
+| The terms and privacy page | `src/app/Terms.tsx`, and raise `TERMS_DATE` in `src/core/db/terms.ts` so everyone is asked again |
+| Which browsers get a warning | `keepsData` in `src/ui/device.ts` |
 | Colors and spacing | `src/styles.css` |
 | Tabs and menus | `src/app/TopBar.tsx` and `src/app/Workspace.tsx` |
 | The jump menus on Provider Info | `SECTIONS` in `src/screens/provider/ProviderPanel.tsx` |

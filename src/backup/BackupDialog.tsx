@@ -8,6 +8,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../core/db/db';
 import { markBackedUp } from '../core/db/backup-status';
 import { hasSessionPasscode, sessionPasscode } from '../core/crypto/keyring';
+import { downloadBlob } from '../ui/download';
 import { Modal } from '../ui/Modal';
 
 const RESTORE_ERRORS = {
@@ -63,13 +64,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'export' | 'restore'; on
     try {
       if (mode === 'export') {
         const out = await exportFiles(reuse ? sessionPasscode() ?? '' : pass);
-        for (const { name, blob } of out) {
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = name;
-          a.click();
-          URL.revokeObjectURL(a.href);
-        }
+        for (const { name, blob } of out) downloadBlob(blob, name);
         markBackedUp();
         if (out.length === 1) return onClose();
         setDone(`Saved ${out.length} files. Keep them together: your records are in ${out[0].name}, and the attached documents are in the ones named “documents”. If your browser asks, allow it to download several files.`);

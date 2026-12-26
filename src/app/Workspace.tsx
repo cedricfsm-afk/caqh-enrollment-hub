@@ -33,6 +33,9 @@ import { TABS, TopBar } from './TopBar';
 import { TodayView, useTodayTasks, type OpenTarget } from '../screens/today/TodayView';
 import { LOGINS_PROVIDER, LOGINS_SEARCH, LoginsView } from '../screens/logins/LoginsView';
 import { PAYERS_TAB, PayersView } from '../screens/payers/PayersView';
+import { HelpDialog } from './HelpDialog';
+import { TermsDialog, TermsNotice } from './Terms';
+import { UnsupportedNotice } from './Unsupported';
 import { EncryptionNotice } from './EncryptionNotice';
 import { HqShareNotice } from '../team/ShareWithHq';
 import { SendStatus } from '../team/SendStatus';
@@ -43,7 +46,7 @@ const ProviderImport = lazy(() => import('../imports/providers/ProviderImport').
 const LocationImport = lazy(() => import('../imports/facilities/LocationImport').then((m) => ({ default: m.LocationImport })));
 const PayerImport = lazy(() => import('../imports/payers/PayerImport').then((m) => ({ default: m.PayerImport })));
 
-type Dialog = null | 'settings' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers' | 'locations' | 'send-status';
+type Dialog = null | 'settings' | 'help' | 'terms' | 'backup' | 'auto-backup' | 'restore' | 'location' | 'duplicates' | 'enrollments' | 'payers' | 'caqh' | 'provider' | 'providers' | 'locations' | 'send-status';
 
 export function Workspace() {
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -139,7 +142,9 @@ export function Workspace() {
         onAddLocation={() => editLocation(blankLocation(newId()))}
       />
       <div className="notices">
+        <UnsupportedNotice onBackup={() => setDialog('backup')} />
         <EncryptionNotice />
+        <TermsNotice onRead={() => leave(() => setDialog('terms'))} />
         <HqShareNotice />
         <BackupBanner onExport={() => setDialog('backup')} />
         <Tips />
@@ -209,7 +214,9 @@ export function Workspace() {
           <PayerImport onClose={() => setDialog(null)} onAudit={() => { setDialog(null); go({ view: 'audit' }); }} />
         </Suspense>
       )}
-      {dialog === 'settings' && <Settings onClose={() => setDialog(null)} onSample={() => { setDialog(null); void loadSampleData(); }} />}
+      {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} />}
+      {dialog === 'terms' && <TermsDialog ask onClose={() => setDialog(null)} />}
+      {dialog === 'settings' && <Settings onClose={() => setDialog(null)} onHelp={() => setDialog('help')} onTerms={() => setDialog('terms')} onSample={() => { setDialog(null); void loadSampleData(); }} />}
       {dialog === 'send-status' && <SendStatus onClose={() => setDialog(null)} />}
       {dialog === 'auto-backup' && <AutoBackupDialog onClose={() => setDialog(null)} />}
       {(dialog === 'backup' || dialog === 'restore') && (

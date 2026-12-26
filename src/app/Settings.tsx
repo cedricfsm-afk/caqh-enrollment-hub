@@ -11,7 +11,7 @@ import { setSetupCard } from './SetupCard';
 import { requestPersistence } from './storage';
 import { Modal } from '../ui/Modal';
 
-export function Settings({ onClose, onSample }: { onClose: () => void; /** Adds made-up records. */ onSample?: () => void }) {
+export function Settings({ onClose, onHelp, onTerms, onSample }: { onClose: () => void; onHelp: () => void; onTerms: () => void; /** Adds made-up records. */ onSample?: () => void }) {
   const [confirm, setConfirm] = useState('');
   const [clearing, setClearing] = useState(false);
   const wipe = async () => {
@@ -27,6 +27,14 @@ export function Settings({ onClose, onSample }: { onClose: () => void; /** Adds 
       <AccountSettings />
       <p>Version {APP_VERSION}</p>
       {readable === 0 && <p>Encryption: on. Providers, clinics, enrollments, logins, forms and the Audit Log are encrypted on this computer and open only with your passcode or recovery code.</p>}
+      <div className="setting-row">
+        <p>Common questions, and a report to send when something goes wrong.</p>
+        <button type="button" onClick={onHelp}>Help and Report a Problem</button>
+      </div>
+      <div className="setting-row">
+        <p>What stays on your computer, and what you agreed to.</p>
+        <button type="button" onClick={onTerms}>Terms and Privacy</button>
+      </div>
       <HqShareSetting />
       {persisted === true && <p>Storage: persistent. {browserName()} will not clear this data on its own.</p>}
       {persisted === false && (

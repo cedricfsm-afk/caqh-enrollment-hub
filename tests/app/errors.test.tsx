@@ -38,6 +38,7 @@ describe('errors are shown, never swallowed', () => {
     await u.type(await screen.findByLabelText('Username'), 'Test User');
     await u.type(await screen.findByLabelText('New passcode'), 'long enough');
     await u.type(screen.getByLabelText('Confirm passcode'), 'long enough');
+    await u.click(screen.getByLabelText('I agree to the terms and privacy page'));
     // e.g. a second tab finished setup first: a keyring appears in storage.
     await db.meta.put({ key: 'keyring', value: { salt: 'AA==', iv: 'AA==', wrapped: 'AA==' } });
     await u.click(screen.getByRole('button', { name: 'Set passcode' }));
