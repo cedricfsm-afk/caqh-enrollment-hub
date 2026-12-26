@@ -191,12 +191,24 @@ export async function deleteProvider(providerId: string): Promise<void> {
 /** Source on the audit entries of a facility delete (the facility and its assignments, enrollments and files). */
 export const DELETE_LOCATION_SOURCE = 'delete-facility';
 
+/** A group's contracts sit on one of its locations. When that one goes, another with the same Tax ID takes them and their files. */
+async function handOverSetup(l: Location): Promise<void> {
+  if (!l.payer_setup || !l.ein_tin) return;
+  const same = (await db.locations.toArray()).filter((x) => x.location_id !== l.location_id && x.ein_tin === l.ein_tin);
+  const heir = same.find((x) => !isTerminated(x)) ?? same[0];
+  if (!heir) return;
+  await upsert('locations', { ...heir, payer_setup: { ...l.payer_setup, ...heir.payer_setup } }, 'ui');
+  for (const f of await db.doc_files.where('owner_id').equals(l.location_id).toArray()) if (f.enrollment) await upsert('doc_files', { ...f, owner_id: heir.location_id }, 'ui');
+}
+
 /**
  * Deletes a facility with its assignments, enrollments and files, each logged so one revert brings all back.
  * Providers stay. One whose primary location this was gets another as primary.
  */
 export async function deleteLocation(locationId: string): Promise<void> {
   await db.transaction('rw', [db.providers, db.locations, db.assignments, db.enrollments, db.doc_files, db.audit_log], async () => {
+    const gone = await db.locations.get(locationId);
+    if (gone) await handOverSetup(gone);
     await removeFiles(locationId, DELETE_LOCATION_SOURCE);
     for (const e of await db.enrollments.where('location_id').equals(locationId).toArray()) {
       await remove('enrollments', keyOf('enrollments', e as unknown as Record<string, unknown>), DELETE_LOCATION_SOURCE);

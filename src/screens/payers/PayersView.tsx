@@ -14,11 +14,15 @@ import type { OpenTarget } from '../today/TodayView';
 import { BILL_LABELS, billCell, showsPlans, type BillState } from './billing';
 import { directoryRows, markChecked, type DirectoryRow } from './directory';
 import { payerSpeed } from './speed';
+import { Changes } from './Changes';
+import { Contracts } from './Contracts';
 
-export type PayersTab = 'bill' | 'speed' | 'directory';
+export type PayersTab = 'bill' | 'contracts' | 'changes' | 'speed' | 'directory';
 export const PAYERS_TAB = 'payers.tab';
 const TABS: { id: PayersTab; label: string; hint: string }[] = [
   { id: 'bill', label: 'Who Can Bill', hint: 'Which providers can bill each payer, on the day you pick.' },
+  { id: 'contracts', label: 'Contracts & Payments', hint: 'What each group has signed and set up with each payer.' },
+  { id: 'changes', label: 'Report Changes', hint: 'Who must hear about a new address, owner or name, and by when.' },
   { id: 'speed', label: 'Payer Speed', hint: 'How long each payer takes, from your own dates.' },
   { id: 'directory', label: 'Directory Checks', hint: 'Look yourself up in each payer’s directory and fix what is wrong.' },
 ];
@@ -190,7 +194,7 @@ export function PayersView({ onOpen }: { onOpen: (t: OpenTarget) => void }) {
         <span className="hint">{TABS.find((t) => t.id === tab)!.hint}</span>
       </header>
       <div className="payers-body">
-        {tab === 'bill' ? <WhoCanBill data={data} today={today} onOpen={onOpen} /> : tab === 'speed' ? <Speed data={data} today={today} /> : <Directory data={data} today={today} />}
+        {tab === 'bill' ? <WhoCanBill data={data} today={today} onOpen={onOpen} /> : tab === 'contracts' ? <Contracts data={data} /> : tab === 'changes' ? <Changes data={data} today={today} /> : tab === 'speed' ? <Speed data={data} today={today} /> : <Directory data={data} today={today} />}
       </div>
     </section>
   );

@@ -38,11 +38,11 @@ export function buildStatus(s: TodayInput & { missing: ExpirationItem[] }, membe
 /** This browser's own work, read from the app's database. */
 export async function loadStatus(member_id: string): Promise<StatusPayload> {
   const now = new Date();
-  const [providers, locations, enrollments, payers, renewals, readiness, checklists] = await Promise.all([
-    db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray(), loadRenewals(), loadReadinessIndex(), loadChecklistEdits(),
+  const [assignments, providers, locations, enrollments, payers, renewals, readiness, checklists] = await Promise.all([
+    db.assignments.toArray(), db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray(), loadRenewals(), loadReadinessIndex(), loadChecklistEdits(),
   ]);
   return buildStatus({
-    providers, locations, enrollments, payers, renewals,
+    providers, locations, enrollments, payers, renewals, assignments,
     expirations: collectExpirations(providers, locations, enrollments, isoDate(now), payers),
     missing: collectMissingDocs(providers, locations, enrollments, readiness, checklists),
   }, member_id, now);

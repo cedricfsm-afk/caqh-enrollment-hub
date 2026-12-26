@@ -14,26 +14,33 @@ import { directoryRows } from '../payers/directory';
 import { REVAL_META } from '../../credentialing/checks/revalidation';
 import { daysUntil } from '../../credentialing/readiness/engine';
 import { TASK_TYPES, todayTasks, type Task, type TaskType } from '../../credentialing/tasks/items';
+import { loadOwnTasks, removeOwnTask, saveOwnTask, type OwnTask } from '../../credentialing/tasks/own';
+import { PlusIcon } from '../../ui/icons';
 import { CardTitle } from '../../ui/topics';
+import { TaskDialog } from './TaskDialog';
 
 export interface OpenTarget { providerId?: string; locationId?: string; payerId?: string }
 
 /** Everything the list needs, live. Shared with the count on the tab. */
 export function useTodayTasks(): Task[] | undefined {
   return useLiveQuery(async () => {
-    const [providers, locations, enrollments, payers, renewals] = await Promise.all([
+    const [assignments, own, providers, locations, enrollments, payers, renewals] = await Promise.all([
+      db.assignments.toArray(), loadOwnTasks(),
       db.providers.toArray(), db.locations.toArray(), db.enrollments.toArray(), db.payers.toArray(), loadRenewals(),
     ]);
-    return todayTasks({ providers, locations, enrollments, payers, renewals, expirations: collectExpirations(providers, locations, enrollments, todayIso(), payers) });
+    return todayTasks({ providers, locations, enrollments, payers, renewals, assignments, own, expirations: collectExpirations(providers, locations, enrollments, todayIso(), payers) });
   }, []);
 }
 
-export function TodayView({ tasks, onOpen, onDirectory }: { tasks: Task[] | undefined; onOpen: (t: OpenTarget) => void; /** Opens the directory checks. */ onDirectory?: () => void }) {
+export function TodayView({ tasks, onOpen, onPayers }: { tasks: Task[] | undefined; onOpen: (t: OpenTarget) => void; /** Opens a list on the Payers tab. */ onPayers?: (tab: 'directory' | 'changes') => void }) {
   const [type, setType] = useRemembered<TaskType | ''>('today.type', '');
   const [owner, setOwner] = useRemembered('today.owner', '');
   const [q, setQ] = useRemembered('today.q', '');
   const [log, setLog] = useState<Task | null>(null);
   const [check, setCheck] = useState<null | 'exclusions' | 'medicare'>(null);
+  const [editing, setEditing] = useState<OwnTask | 'new' | null>(null);
+  const [done, setDone] = useState<OwnTask | null>(null);
+  const own = useLiveQuery(loadOwnTasks, []) ?? [];
   const today = todayIso();
   const username = useUsername();
   const extra = useLiveQuery(async () => {
@@ -56,8 +63,20 @@ export function TodayView({ tasks, onOpen, onDirectory }: { tasks: Task[] | unde
   const count = (x: TaskType) => base.filter((t) => t.type === x).length;
   const revalDue = extra.medicare > 0 && (!extra.reval || daysUntil(extra.reval, today) < -31);
 
+  const finish = (o: OwnTask) => void removeOwnTask(o.id).then(() => setDone(o));
+  const ownActions = (o: OwnTask) => (
+    <>
+      <button type="button" aria-label={`Done: ${o.text}`} onClick={() => finish(o)}>Done</button>
+      <button type="button" className="quiet" aria-label={`Edit task: ${o.text}`} onClick={() => setEditing(o)}>Edit</button>
+    </>
+  );
+  // Own tasks further off than the lists above reach.
+  const later = own.filter((o) => !tasks.some((t) => t.id === `own|${o.id}`)).sort((a, b) => a.due.localeCompare(b.due));
   const act = (t: Task) => {
     if (t.type === 'Exclusion match') return <button type="button" onClick={() => setCheck('exclusions')}>Look at match</button>;
+    if (t.type === 'Report change') return <button type="button" aria-label={`See who to tell about ${t.who}`} onClick={() => onPayers?.('changes')}>See who to tell</button>;
+    const mine = own.find((o) => t.id === `own|${o.id}`);
+    if (mine) return ownActions(mine);
     return (
       <>
         {t.payer_id && t.type !== 'Send packet' && t.type !== 'Finish record' && t.type !== 'Payer renewal' && <button type="button" aria-label={`Log follow-up for ${t.who}, ${t.what}`} onClick={() => setLog(t)}>Log follow-up</button>}
@@ -84,6 +103,7 @@ export function TodayView({ tasks, onOpen, onDirectory }: { tasks: Task[] | unde
       <header className="exp-head">
         <h2>Today</h2>
         <span className="hint">{username && `Hello, ${username} · `}{fmtDate(today)} · what needs you, across every provider</span>
+        <button type="button" className="add-task" onClick={() => setEditing('new')}><PlusIcon />Add a task</button>
       </header>
       {tasks.length > 0 && (
         <div className="exp-filters">
@@ -102,6 +122,15 @@ export function TodayView({ tasks, onOpen, onDirectory }: { tasks: Task[] | unde
         )}
       </section>
       {soon.length > 0 && <section className="card" aria-label="Next 7 days"><h3>Next 7 days <span className="muted">({soon.length})</span></h3>{table('Next 7 days', soon)}</section>}
+      {later.length > 0 && (
+        <section className="card" aria-label="My later tasks">
+          <h3>My later tasks <span className="muted">({later.length})</span></h3>
+          <table aria-label="My later tasks" className="own-later">
+            <tbody>{later.map((o) => <tr key={o.id}><td>{fmtDate(o.due)}</td><td>{o.text}</td><td className="cell-end">{ownActions(o)}</td></tr>)}</tbody>
+          </table>
+        </section>
+      )}
+      {done && <p className="hint" role="status">Done: {done.text}. <button type="button" className="link" onClick={() => { void saveOwnTask(done); setDone(null); }}>Undo</button></p>}
       {extra.providers.length > 0 && (
         <section className="card monthly" aria-label="Monthly checks">
           <CardTitle title="Monthly checks" />
@@ -110,11 +139,11 @@ export function TodayView({ tasks, onOpen, onDirectory }: { tasks: Task[] | unde
             <span className={extra.oig.due ? 'badge warn' : 'badge ok'}>{extra.oig.due ? 'Due' : 'Done'}</span>
             <button type="button" onClick={() => setCheck('exclusions')}>Run check</button>
           </div>
-          {extra.directory.all > 0 && onDirectory && (
+          {extra.directory.all > 0 && onPayers && (
             <div className="monthly-row">
               <span><b>Payer directories</b><span className="hint">{extra.directory.due ? `${extra.directory.due} of ${extra.directory.all} to look up. Health plans want this every 90 days` : `All ${extra.directory.all} checked in time`}</span></span>
               <span className={extra.directory.due ? 'badge warn' : 'badge ok'}>{extra.directory.due ? 'Due' : 'Done'}</span>
-              <button type="button" onClick={onDirectory}>Open list</button>
+              <button type="button" onClick={() => onPayers('directory')}>Open list</button>
             </div>
           )}
           {extra.medicare > 0 && (
@@ -126,6 +155,7 @@ export function TodayView({ tasks, onOpen, onDirectory }: { tasks: Task[] | unde
           )}
         </section>
       )}
+      {editing && <TaskDialog task={editing === 'new' ? null : editing} providers={extra.providers} onClose={() => setEditing(null)} />}
       {log && target && <FollowUpDialog key={log.id} enrollment={target.e} payer={target.payer} who={log.who} where={log.where} onClose={() => setLog(null)} />}
       {check === 'exclusions' && <ExclusionDialog onClose={() => setCheck(null)} />}
       {check === 'medicare' && <RevalidationDialog onClose={() => setCheck(null)} />}

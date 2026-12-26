@@ -182,7 +182,7 @@ export function ExpirationsDashboard() {
                             onClick={() => void markDocOnFile(i).then(() => setMsg(`Marked ${i.detail} on file for ${i.owner}.`))}>Mark on file</button>
                         ) : (
                           <DateInput value={i.stored_date}
-                            aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : i.type === 'Payer Renewal' ? 'due' : 'expires'}`}
+                            aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : i.type === 'Payer Renewal' || i.type === 'Payer Contract' ? 'due' : 'expires'}`}
                             onChange={(v) => { if (v) void updateStoredDate(i, v); }} />
                         )}
                       </td>

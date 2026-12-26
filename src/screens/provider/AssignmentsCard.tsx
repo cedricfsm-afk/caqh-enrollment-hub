@@ -4,13 +4,20 @@ import { db } from '../../core/db/db';
 import { remove, upsert } from '../../core/db/repo';
 import { blankAssignment } from '../../core/model/factories';
 import { isTerminated, type Location, type Provider } from '../../core/model/types';
+import { fmtDate } from '../../core/model/dates';
+import { notReady, type NotReady } from '../../credentialing/enrollments/start';
+import { DateInput } from '../../ui/DateInput';
 import { CardTitle } from '../../ui/topics';
 
 const name = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
+const late = (x: NotReady) => `${x.name} (${x.from ? `from ${fmtDate(x.from)}` : x.status})`;
+
 export function AssignmentsCard({ provider, locations }: { provider: Provider; locations: Location[] }) {
   const pid = provider.provider_id;
   const assignments = useLiveQuery(() => db.assignments.where('provider_id').equals(pid).toArray(), [pid]) ?? [];
+  const enrollments = useLiveQuery(() => db.enrollments.where('provider_id').equals(pid).toArray(), [pid]) ?? [];
+  const payers = useLiveQuery(() => db.payers.toArray(), []) ?? [];
   const [error, setError] = useState('');
 
   async function toggle(l: Location, on: boolean) {
@@ -40,6 +47,11 @@ export function AssignmentsCard({ provider, locations }: { provider: Provider; l
     });
   }
 
+  async function setFirstDay(locationId: string, first_day: string) {
+    const a = await db.assignments.get([pid, locationId]);
+    if (a) await upsert('assignments', { ...a, first_day }, 'ui');
+  }
+
   return (
     <section className="card" aria-label="Location assignments">
       <CardTitle title="Locations" />
@@ -48,6 +60,7 @@ export function AssignmentsCard({ provider, locations }: { provider: Provider; l
         {locations.map((l) => {
           const a = assignments.find((x) => x.location_id === l.location_id);
           if (!a && isTerminated(l)) return null;
+          const waiting = a ? notReady(a, enrollments, payers) : [];
           return (
             <li key={l.location_id}>
               <label><input type="checkbox" checked={!!a} onChange={(e) => void toggle(l, e.target.checked)} /> {name(l)}{isTerminated(l) && ' (terminated)'}</label>
@@ -57,6 +70,8 @@ export function AssignmentsCard({ provider, locations }: { provider: Provider; l
                     aria-label={`Primary: ${name(l)}`} /> Primary
                 </label>
               )}
+              {a && <label className="first-day" title="The day this provider starts seeing patients here">First day <DateInput value={a.first_day ?? ''} aria-label={`First day at ${name(l)}`} onChange={(v) => void setFirstDay(l.location_id, v)} /></label>}
+              {waiting.length > 0 && <p className="hint start-gap">Not ready by {fmtDate(a!.first_day!)}: {waiting.map(late).join(', ')}</p>}
             </li>
           );
         })}

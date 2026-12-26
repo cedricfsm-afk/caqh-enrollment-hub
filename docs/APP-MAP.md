@@ -16,12 +16,12 @@ An automatic test (`tests/build/app-map.test.ts`) fails when a tab, database tab
 
 | Tab | What it is for | Code |
 |---|---|---|
-| **Today** | What needs doing now and in the next 7 days, plus the monthly checks | `src/screens/today/` |
+| **Today** | What needs doing now and in the next 7 days, plus the user's own tasks and the monthly checks | `src/screens/today/` |
 | **Facility Info** | One group or facility: addresses, IDs, contacts, hours, license, owners, documents | `src/screens/facility/` |
 | **Provider Info** | One provider: every detail, documents, checks, and their payer enrollments. The home screen | `src/screens/provider/` |
 | **Logins** | Website logins for CAQH, PECOS and payer portals | `src/screens/logins/` |
 | **Expirations** | Licenses, DEA, insurance, documents and payer renewals by due date | `src/screens/expirations/` |
-| **Payers** | Who Can Bill, Payer Speed and Directory Checks | `src/screens/payers/` |
+| **Payers** | Who Can Bill, Contracts & Payments, Report Changes, Payer Speed and Directory Checks | `src/screens/payers/` |
 | **Forms & Exports** | Everything that makes a file for a payer or client (next table) | `src/screens/forms/` |
 
 ### Inside Forms & Exports
@@ -93,13 +93,15 @@ The app starts at `src/main.tsx`, which opens `src/App.tsx` (setup, lock or unlo
 
 | Folder | What is in it |
 |---|---|
-| `src/credentialing/enrollments/` | Statuses, follow-ups, renewal dates, plans covered |
+| `src/credentialing/enrollments/` | Statuses, follow-ups, renewal dates, plans covered, who is not ready by a start date |
 | `src/credentialing/readiness/` | READY, WARN and BLOCKED checks, duplicate finder and merge |
 | `src/credentialing/checklists/` | Which documents each provider or facility type needs |
 | `src/credentialing/documents/` | Files attached to a record, and payers' welcome letters |
 | `src/credentialing/expirations/` | Every due date, worked out from the records |
 | `src/credentialing/tasks/` | The to-do list that Today and Admin HQ show |
 | `src/credentialing/checks/` | Exclusion lists and Medicare revalidation dates |
+| `src/credentialing/changes/` | Which payers to tell when an address, owner or name changes, and by when |
+| `src/credentialing/contracts/` | Each group's contract and payment setup with each payer |
 | `src/credentialing/verification/` | Proof that a license or other credential was checked at its source |
 | `src/credentialing/logins/` | Saving and opening logins |
 | `src/credentialing/audit/` | Undo, log export and clean-up |
@@ -182,7 +184,7 @@ providers ──< assignments >── locations
 | `pdf_templates` | Blank PDF forms and how their boxes are matched |
 | `sheet_templates` | Blank payer spreadsheets and how their columns are matched |
 | `audit_log` | Every change |
-| `meta` | Settings: locked keys, username, edited checklists and letters, backup folder |
+| `meta` | Settings: locked keys, username, the user's own tasks, edited checklists and letters, backup folder |
 
 Admin HQ has its own database, set up in `src/hq/db.ts`.
 
@@ -196,6 +198,7 @@ Admin HQ has its own database, set up in `src/hq/db.ts`.
 | What makes an enrollment BLOCKED | `src/credentialing/readiness/engine.ts` |
 | Documents a provider type needs | `src/credentialing/checklists/catalog.ts` |
 | Documents a facility type needs | `src/credentialing/checklists/facilities.ts` |
+| The deadlines for reporting a change | `src/credentialing/changes/rules.ts` |
 | A letter's or email's wording | `src/forms/letters/templates.ts` |
 | A link in Find a Form | `src/forms/finder/catalog.ts` |
 | The CAQH reader, when CAQH changes its PDF | `src/imports/caqh/parser/` |
