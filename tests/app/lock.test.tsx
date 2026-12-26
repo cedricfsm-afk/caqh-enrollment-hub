@@ -1,8 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { App } from '../../src/App';
-import { IDLE_LOCK_MS, useIdleLock } from '../../src/app/useIdleLock';
+import { ANSWER_MS, BACKUP_WAIT_MS, IdleLock } from '../../src/app/IdleLock';
+import { IDLE_LOCK_MS } from '../../src/app/useIdleLock';
+import * as auto from '../../src/backup/auto';
 import { UpdateToast } from '../../src/app/UpdateToast';
 import { saveUsername } from '../../src/core/db/username';
 import { newRecoveryCode } from '../../src/core/crypto/recovery-code';
@@ -70,36 +72,76 @@ describe('lock screen', () => {
   });
 });
 
-function Idle() {
-  useIdleLock();
-  return <p>idle harness</p>;
-}
+const HOUR = 3_600_000;
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const locked = () => { try { getDataKey(); return false; } catch (e) { return e instanceof LockedError; } };
 
 describe('auto-lock', () => {
-  it('locks after 15 minutes idle; input resets the timer', async () => {
-    expect(IDLE_LOCK_MS).toBe(15 * 60 * 1000);
+  let backup: MockInstance<typeof auto.runAuto>;
+  beforeEach(async () => {
     await setupPasscode('long enough');
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    render(<Idle />);
-    act(() => vi.advanceTimersByTime(14 * 60 * 1000));
-    act(() => window.dispatchEvent(new KeyboardEvent('keydown')));
-    act(() => vi.advanceTimersByTime(14 * 60 * 1000));
-    expect(() => getDataKey()).not.toThrow();
-    act(() => vi.advanceTimersByTime(60 * 1000 + 1));
-    expect(() => getDataKey()).toThrow(LockedError);
-  });
-});
-
-describe('auto-lock after sleep', () => {
-  it('locks on wake when the clock jumped past 15 minutes without timers firing', async () => {
-    await setupPasscode('long enough');
+    backup = vi.spyOn(auto, 'runAuto').mockResolvedValue('saved');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
-    render(<Idle />);
-    // Simulate a Mac sleeping for 20 minutes: wall clock moves, timers don't.
-    vi.setSystemTime(Date.now() + 20 * 60 * 1000);
-    expect(() => getDataKey()).not.toThrow();
-    act(() => document.dispatchEvent(new Event('visibilitychange')));
-    expect(() => getDataKey()).toThrow(LockedError);
+    render(<IdleLock />);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('asks after 4 hours without use, with a backup saved first; input resets the timer', async () => {
+    expect(IDLE_LOCK_MS).toBe(4 * HOUR);
+    await wait(3.9 * HOUR);
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown')));
+    await wait(3.9 * HOUR);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(backup).not.toHaveBeenCalled();
+    await wait(0.1 * HOUR);
+    expect(backup).toHaveBeenCalledExactlyOnceWith({ early: true });
+    expect(screen.getByRole('status')).toHaveTextContent('Your backup is saved.');
+    expect(locked()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Lock now' }));
+    expect(locked()).toBe(true);
+  });
+
+  it('Keep working starts another 4 hours', async () => {
+    await wait(4 * HOUR);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Keep working' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep working' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await wait(3.9 * HOUR);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(locked()).toBe(false);
+    await wait(0.1 * HOUR);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('locks by itself after 5 minutes with no answer, even when the backup hangs', async () => {
+    backup.mockReturnValue(new Promise(() => undefined));
+    await wait(4 * HOUR);
+    expect(screen.getByRole('button', { name: 'Lock now' })).toBeDisabled();
+    await wait(BACKUP_WAIT_MS);
+    expect(screen.getByRole('button', { name: 'Lock now' })).toBeEnabled();
+    await wait(ANSWER_MS - BACKUP_WAIT_MS - 2000);
+    expect(locked()).toBe(false);
+    await wait(3000);
+    expect(locked()).toBe(true);
+  });
+
+  it('says so when automatic backups are off', async () => {
+    backup.mockResolvedValue('off');
+    await wait(4 * HOUR);
+    expect(screen.getByRole('status')).toHaveTextContent('No backup was saved, because automatic backups are off.');
+  });
+
+  it('after a long sleep, backs up and locks without offering to carry on', async () => {
+    let done!: (r: auto.AutoResult) => void;
+    backup.mockReturnValue(new Promise((r) => { done = r; }));
+    // The computer sleeps: the wall clock moves, timers don't.
+    vi.setSystemTime(Date.now() + 9 * HOUR);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(screen.getByRole('dialog', { name: 'Locking ProviderKeep' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(locked()).toBe(false);
+    await act(async () => done('saved'));
+    expect(locked()).toBe(true);
   });
 });
 

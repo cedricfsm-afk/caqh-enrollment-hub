@@ -53,7 +53,7 @@ export function AutoBackupDialog({ onClose }: { onClose: () => void }) {
       <h2>Automatic Backups</h2>
       {!canPickFolder() ? <p className="warning">This browser can’t save into a folder. Open ProviderKeep in Chrome or Edge on a computer.</p> : (
         <>
-          <p>ProviderKeep saves an encrypted backup into a folder you choose, every 12 hours while it is open and unlocked. If one is late, it saves at your next unlock.</p>
+          <p>ProviderKeep saves an encrypted backup into a folder you choose, every 12 hours while it is open and unlocked, and before it locks after 4 hours without use. If one is late, it saves at your next unlock.</p>
           {state && (
             <>
               <label className="inline"><input type="checkbox" checked={state.on} disabled={busy} onChange={(e) => void toggle(e.target.checked)} /> Save backups automatically</label>

@@ -10,7 +10,7 @@ An automatic test (`tests/build/app-map.test.ts`) fails when a tab, database tab
 
 1. First visit: pick a passcode, a username, and save the recovery code.
 2. Later visits: unlock with the passcode. A forgotten passcode is reset with the recovery code.
-3. The app locks by itself after 15 minutes without use.
+3. After 4 hours without use the app saves an automatic backup and asks before it locks (`src/app/IdleLock.tsx`). With no answer in 5 minutes it locks by itself. HQ locks after 4 hours without asking.
 
 ### The tabs
 

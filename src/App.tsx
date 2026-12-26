@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { FinishSetup, finishLater } from './app/FinishSetup';
 import { FirstRun } from './app/FirstRun';
 import { LockScreen } from './app/LockScreen';
-import { useIdleLock } from './app/useIdleLock';
+import { IdleLock } from './app/IdleLock';
 import { loadUsername } from './core/db/username';
 import { useAutoBackup } from './backup/useAutoBackup';
 import { isPasscodeSet, isUnlocked, onLockChange, recoveryInfo } from './core/crypto/keyring';
@@ -28,7 +28,6 @@ function Main() {
 }
 
 function Unlocked() {
-  useIdleLock();
   /** What setup still lacks. Undefined while loading, null when nothing. */
   const [missing, setMissing] = useState<{ name: string; needsCode: boolean } | null>();
   useEffect(() => {
@@ -39,7 +38,12 @@ function Unlocked() {
     return () => { alive = false; };
   }, []);
   if (missing === undefined) return null;
-  return missing ? <GateScreen><FinishSetup {...missing} onDone={() => setMissing(null)} /></GateScreen> : <Main />;
+  return (
+    <>
+      {missing ? <GateScreen><FinishSetup {...missing} onDone={() => setMissing(null)} /></GateScreen> : <Main />}
+      <IdleLock />
+    </>
+  );
 }
 
 /** Needs the key, so it runs after each unlock and before any screen reads data. */

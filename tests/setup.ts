@@ -9,3 +9,6 @@ afterEach(async () => {
   window.history.replaceState(null, '');
   (await import('../src/ui/remember')).forgetScreens();
 });
+
+// jsdom has no modal dialogs.
+if (typeof HTMLDialogElement !== 'undefined') HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
