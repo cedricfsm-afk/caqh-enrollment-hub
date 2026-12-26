@@ -760,7 +760,7 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 
 /* Email report */
 .email-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2) var(--s5); font-size: var(--fs-small); }
-.modal .email-fields :is(label, .email-line) { display: flex; align-items: center; gap: var(--s2); color: var(--muted); min-width: 0; min-height: 1.75rem; }
+:is(.modal, .letters) .email-fields :is(label, .email-line) { display: flex; align-items: center; gap: var(--s2); color: var(--muted); min-width: 0; min-height: 1.75rem; }
 .email-fields label > :is(input, select), .email-line > input { flex: 1; min-height: 1.75rem; font-size: var(--fs-small); } .email-line .copy-value { color: var(--ink); }
 .email-line .copy { display: inline-flex; align-items: center; gap: var(--s2); }
 .email-preview { border: 1px solid var(--line); border-radius: 8px; padding: var(--s4); max-height: 46vh; overflow: auto; font: 0.875rem/1.45 Arial, Helvetica, sans-serif; display: grid; gap: var(--s3); justify-items: start; }
@@ -903,6 +903,9 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .bill-grid td.dim { opacity: .45; }
 
 /* Letters and the verification log. */
+/* What to look at before a letter goes out. */
+.letters .letter-notes { display: grid; gap: var(--s1); margin: 0 0 var(--s3); } .letters .letter-notes p { margin: 0; }
+.letters .email-fields { max-width: 48rem; margin-bottom: var(--s3); }
 .letter-text, .modal textarea.letter-text { width: 100%; max-width: 48rem; font: inherit; line-height: 1.5; padding: var(--s4); border: 1px solid var(--line); border-radius: 8px; background: var(--panel); resize: vertical; }
 .expirations .exp-filters select.letter-kind { max-width: 18rem; }
 .verify-card .sub { display: block; } .verify-card tbody th { text-align: left; font-weight: 600; } .verify-card table { width: 100%; }

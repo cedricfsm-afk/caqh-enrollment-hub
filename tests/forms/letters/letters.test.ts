@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { FIELDS, LETTERS, blanks, fillLetter, type LetterFacts } from '../../../src/forms/letters/letters';
+import { FIELDS, LETTERS, blanks, fillLetter, mismatch, splitSubject, type LetterFacts } from '../../../src/forms/letters/letters';
 import { blankEnrollment, blankLocation, blankProvider } from '../../../src/core/model/factories';
 import type { Payer } from '../../../src/core/model/types';
 import { blockPdf } from '../../../src/files/block-pdf';
@@ -38,6 +38,26 @@ describe('letters', () => {
     expect(t).toContain('NPI: 1999999992');
     expect(t).not.toContain('Provider: ');
     expect(t).not.toContain('Group NPI');
+  });
+
+  it('gives every email a subject and every letter none', () => {
+    expect(new Set(LETTERS.map((l) => l.id)).size).toBe(LETTERS.length);
+    for (const l of LETTERS) expect(!!splitSubject(l.body).subject, l.label).toBe(l.to !== 'payer');
+    const t = splitSubject(fillLetter(body('p_approved'), { ...facts, enrollment: { ...enrollment, status: 'Approved', effective_date_actual: '2026-12-01', plans: ['Gold', 'PPO'] } }));
+    expect(t.subject).toBe('You are in network with SAMPLE Plan');
+    expect(t.message).toMatch(/^Hello Ana,/);
+    expect(t.message).toContain('Plans: Gold, PPO');
+    expect(blanks(t.message)).toEqual([]);
+    expect(fillLetter(body('p_approved'), facts)).not.toContain('Plans:');
+  });
+
+  it('warns when the enrollment does not back up the message', () => {
+    const l = LETTERS.find((x) => x.id === 'p_approved')!;
+    expect(mismatch(l, { ...enrollment, status: 'In Review' }, payer)).toContain('In Review');
+    expect(mismatch(l, { ...enrollment, status: 'Loaded' }, payer)).toBe('');
+    expect(mismatch(l, { ...enrollment, status: 'Approved', enrollment_action: 'Termination' }, payer)).not.toBe('');
+    expect(mismatch(l, undefined, payer)).toContain('no SAMPLE Plan enrollment');
+    expect(mismatch(LETTERS.find((x) => x.id === 'p_caqh')!, undefined, payer)).toBe('');
   });
 
   it('keeps words it does not know in an edited template', () => {

@@ -14,7 +14,9 @@ import { EmptyState } from '../../ui/topics';
 import { confirmDiscard, useUnsaved } from '../../ui/unsaved';
 import { OneWho } from '../shared/OneWho';
 import type { Picks } from '../shared/picks';
-import { FIELDS, LETTERS, blanks, fillLetter, loadLetterEdits, saveLetterEdit, type Letter, type LetterId } from './letters';
+import { CopyButton } from '../../ui/CopyButton';
+import { FIELDS, LETTERS, blanks, fillLetter, loadLetterEdits, mismatch, saveLetterEdit, splitSubject, type Letter, type LetterId } from './letters';
+import { AUDIENCES, isEmail } from './templates';
 
 const byName = <T,>(name: (x: T) => string) => (a: T, b: T) => name(a).localeCompare(name(b));
 
@@ -36,7 +38,7 @@ function EditTemplate({ letter, start, own, onClose }: { letter: Letter; start: 
   );
 }
 
-/** Letters to a payer, filled from the record, ready to copy or save as a PDF. The app sends nothing. */
+/** Letters and emails filled from the record, ready to copy or save as a PDF. The app sends nothing. */
 export function LetterWriter({ picks }: { picks: Picks }) {
   const today = todayIso();
   const username = useUsername() ?? '';
@@ -60,22 +62,28 @@ export function LetterWriter({ picks }: { picks: Picks }) {
   const pid = provider?.provider_id ?? '', lid = location?.location_id ?? '';
   const enrollment = useLiveQuery(async () => (pid && lid && payerId ? db.enrollments.get([pid, lid, payerId]) : undefined), [pid, lid, payerId]);
   if (!data) return null;
-  const letter = LETTERS.find((l) => l.id === kind)!;
-  const template = data.edits[kind] ?? letter.body;
-  const key = [kind, pid, lid, payerId].join('|');
+  // A facility alone gets the letters that make sense without a provider.
+  const choices = LETTERS.filter((l) => !facilityOnly || (!isEmail(l) && !l.provider));
+  const letter = choices.find((l) => l.id === kind) ?? choices.find((l) => l.id === 'follow_up')!;
+  const email = isEmail(letter);
+  const template = data.edits[letter.id] ?? letter.body;
+  const key = [letter.id, pid, lid, payerId].join('|');
   const fresh = fillLetter(template, { provider, location, payer, enrollment, username, today });
   const text = typed[key] ?? fresh;
   const ready = facilityOnly ? !!location : !!provider;
   const open = blanks(text);
+  const { subject, message } = email ? splitSubject(text) : { subject: '', message: text };
+  const wrong = ready ? mismatch(letter, enrollment, payer) : '';
+  const address = letter.to === 'provider' ? provider?.caqh_profile?.email?.trim() : letter.to === 'office' ? location?.office_manager_email?.trim() : '';
   const who = provider ? providerName(provider) : location ? locationName(location) : '';
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
-      setMsg('Copied. Paste it into your email or the payer’s portal.');
+      await navigator.clipboard.writeText(message);
+      setMsg(email ? 'Message copied. Paste it into your email.' : 'Copied. Paste it into your email or the payer’s portal.');
     } catch {
       box.current?.select();
-      setMsg(`Clipboard blocked. The letter is selected: press ${copyKeys()}.`);
+      setMsg(`Clipboard blocked. The text is selected: press ${copyKeys()}.`);
     }
   };
   const save = async () => {
@@ -89,23 +97,33 @@ export function LetterWriter({ picks }: { picks: Picks }) {
     <section className="expirations pdf-filler letters" aria-label="Letter writer">
       <OneWho what="Letter" picks={picks} providers={data.providers} locations={data.locations} payers={data.payers} payerId={payerId} onPayer={setPayerId} noPayer="Pick a payer"
         facilityOnly={facilityOnly} onFacilityOnly={setFacilityOnly} onChange={() => setMsg('')}>
-        <button type="button" className="primary" disabled={!ready} onClick={() => void save().catch(() => setMsg('The letter could not be made. Nothing was saved.'))}>Download PDF</button>
+        {email && <button type="button" className="primary" disabled={!ready} onClick={() => void copy()}>Copy message</button>}
+        {!email && <button type="button" className="primary" disabled={!ready} onClick={() => void save().catch(() => setMsg('The letter could not be made. Nothing was saved.'))}>Download PDF</button>}
         {msg && <p role="status" className="exp-msg">{msg}</p>}
       </OneWho>
       <div className="exp-filters">
-        <label>Letter<select className="letter-kind" value={kind} onChange={(e) => { setKind(e.target.value as LetterId); setMsg(''); }}>{LETTERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
+        <label>Template<select className="letter-kind" value={letter.id} onChange={(e) => { setKind(e.target.value as LetterId); setMsg(''); }}>{AUDIENCES.filter((a) => choices.some((l) => l.to === a.id)).map((a) => <optgroup key={a.id} label={a.label}>{choices.filter((l) => l.to === a.id).map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>)}</select></label>
         <button type="button" onClick={() => setEditing(true)}>Edit template</button>
-        {ready && <button type="button" onClick={() => void copy()}>Copy letter</button>}
+        {ready && !email && <button type="button" onClick={() => void copy()}>Copy letter</button>}
         {ready && enrollment && payer && <button type="button" onClick={() => setLogging(true)}>Log as follow-up</button>}
         {ready && typed[key] !== undefined && typed[key] !== fresh && <button type="button" className="quiet" onClick={() => setTyped(({ [key]: _, ...rest }) => rest)}>Start over</button>}
       </div>
-      {!ready ? <EmptyState icon="pen" title="Write a payer in a minute">Pick {facilityOnly ? 'the facility' : 'the provider, the facility'} and the payer above. The letter is filled from your records, and you can change any word before you save it.</EmptyState> : (
+      {!ready ? <EmptyState icon="pen" title="Write a letter or email in a minute">Pick {facilityOnly ? 'the facility' : 'the provider, the facility'} and the payer above. The text is filled from your records, and you can change any word before you save it.</EmptyState> : (
         <>
-          <p className={open.length ? 'warning' : 'hint'}>{open.length ? `Still to fill in: ${open.join(', ')}.` : 'Read it once before you send it. This app sends nothing.'}</p>
-          <textarea ref={box} className="letter-text" aria-label="Letter" rows={30} value={text} onChange={(e) => { setTyped({ ...typed, [key]: e.target.value }); setMsg(''); }} />
+          {email && (
+            <div className="email-fields">
+              {letter.to !== 'other' && <div className="email-line"><span>Send to</span>{address ? <CopyButton label="email address" value={address} /> : <span className="hint">No email on file for {letter.to === 'office' ? 'the office manager' : 'this provider'}</span>}</div>}
+              <div className="email-line"><span>Subject</span><CopyButton label="subject" value={subject} /></div>
+            </div>
+          )}
+          <div className="letter-notes">
+            {wrong && <p className="warning" role="alert">{wrong}</p>}
+            <p className={open.length ? 'warning' : 'hint'}>{open.length ? `Still to fill in: ${open.join(', ')}.` : 'Read it once before you send it. This app sends nothing.'}</p>
+          </div>
+          <textarea ref={box} className="letter-text" aria-label="Letter" rows={email ? 24 : 30} value={text} onChange={(e) => { setTyped({ ...typed, [key]: e.target.value }); setMsg(''); }} />
         </>
       )}
-      {editing && <EditTemplate letter={letter} start={template} own={!!data.edits[kind]} onClose={() => setEditing(false)} />}
+      {editing && <EditTemplate letter={letter} start={template} own={!!data.edits[letter.id]} onClose={() => setEditing(false)} />}
       {logging && enrollment && payer && <FollowUpDialog enrollment={enrollment} payer={payer} who={who} where={location ? locationName(location) : ''} onClose={() => setLogging(false)} />}
     </section>
   );

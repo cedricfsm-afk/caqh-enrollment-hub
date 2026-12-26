@@ -20,7 +20,7 @@ export type FormChoice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find' | 'packe
 export const FORM_CHOICES: { id: FormChoice; label: string; hint: string }[] = [
   { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.' },
   { id: 'packet', label: 'Packet', hint: 'Put forms and documents for a payer into one PDF.' },
-  { id: 'letters', label: 'Letters', hint: 'Letters to a payer, filled from your records.' },
+  { id: 'letters', label: 'Letters & Emails', hint: 'Letters to payers and emails to providers and offices, filled from your records.' },
   { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.' },
   { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.' },
   { id: 'find', label: 'Find a Form', hint: 'Get the form a payer uses to join its network, then fill it here.' },
