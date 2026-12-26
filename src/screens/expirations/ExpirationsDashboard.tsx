@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { db } from '../../core/db/db';
 import { fmtDate, isoDate, todayIso } from '../../core/model/dates';
 import { DateInput } from '../../ui/DateInput';
+import { PickMenu, pickSummary } from '../../ui/PickMenu';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '../../ui/icons';
 import { loadReadinessIndex } from '../../credentialing/readiness/batch';
 import {
@@ -107,17 +108,12 @@ export function ExpirationsDashboard() {
       </div>
 
       <div className="exp-filters">
-        <fieldset className="status-filter"><legend>Credential type</legend>
-          {CREDENTIAL_TYPES.map((t) => (
+        <PickMenu label="Credential type" summary={pickSummary(f.types, -1, { all: 'All', none: 'All' })}
+          tools={f.types.length > 0 && <button type="button" className="link" onClick={() => setF((c) => ({ ...c, types: [] }))}>Show all types</button>}>
+          {() => CREDENTIAL_TYPES.map((t) => (
             <label key={t} className="inline"><input type="checkbox" checked={f.types.includes(t)} onChange={() => toggleType(t)} />{t}</label>
           ))}
-        </fieldset>
-        <label>Window
-          <select value={f.window ?? ''} onChange={(e) => setF((c) => ({ ...c, window: (e.target.value || null) as QueueGroup | null }))}>
-            <option value="">All windows</option>
-            {[...WINDOWS, MISSING_DOCS].map((w) => <option key={w} value={w}>{w}</option>)}
-          </select>
-        </label>
+        </PickMenu>
         <label>Payer
           <select value={f.payer_id} onChange={(e) => setF((c) => ({ ...c, payer_id: e.target.value }))}>
             <option value="">All payers</option>

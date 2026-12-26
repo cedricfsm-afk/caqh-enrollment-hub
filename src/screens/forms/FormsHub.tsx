@@ -18,14 +18,17 @@ const StatusReport = lazy(() => import('../../forms/report/StatusReport').then((
 export type FormChoice = 'report' | 'pdf' | 'sheet' | 'roster' | 'find' | 'packet' | 'letters';
 
 export const FORM_CHOICES: { id: FormChoice; label: string; hint: string }[] = [
-  { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.' },
-  { id: 'packet', label: 'Packet', hint: 'Put forms and documents for a payer into one PDF.' },
-  { id: 'letters', label: 'Letters & Emails', hint: 'Letters to payers and emails to providers and offices, filled from your records.' },
-  { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.' },
-  { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.' },
   { id: 'find', label: 'Find a Form', hint: 'Get the form a payer uses to join its network, then fill it here.' },
+  { id: 'pdf', label: 'PDF Forms', hint: 'Fill a PDF the payer sent you.' },
+  { id: 'sheet', label: 'Payer Spreadsheets', hint: 'Fill an Excel or CSV file the payer sent you.' },
+  { id: 'packet', label: 'Packet', hint: 'Put forms and documents for a payer into one PDF.' },
+  { id: 'letters', label: 'Letters & Emails', hint: 'Letters and emails, filled from your records.' },
+  { id: 'roster', label: 'Roster Export', hint: 'Build a roster from your own data, one layout per payer.' },
   { id: 'report', label: 'Status Report', hint: 'Show a client where every enrollment stands.' },
 ];
+
+/** The choices as the work goes: fill a form, send it, report on it. */
+const GROUPS: FormChoice[][] = [['find', 'pdf', 'sheet'], ['packet', 'letters', 'roster'], ['report']];
 
 /** Everything that makes a file for a payer. A choice stays mounted once opened, so its work survives switching. */
 export function FormsHub({ active = true, choice, onChoice, onFix, closeSignal }: { /** False while another screen covers it. */ active?: boolean; choice: FormChoice; onChoice: (c: FormChoice) => void; onFix: () => void; closeSignal: number }) {
@@ -36,9 +39,13 @@ export function FormsHub({ active = true, choice, onChoice, onFix, closeSignal }
     <section className="forms-hub" aria-label="Forms & Exports">
       <header className="hub-head">
         <h2>Forms &amp; Exports</h2>
-        <div className="seg" role="group" aria-label="What to make">
-          {FORM_CHOICES.map((c) => (
-            <button key={c.id} type="button" aria-pressed={choice === c.id} onClick={() => onChoice(c.id)}>{c.label}</button>
+        <div className="seg-groups" role="group" aria-label="What to make">
+          {GROUPS.map((ids) => (
+            <div key={ids[0]} className="seg">
+              {FORM_CHOICES.filter((c) => ids.includes(c.id)).map((c) => (
+                <button key={c.id} type="button" aria-pressed={choice === c.id} onClick={() => onChoice(c.id)}>{c.label}</button>
+              ))}
+            </div>
           ))}
         </div>
         <span className="hint">{FORM_CHOICES.find((c) => c.id === choice)!.hint}</span>

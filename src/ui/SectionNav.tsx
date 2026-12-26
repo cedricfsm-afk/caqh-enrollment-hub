@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { Disclosure } from './Disclosure';
 
 interface Stop { label: string; target: HTMLElement }
+/** Sections kept together under one button, by their short names (`data-jump`). */
+export interface StopGroup { label: string; stops: string[] }
 
 /**
  * "Jump to" buttons for a long screen. Reads the section labels (`data-jump`) that are really there,
  * so a section that is hidden or added later is never listed wrongly.
+ * With `groups`, each group is one drop-down, so many sections still fit on one line. A section in no group keeps its own button.
  * Put it in the sticky header (`jump-head`) of an element with the class `has-jump`.
  */
-export function SectionNav({ label }: { label: string }) {
+export function SectionNav({ label, groups = [] }: { label: string; groups?: StopGroup[] }) {
   const ref = useRef<HTMLElement>(null);
   const [stops, setStops] = useState<Stop[]>([]);
 
@@ -46,9 +50,15 @@ export function SectionNav({ label }: { label: string }) {
     el.classList.add('jumped');
   };
 
+  const button = (s: Stop, i: number) => <button key={`${s.label}${i}`} type="button" aria-label={`Go to ${s.label}`} onClick={() => go(s.target)}>{s.label}</button>;
+  const grouped = new Set(groups.flatMap((g) => g.stops));
   return (
     <nav ref={ref} className="section-nav" aria-label={label}>
-      {stops.map((s, i) => <button key={`${s.label}${i}`} type="button" aria-label={`Go to ${s.label}`} onClick={() => go(s.target)}>{s.label}</button>)}
+      {groups.map((g) => {
+        const inside = stops.filter((s) => g.stops.includes(s.label));
+        return inside.length > 1 ? <Disclosure key={g.label} label={g.label} align="start">{inside.map(button)}</Disclosure> : inside.map(button);
+      })}
+      {stops.filter((s) => !grouped.has(s.label)).map(button)}
     </nav>
   );
 }

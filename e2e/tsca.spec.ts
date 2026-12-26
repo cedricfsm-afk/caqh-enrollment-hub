@@ -12,7 +12,7 @@ test('TSCA: recognized, mapped from CAQH data, SSN left unmapped, fills', async 
   const page = await ctx.newPage();
   await page.goto('/');
   await setUp(page, 'tsca test pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
   const scr = page.getByRole('region', { name: 'PDF form filler' });

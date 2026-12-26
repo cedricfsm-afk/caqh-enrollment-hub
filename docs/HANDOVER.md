@@ -18,7 +18,7 @@ npm ci           # install the exact library versions
 npm run dev      # start the app, then open the address it prints
 ```
 
-Set any username and passcode, then choose **Data**, **Load Synthetic Sample Data** to get made-up records. Admin HQ is at `/hq/` on the same address.
+Set any username and passcode, then open **Settings** (the gear) and press **Load Synthetic Sample Data** to get made-up records. Admin HQ is at `/hq/` on the same address.
 
 There are no secrets or settings files to ask for.
 

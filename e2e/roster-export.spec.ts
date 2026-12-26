@@ -15,7 +15,7 @@ test('roster preview, CSV export and TSV copy, all local', async ({ browser }) =
   });
   await page.goto('/');
   await setUp(page, 'phase two pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations
 

@@ -14,7 +14,7 @@ test('backup banner, audit diff + revert, CSV, plain-JSON merge, clear all', asy
   });
   await page.goto('/');
   await setUp(page, 'phase six pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click(); // backup + sample tools live in the Data menu
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
   await expect(roster.getByRole('button', { name: /SAMPLE-/ })).toHaveCount(4); // 3 providers, Nguyen at 2 locations

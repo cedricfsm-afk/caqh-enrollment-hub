@@ -42,7 +42,8 @@ test('username, recovery code, forgotten passcode, change passcode, backup with 
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByTestId('workspace')).toBeVisible();
 
-  await data('Load Synthetic Sample Data');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('button', { name: /^Today/ }).click();
   await expect(page.getByText(/Hello, Maria/)).toBeVisible();
   await shot('3-today');

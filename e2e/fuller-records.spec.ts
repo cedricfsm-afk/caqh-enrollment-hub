@@ -7,7 +7,7 @@ const shot = async (page: Page, name: string) => { if (process.env.SHOTS) await 
 test('claims, references, courses, privileges, monthly license check and appeal deadline', async ({ page }) => {
   await page.goto('/');
   await setUp(page, 'test-passcode-1');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Rivera/ }).click();
 

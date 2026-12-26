@@ -12,7 +12,7 @@ test('import existing enrollments from a CSV file, then undo it; add payers from
   });
   await page.goto('/');
   await setUp(page, 'enroll import pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Rivera/ }).click();
   const cigna = page.getByRole('checkbox', { name: 'Enroll in Cigna' });

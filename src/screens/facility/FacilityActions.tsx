@@ -5,6 +5,7 @@ import { db } from '../../core/db/db';
 import { deleteLocation, upsert } from '../../core/db/repo';
 import { fmtDate } from '../../core/model/dates';
 import { isTerminated, type Location } from '../../core/model/types';
+import { Disclosure } from '../../ui/Disclosure';
 import { Modal } from '../../ui/Modal';
 import { terminateLocation } from '../shared/terminate';
 import { TerminateForm } from '../shared/TerminateForm';
@@ -24,10 +25,11 @@ export function FacilityActions({ location }: { location: Location }) {
   return (
     <div className="provider-actions">
       {terminated && <span className="badge bad" data-testid="facility-terminated">Terminated {fmtDate(location.termination_date ?? '')}</span>}
-      {terminated
-        ? <button type="button" onClick={() => void upsert('locations', { ...location, status: 'Active', termination_date: '' }, 'ui')}>Reactivate</button>
-        : <button type="button" onClick={() => setMode('terminate')}>Terminate</button>}
-      <button type="button" className="danger-quiet" onClick={() => setMode('delete')}>Delete</button>
+      {terminated && <button type="button" onClick={() => void upsert('locations', { ...location, status: 'Active', termination_date: '' }, 'ui')}>Reactivate</button>}
+      <Disclosure label="More">
+        {!terminated && <button type="button" onClick={() => setMode('terminate')}>Terminate</button>}
+        <button type="button" className="danger-quiet" onClick={() => setMode('delete')}>Delete</button>
+      </Disclosure>
       {mode === 'terminate' && (
         <TerminateForm scope={{ kind: 'location', id }} name={name} onCancel={() => setMode(null)}
           hint="Left out of active rosters, Today and Expirations. Its providers stay active."

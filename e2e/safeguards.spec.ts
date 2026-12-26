@@ -34,6 +34,7 @@ test('first-run card ticks itself off; a form lists its defaults; terminating li
 
   await page.getByRole('button', { name: 'Provider Info', exact: true }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Rivera/ }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Terminate', exact: true }).click();
   const form = page.getByRole('form', { name: 'Terminate provider' });
   await expect(form.getByRole('group', { name: 'Live enrollments to end' }).getByRole('checkbox').first()).toBeChecked();

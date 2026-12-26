@@ -4,7 +4,9 @@ import { useRemembered } from '../../ui/remember';
 import { ChevronDown, ChevronRight, PlusIcon } from '../../ui/icons';
 
 interface Props {
-  providers: Provider[]; selectedId: string; onSelect: (id: string) => void; onAdd: () => void;
+  providers: Provider[]; selectedId: string; onSelect: (id: string, /** The group the row was under. */ locationId?: string) => void; onAdd: () => void;
+  /** The open location: of a provider listed twice, only the row under it is marked. */
+  locationId?: string;
   /** Used to group providers under their Facility/Group locations. */
   locations?: Location[];
   assignments?: Assignment[];
@@ -16,7 +18,7 @@ const UNASSIGNED = '__unassigned__';
 const locName = (l: Location) => l.service_location_name || l.group_name || 'Untitled location';
 
 export function RosterSidebar({
-  providers, selectedId, onSelect, onAdd, locations = [], assignments = [], duplicateCount = 0, onResolveDuplicates,
+  providers, selectedId, locationId = '', onSelect, onAdd, locations = [], assignments = [], duplicateCount = 0, onResolveDuplicates,
 }: Props) {
   const [q, setQ] = useRemembered('roster.q', '');
   const [showTerminated, setShowTerminated] = useRemembered('roster.terminated', false);
@@ -48,6 +50,8 @@ export function RosterSidebar({
     return out;
   }, [providers, locations, assignments, q, showTerminated]);
 
+  const listedHere = groups.some((g) => g.id === locationId && g.list.some((p) => p.provider_id === selectedId));
+
   const toggle = (id: string) => setCollapsed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
@@ -73,10 +77,11 @@ export function RosterSidebar({
             {open && (
               <ul>
                 {g.list.map((p) => {
-                  const cls = ['row', p.provider_id === selectedId ? 'selected' : '', isTerminated(p) ? 'terminated' : ''].filter(Boolean).join(' ');
+                  const current = p.provider_id === selectedId && (!listedHere || g.id === locationId);
+                  const cls = ['row', current ? 'selected' : '', isTerminated(p) ? 'terminated' : ''].filter(Boolean).join(' ');
                   return (
                     <li key={p.provider_id}>
-                      <button type="button" className={cls} aria-current={p.provider_id === selectedId} onClick={() => onSelect(p.provider_id)}>
+                      <button type="button" className={cls} aria-current={current} onClick={() => onSelect(p.provider_id, g.id === UNASSIGNED ? undefined : g.id)}>
                         <span className="name">{[p.legal_last_name, p.legal_first_name].filter(Boolean).join(', ') || 'Unnamed provider'}{p.degree && <span className="title">, {p.degree}</span>}</span>
                         <span className="sub">NPI {p.individual_npi || '—'}{isTerminated(p) && ' · Terminated'}</span>
                       </button>

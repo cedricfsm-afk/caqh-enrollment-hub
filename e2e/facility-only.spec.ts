@@ -6,7 +6,7 @@ import { setUp } from './setup';
 test('fills a PDF and a spreadsheet for facilities, with no provider picked', async ({ page }) => {
   await page.goto('/');
   await setUp(page, 'facility only pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
 

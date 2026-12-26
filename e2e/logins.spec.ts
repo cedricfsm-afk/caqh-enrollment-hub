@@ -6,7 +6,7 @@ test('logins: save, find from the provider, show, copy, edit, delete and undo', 
   await page.clock.install();
   await page.goto('/');
   await setUp(page, 'logins pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Okafor/ }).click();
   await page.getByRole('region', { name: 'Provider details' }).getByRole('button', { name: 'Logins' }).click();

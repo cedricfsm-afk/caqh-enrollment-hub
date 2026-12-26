@@ -43,7 +43,6 @@ interface Props {
   onImportLocations: () => void;
   onImportEnrollments: () => void;
   onImportPayers: () => void;
-  onSample: () => void;
   onBackup: () => void;
   onAutoBackup: () => void;
   onRestore: () => void;
@@ -94,19 +93,12 @@ export function TopBar(p: Props) {
             </button>
           </Disclosure>
           <Disclosure label="Data" icon={<DatabaseIcon />} className={p.view === 'audit' ? 'menu-current' : ''}>
-            <span className="menu-head">History</span>
-            <button type="button" aria-current={p.view === 'audit' ? 'page' : undefined} onClick={() => p.onView('audit')}>Audit Log</button>
-            <hr />
-            <span className="menu-head">Backup</span>
             <button type="button" onClick={p.onAutoBackup}>Automatic Backups</button>
             <button type="button" onClick={p.onBackup}>Export Encrypted Backup</button>
             <button type="button" onClick={p.onRestore}>Restore Backup</button>
             <hr />
-            <span className="menu-head">Team</span>
+            <button type="button" aria-current={p.view === 'audit' ? 'page' : undefined} onClick={() => p.onView('audit')}>Audit Log</button>
             <button type="button" onClick={p.onSendStatus}>Send Status to HQ</button>
-            <hr />
-            <span className="menu-head">Testing</span>
-            <button type="button" onClick={p.onSample}>Load Synthetic Sample Data</button>
           </Disclosure>
           <span className="divider" aria-hidden="true" />
           {username && <span className="username" title={username}>{username}</span>}

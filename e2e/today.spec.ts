@@ -12,7 +12,7 @@ test('Today: chase a payer, check exclusions, use an out-of-state license, send 
   page.on('request', (r) => { if (!/^(http:\/\/localhost:4173|blob:|data:)/.test(r.url())) outside.push(r.url()); });
   await page.goto('/');
   await setUp(page, 'test-passcode-1');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await expect(tab(page, /Today/)).toContainText(/\d/);
 

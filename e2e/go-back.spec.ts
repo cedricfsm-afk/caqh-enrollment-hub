@@ -8,13 +8,14 @@ test('Back returns to the same spot, also with the browser button, after a lock 
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto('/');
   await setUp(page, 'going back pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   const roster = page.getByRole('navigation', { name: 'Provider roster' });
   await roster.getByRole('button', { name: /SAMPLE-Okafor/ }).click();
   // The sample data arrives in steps. What lands above the spot later would change its number.
   await expect(page.locator('.setup-card li.done').filter({ hasText: 'Import existing enrollments' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('provider-state')).toContainText('Enrollments:');
+  await page.getByRole('button', { name: 'Education & work' }).click();
   await page.getByRole('button', { name: 'Go to Work history' }).click();
   const heading = page.getByRole('heading', { level: 2, name: /SAMPLE-Okafor/ });
   await expect.poll(() => top(page, '.center')).toBeGreaterThan(400);
@@ -65,7 +66,7 @@ test('Back returns to the same spot, also with the browser button, after a lock 
 test('leaving a box with the browser Back saves what was typed', async ({ page }) => {
   await page.goto('/');
   await setUp(page, 'going back pass');
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Load Synthetic Sample Data' }).click();
   await tab(page, 'Expirations').click();
   await tab(page, 'Provider Info').click();
