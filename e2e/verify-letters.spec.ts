@@ -41,7 +41,7 @@ test('writes a letter from the record, and keeps an edited template', async ({ p
   await page.getByRole('region', { name: 'Get started' }).getByRole('button', { name: 'Load sample data' }).click();
   await page.getByRole('navigation', { name: 'Provider roster' }).getByRole('button', { name: /SAMPLE-Rivera/ }).click();
   await page.getByRole('button', { name: 'Forms & Exports', exact: true }).click();
-  await page.getByRole('button', { name: 'Letters', exact: true }).click();
+  await page.getByRole('button', { name: 'Letters & Emails', exact: true }).click();
   const letters = page.getByRole('region', { name: 'Letter writer' });
   await letters.getByRole('combobox', { name: 'Provider' }).selectOption('sample-prov-1');
   await letters.getByRole('combobox', { name: 'Group / Facility' }).selectOption('sample-loc-1');
@@ -56,13 +56,23 @@ test('writes a letter from the record, and keeps an edited template', async ({ p
   await expect(text).toHaveValue(/^Hello Aetna, about .*SAMPLE-Rivera/);
   await text.fill('My own words.');
   // Looking at another letter does not lose what was typed.
-  await letters.getByRole('combobox', { name: 'Letter' }).selectOption('denial');
+  await letters.getByRole('combobox', { name: 'Template' }).selectOption('denial');
   await expect(text).toHaveValue(/reconsider the denial/);
   await expect(letters.getByText(/Still to fill in: .*reason in the denial letter/)).toBeVisible();
-  await letters.getByRole('combobox', { name: 'Letter' }).selectOption('follow_up');
+  await letters.getByRole('combobox', { name: 'Template' }).selectOption('follow_up');
   await expect(text).toHaveValue('My own words.');
   await letters.getByRole('button', { name: 'Start over' }).click();
   await expect(text).toHaveValue(/^Hello Aetna/);
+
+  // An email has its own subject, and warns when the enrollment does not match what it says.
+  await letters.getByRole('combobox', { name: 'Template' }).selectOption('p_denied');
+  await expect(letters.getByTestId('copy-subject')).toHaveText('Aetna did not approve your application');
+  await expect(letters.getByRole('alert')).toBeVisible();
+  await expect(letters.getByRole('button', { name: 'Copy message' })).toBeEnabled();
+  await letters.getByRole('button', { name: 'Group / Facility only' }).click();
+  await expect(letters.getByRole('combobox', { name: 'Template' })).toHaveValue('follow_up');
+  await letters.getByRole('button', { name: 'Provider', exact: true }).click();
+  await letters.getByRole('combobox', { name: 'Template' }).selectOption('follow_up');
 
   const [out] = await Promise.all([page.waitForEvent('download'), letters.getByRole('button', { name: 'Download PDF' }).click()]);
   expect(out.suggestedFilename()).toMatch(/SAMPLE-Rivera.*Follow-Up.*Aetna.*\.pdf$/);

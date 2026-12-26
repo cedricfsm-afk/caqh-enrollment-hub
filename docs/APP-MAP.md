@@ -30,7 +30,7 @@ An automatic test (`tests/build/app-map.test.ts`) fails when a tab, database tab
 |---|---|---|
 | **PDF Forms** | A payer's own PDF, filled in | `src/forms/pdf/` |
 | **Packet** | One PDF with a cover sheet, forms and documents | `src/forms/packet/` |
-| **Letters** | Letters to a payer, filled from the record | `src/forms/letters/` |
+| **Letters & Emails** | Letters to payers and emails to providers, offices and references, filled from the record | `src/forms/letters/` |
 | **Payer Spreadsheets** | A payer's own Excel or CSV file, filled in | `src/forms/sheet/` |
 | **Roster Export** | A roster from the app's own data, one layout per payer | `src/forms/roster/` |
 | **Find a Form** | Links to payers' official forms | `src/forms/finder/` |
@@ -121,7 +121,7 @@ The app starts at `src/main.tsx`, which opens `src/App.tsx` (setup, lock or unlo
 | `src/forms/sheet/` | Payer Spreadsheets |
 | `src/forms/roster/` | Roster Export. Columns and payer layouts are in `src/forms/roster/presets.ts` |
 | `src/forms/packet/` | Packet |
-| `src/forms/letters/` | Letters |
+| `src/forms/letters/` | Letters & Emails |
 | `src/forms/finder/` | Find a Form. The list of links is in `src/forms/finder/catalog.ts` |
 | `src/forms/report/` | Status Report |
 | `src/forms/shared/` | Picking who a form is for |
@@ -196,7 +196,7 @@ Admin HQ has its own database, set up in `src/hq/db.ts`.
 | What makes an enrollment BLOCKED | `src/credentialing/readiness/engine.ts` |
 | Documents a provider type needs | `src/credentialing/checklists/catalog.ts` |
 | Documents a facility type needs | `src/credentialing/checklists/facilities.ts` |
-| A letter's wording | `src/forms/letters/letters.ts` |
+| A letter's or email's wording | `src/forms/letters/templates.ts` |
 | A link in Find a Form | `src/forms/finder/catalog.ts` |
 | The CAQH reader, when CAQH changes its PDF | `src/imports/caqh/parser/` |
 | Colors and spacing | `src/styles.css` |
