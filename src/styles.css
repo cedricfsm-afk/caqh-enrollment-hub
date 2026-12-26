@@ -969,3 +969,4 @@ section.today { gap: var(--s3); } .today .card { padding: var(--s3) var(--s4); }
 .gate .agree { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
 .gate .agree label { display: inline-flex; align-items: center; gap: 6px; }
 .error-screen { justify-items: stretch; } .error-screen summary { cursor: pointer; } .error-screen details > * + * { margin-top: var(--s2); }
+.gate .agree .link { padding-inline: 0; }
