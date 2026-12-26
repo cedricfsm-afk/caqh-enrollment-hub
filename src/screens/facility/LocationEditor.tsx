@@ -12,6 +12,9 @@ import { SectionNav } from '../../ui/SectionNav';
 import { CardTitle } from '../../ui/topics';
 import { OwnershipEditor } from './OwnershipEditor';
 import { changedGroupFields, copyTargets, type CopyTarget } from './copy-group';
+import { changeInEdit, whoToTell } from '../../credentialing/changes/rules';
+import { ReportChangeDialog } from '../../credentialing/changes/ReportChangeDialog';
+import { todayIso } from '../../core/model/dates';
 import { CopyToLocations } from './CopyToLocations';
 import { DateInput } from '../../ui/DateInput';
 import { DefaultTag } from '../../ui/DefaultTag';
@@ -46,7 +49,8 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
   const [conflicts, setConflicts] = useState<{ list: FillConflict[]; patch: Record<string, string> } | null>(null);
   const [filled, setFilled] = useState('');
   const [offer, setOffer] = useState<{ saved: Location; targets: CopyTarget[] } | null>(null);
-  useUnsaved(!offer && JSON.stringify(draft) !== JSON.stringify(location));
+  const [report, setReport] = useState<{ location: Location; kind: string; what: string } | null>(null);
+  useUnsaved(!offer && !report && JSON.stringify(draft) !== JSON.stringify(location));
   const cancel = () => { if (confirmDiscard()) onClose(); };
   const saved = useLiveQuery(async () => !!(await db.locations.get(location.location_id)), [location.location_id]);
   const providers = useLiveQuery(() => db.providers.toArray(), []) ?? [];
@@ -77,7 +81,12 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
     const before = await db.locations.get(next.location_id);
     await upsert('locations', next, 'ui');
     const targets = before ? copyTargets(next, changedGroupFields(before, next), await db.locations.toArray()) : [];
-    if (targets.length) setOffer({ saved: next, targets }); else onClose();
+    const change = before && changeInEdit(before, next);
+    const tell = change && whoToTell({ location: next }, change.kind, todayIso(), {
+      providers, locations: await db.locations.toArray(), enrollments: await db.enrollments.toArray(), payers: await db.payers.toArray(),
+    }).some((n) => n.id !== 'nppes');
+    if (tell) setReport({ location: next, ...change });
+    if (targets.length) setOffer({ saved: next, targets }); else if (!tell) onClose();
   }
 
   const field = (f: FieldDef<Location>) => {
@@ -119,7 +128,8 @@ export function LocationEditor({ location, onClose }: { location: Location; onCl
       );
   };
 
-  if (offer) return <CopyToLocations saved={offer.saved} targets={offer.targets} onClose={onClose} />;
+  if (offer) return <CopyToLocations saved={offer.saved} targets={offer.targets} onClose={() => (report ? setOffer(null) : onClose())} />;
+  if (report) return <ReportChangeDialog start={{ location_id: report.location.location_id, kind: report.kind, what: report.what }} saved onClose={onClose} />;
   return (
     <Modal label="Edit location" onClose={cancel} className="wide has-jump form-modal"
       onSubmit={(e) => { e.preventDefault(); void save(); }}>

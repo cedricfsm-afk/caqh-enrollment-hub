@@ -34,7 +34,7 @@ export interface StoredFile {
   mime: string;
   size: number; // bytes
   added_at: string; // ISO
-  /** Set on a payer's welcome letter: the enrollment it is for. The owner is the provider. */
+  /** Set on a payer's welcome letter: the enrollment it is for. The owner is the provider. On a contract or fee schedule the owner is the facility. */
   enrollment?: { location_id: string; payer_id: string };
 }
 export interface StoredBlob { file_id: string; bytes: Uint8Array }
@@ -416,6 +416,8 @@ export interface Provider {
   /** Newest first. Missing on older records. */
   exclusion_checks?: ExclusionCheck[];
   verifications?: Verification[];
+  /** Changes payers must be told about, newest first. */
+  changes?: RecordChange[];
   field_confidence: Record<string, Confidence>;
 }
 
@@ -506,6 +508,53 @@ export interface Location {
   medicare_revalidation_due?: string; // YYYY-MM-DD
   /** Newest first. Covers the group and its owners. */
   exclusion_checks?: ExclusionCheck[];
+  /** Changes payers must be told about, newest first. */
+  changes?: RecordChange[];
+  /** The group's contract and payment setup with each payer: payer id → setup. Kept on one location of the group: see contracts/setup.ts. */
+  payer_setup?: Record<string, PayerSetup>;
+}
+
+/** Someone to tell about a change, and by when. */
+export interface ChangeNotice {
+  /** A payer id, or 'nppes' / 'caqh'. */
+  id: string;
+  /** Its name on the day this was made. */
+  name: string;
+  due: string; // YYYY-MM-DD
+  told_on: string; // YYYY-MM-DD, '' = not yet
+  reference: string;
+}
+/** A change to a provider or facility that others must be told about. */
+export interface RecordChange {
+  id: string;
+  /** See CHANGE_KINDS (src/credentialing/changes/rules.ts). */
+  kind: string;
+  what: string;
+  happened_on: string; // YYYY-MM-DD
+  notices: ChangeNotice[];
+}
+
+export const CONTRACT_STATUSES = ['Requested', 'In Review', 'Signed', 'Ended', 'Not Needed'] as const;
+export type ContractStatus = '' | (typeof CONTRACT_STATUSES)[number];
+export const SETUP_STATUSES = ['Sent', 'Active', 'Not Needed'] as const;
+/** '' = not started. */
+export type SetupStatus = '' | (typeof SETUP_STATUSES)[number];
+/** What a group has in place with one payer, apart from its providers' enrollments. */
+export interface PayerSetup {
+  contract: ContractStatus;
+  effective: string; // YYYY-MM-DD
+  /** When it ends, renews, or notice is due. */
+  renewal: string; // YYYY-MM-DD
+  fee_schedule: string;
+  /** Payments by bank transfer. */
+  eft: SetupStatus;
+  /** Payment details by file. */
+  era: SetupStatus;
+  /** Claims by file. */
+  edi: SetupStatus;
+  /** The ID claims are sent to. */
+  claims_id: string;
+  notes: string;
 }
 
 export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
@@ -534,6 +583,8 @@ export interface Assignment {
   accepting_new_patients: YesNo;
   location_effective_date: string;
   location_status: string;
+  /** The day the provider starts seeing patients here. Missing on older records. */
+  first_day?: string; // YYYY-MM-DD
 }
 
 export interface Enrollment {
@@ -627,6 +678,8 @@ export interface Payer {
   follow_up_days?: number;
   /** Days between checks of the payer's provider directory. 0 = not checked. Missing = see directoryDays. */
   directory_days?: number;
+  /** Days this payer gives to report a change. Missing = 30. Medicare has its own rule: see changes/rules.ts. */
+  change_days?: number;
   /** Documents this payer asks for, on top of the app's own rules. */
   required_docs?: string[];
   /** This payer's edited roster layout. Missing = the template's columns. */

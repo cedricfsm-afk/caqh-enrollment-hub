@@ -1,12 +1,15 @@
 import { providerName } from '../../core/model/names';
 import { addDays, todayIso } from '../../core/model/dates';
-import { isTerminated, type Enrollment, type Location, type Payer, type Provider } from '../../core/model/types';
+import { isTerminated, type Assignment, type Enrollment, type Location, type Payer, type Provider } from '../../core/model/types';
 import { daysWaiting, followUpDays, isApproved, isOpen, isRenewing, recredDue } from '../enrollments/lifecycle';
 import { type ExpirationItem, type RenewalStatus } from '../expirations/items';
 import { openMatches } from '../checks/exclusions';
 import { daysUntil } from '../readiness/engine';
+import { openChanges } from '../changes/rules';
+import { START_LEAD_DAYS, notReady } from '../enrollments/start';
+import type { OwnTask } from './own';
 
-export const TASK_TYPES = ['Exclusion match', 'Follow up', 'Fix denial', 'Send packet', 'Payer renewal', 'Expiring credential', 'Finish record'] as const;
+export const TASK_TYPES = ['Exclusion match', 'Follow up', 'Fix denial', 'Send packet', 'Payer renewal', 'Expiring credential', 'Finish record', 'Report change', 'Start date', 'My task'] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 export interface Task {
@@ -32,6 +35,10 @@ export interface Task {
 /** Payer renewals show this many days ahead: Medicare takes them up to 7 months early, most plans ask about 4 months out. */
 export const RENEWAL_LEAD_DAYS = 120;
 export const CREDENTIAL_LEAD_DAYS = 30;
+/** Longer than for a license: leaving or changing a contract often needs notice. */
+export const CONTRACT_LEAD_DAYS = 90;
+/** A start date that passed this long ago is no longer news. */
+const START_PAST_DAYS = 30;
 const SOON_DAYS = 7;
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -48,6 +55,10 @@ export interface TodayInput {
   /** From collectExpirations. */
   expirations: ExpirationItem[];
   renewals: Record<string, RenewalStatus>;
+  /** For start dates. */
+  assignments?: Assignment[];
+  /** Tasks the user typed in. Never passed when making a file for HQ. */
+  own?: OwnTask[];
 }
 
 /** One list of what needs a person, across every provider. At most one task per enrollment: the most pressing. */
@@ -99,14 +110,14 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
   }
 
   for (const i of s.expirations) {
-    if (i.days === null || i.days > CREDENTIAL_LEAD_DAYS || s.renewals[i.id] === 'Updated') continue;
+    if (i.days === null || i.days > (i.type === 'Payer Contract' ? CONTRACT_LEAD_DAYS : CREDENTIAL_LEAD_DAYS) || s.renewals[i.id] === 'Updated') continue;
     // Provider-level payer renewals are listed from the enrollment above; the group's own one is not.
     if (i.type === 'Payer Renewal' && i.provider_id) continue;
     const status = s.renewals[i.id];
     out.push({
       id: i.id, type: i.type === 'Payer Renewal' ? 'Payer renewal' : 'Expiring credential', due: i.due, when: 'now', provider_id: i.provider_id, location_id: i.location_id, payer_id: null,
       who: i.owner, what: i.type === 'Document' ? i.detail : i.type, where: i.type === 'Document' ? '' : i.detail,
-      why: `${expiryWords(i.days)}${status && status !== 'Not Started' ? ` · renewal ${status.toLowerCase()}` : ''}`,
+      why: `${i.type === 'Payer Contract' ? `Renewal ${dueWords(i.days)}` : expiryWords(i.days)}${status && status !== 'Not Started' ? ` · renewal ${status.toLowerCase()}` : ''}`,
       waiting: null, owner: '',
     });
   }
@@ -115,6 +126,30 @@ export function todayTasks(s: TodayInput, today = todayIso()): Task[] {
       id: `excl|${m.id}|${m.check.id}`, type: 'Exclusion match', due: '', when: 'now', provider_id: m.owner === 'provider' ? m.id : null, location_id: m.owner === 'location' ? m.id : null,
       payer_id: null, who: m.name, what: m.check.list, where: '', why: `${plural(m.check.matches.length, 'possible match').replace('matchs', 'matches')} to look at`, waiting: null, owner: '',
     });
+  }
+  const blank = { provider_id: null, location_id: null, payer_id: null, where: '', waiting: null, owner: '' };
+  for (const c of openChanges(s.providers, s.locations)) {
+    const n = c.pending.length;
+    out.push({
+      ...blank, id: `change|${c.change.id}`, type: 'Report change', due: c.due, when: 'now', provider_id: c.provider_id, location_id: c.location_id,
+      who: c.who, what: n === 1 ? c.pending[0].name : `${n} to tell`, why: `${c.label}, ${dueWords(daysUntil(c.due, today))}`,
+    });
+  }
+  for (const a of s.assignments ?? []) {
+    const p = prov.get(a.provider_id), l = loc.get(a.location_id);
+    const d = a.first_day ? daysUntil(a.first_day, today) : null;
+    if (!p || !l || isTerminated(l) || d === null || d > START_LEAD_DAYS || d < -START_PAST_DAYS) continue;
+    const late = notReady(a, s.enrollments, s.payers);
+    if (!late.length) continue;
+    out.push({
+      ...blank, id: `start|${a.provider_id}|${a.location_id}`, type: 'Start date', due: a.first_day!, when: 'now', provider_id: p.provider_id, location_id: l.location_id,
+      who: providerName(p), what: late.length === 1 ? late[0].name : `${late.length} payers`, where: locationName(l), why: `Not ready by the first day: ${late.map((x) => x.name).join(', ')}`,
+    });
+  }
+  for (const t of s.own ?? []) {
+    if (t.due > soonEnd) continue;
+    const p = t.provider_id ? all.get(t.provider_id) : undefined;
+    out.push({ ...blank, id: `own|${t.id}`, type: 'My task', due: t.due, when: t.due > today ? 'soon' : 'now', provider_id: p?.provider_id ?? null, who: p ? providerName(p) : '', what: t.text, why: t.due ? dueWords(daysUntil(t.due, today)) : '' });
   }
   const urgent = (t: Task) => (t.type === 'Exclusion match' ? 0 : 1);
   const rank = (t: Task) => (t.when === 'now' ? 0 : 1);

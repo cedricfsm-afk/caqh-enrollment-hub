@@ -3,6 +3,7 @@ import { normState } from '../../core/db/payers';
 import { upsert } from '../../core/db/repo';
 import { db } from '../../core/db/db';
 import { followUpDays, recredMonths } from '../../credentialing/enrollments/lifecycle';
+import { changeDays } from '../../credentialing/changes/rules';
 import { directoryDays } from '../payers/directory';
 import { DOC_TYPES, type Payer } from '../../core/model/types';
 import { Modal } from '../../ui/Modal';
@@ -12,16 +13,17 @@ import { confirmDiscard, useUnsaved } from '../../ui/unsaved';
 export function PayerSettings({ payer: p, onClose }: { payer: Payer; onClose: () => void }) {
   const start = {
     phone: p.phone ?? '', portal_url: p.portal_url ?? '', state: p.state ?? '', submission_channel: p.submission_channel ?? '', notes: p.notes ?? '',
-    months: String(recredMonths(p)), days: String(followUpDays(p)), directory: String(directoryDays(p)), docs: p.required_docs ?? [],
+    months: String(recredMonths(p)), days: String(followUpDays(p)), directory: String(directoryDays(p)), change: String(changeDays(p)), docs: p.required_docs ?? [],
   };
   const [f, setF] = useState(start);
   useUnsaved(JSON.stringify(f) !== JSON.stringify(start));
   const close = () => { if (confirmDiscard()) onClose(); };
   const set = (patch: Partial<typeof f>) => setF((c) => ({ ...c, ...patch }));
   const months = Number(f.months), days = Number(f.days), directory = f.directory.trim() ? Number(f.directory) : NaN;
+  const change = Number(f.change);
   const badUrl = f.portal_url.trim() !== '' && !/^https?:\/\/\S+$/i.test(f.portal_url.trim());
   const badState = f.state.trim() !== '' && !normState(f.state);
-  const bad = badUrl || badState || !Number.isInteger(months) || months < 1 || months > 120 || !Number.isInteger(days) || days < 1 || days > 365 || !Number.isInteger(directory) || directory < 0 || directory > 365;
+  const bad = badUrl || badState || !Number.isInteger(months) || months < 1 || months > 120 || !Number.isInteger(days) || days < 1 || days > 365 || !Number.isInteger(directory) || directory < 0 || directory > 365 || !Number.isInteger(change) || change < 1 || change > 365;
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (bad) return;
@@ -34,6 +36,7 @@ export function PayerSettings({ payer: p, onClose }: { payer: Payer; onClose: ()
     if (months !== recredMonths(p)) next.recred_months = months;
     if (days !== followUpDays(p)) next.follow_up_days = days;
     if (directory !== directoryDays(p)) next.directory_days = directory;
+    if (change !== changeDays(p)) next.change_days = change;
     await upsert('payers', next, 'ui');
     onClose();
   }
@@ -49,6 +52,7 @@ export function PayerSettings({ payer: p, onClose }: { payer: Payer; onClose: ()
         <label>Months between renewals<input type="number" min={1} max={120} value={f.months} onChange={(e) => set({ months: e.target.value })} /></label>
         <label>Days before each follow-up<input type="number" min={1} max={365} value={f.days} onChange={(e) => set({ days: e.target.value })} /></label>
         <label>Days between directory checks (0 = never)<input type="number" min={0} max={365} value={f.directory} onChange={(e) => set({ directory: e.target.value })} /></label>
+        {p.payer_id !== 'medicare' && <label>Days to report a change<input type="number" min={1} max={365} value={f.change} onChange={(e) => set({ change: e.target.value })} /></label>}
       </div>
       <label>Notes<input value={f.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
       <fieldset className="tick-list">

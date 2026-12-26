@@ -40,6 +40,11 @@ export async function updateStoredDate(item: ExpirationItem, date: string): Prom
     const l = await db.locations.get(item.location_id!);
     if (!l) return;
     await upsert('locations', { ...l, [src.field]: date }, 'ui');
+  } else if (src.kind === 'contract') {
+    const l = await db.locations.get(item.location_id!);
+    const cur = l?.payer_setup?.[src.payer_id];
+    if (!l || !cur) return;
+    await upsert('locations', { ...l, payer_setup: { ...l.payer_setup, [src.payer_id]: { ...cur, renewal: date } } }, 'ui');
   } else if (src.kind === 'enrollment') {
     const e = await db.enrollments.get([item.provider_id!, src.location_id, src.payer_id]);
     if (!e) return;

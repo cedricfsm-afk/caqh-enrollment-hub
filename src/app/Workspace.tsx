@@ -145,7 +145,7 @@ export function Workspace() {
       )}
       {view === 'forms' ? null : view !== 'workspace' ? (
         <main className="view">
-          {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} onDirectory={() => leave(() => { preset(PAYERS_TAB, 'directory'); go({ view: 'payers' }, { top: true }); })} />
+          {view === 'today' ? <TodayView tasks={tasks} onOpen={openTarget} onPayers={(tab) => leave(() => { preset(PAYERS_TAB, tab); go({ view: 'payers' }, { top: true }); })} />
             : view === 'expirations' ? <ExpirationsDashboard />
             : view === 'logins' ? <LoginsView onOpenProvider={(id) => go({ view: 'workspace', providerId: id }, { top: true })} onAddProvider={addProvider} />
             : view === 'payers' ? <PayersView onOpen={openTarget} />
