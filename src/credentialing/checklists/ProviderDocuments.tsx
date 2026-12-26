@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { upsert } from '../../core/db/repo';
 import { DOC_TYPES, GROUP_DOC_TYPES, type Provider } from '../../core/model/types';
 import { filesOf } from '../documents/store';
+import { WelcomeLetters } from '../documents/WelcomeLetters';
 import { DocumentsChecklist } from './DocumentsChecklist';
 import { ChecklistEditor } from './ChecklistEditor';
 import { PROVIDER_TYPES, guessType } from './catalog';
@@ -43,7 +44,7 @@ export function ProviderDocuments({ provider: p }: { provider: Provider }) {
             {!list && <span className="hint">Set the type to see which documents this provider needs.</span>}
           </div>
         )}
-        foot={tucked.length > 0 && <button type="button" className="quiet" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'Hide other documents' : `Show ${tucked.length} other documents`}</button>} />
+        foot={<>{tucked.length > 0 && <button type="button" className="quiet" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'Hide other documents' : `Show ${tucked.length} other documents`}</button>}<WelcomeLetters providerId={p.provider_id} /></>} />
       {editing && list && <ChecklistEditor type={list} onClose={() => setEditing(false)} />}
     </>
   );

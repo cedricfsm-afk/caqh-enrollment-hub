@@ -7,7 +7,9 @@ export const MB = 1024 * 1024;
 /** One file. Scans are well under this; more would slow down every backup. */
 export const MAX_FILE = 20 * MB;
 
-export type FileOwner = Pick<StoredFile, 'owner_type' | 'owner_id'>;
+/** `enrollment` is set for a welcome letter only. */
+export type FileOwner = Pick<StoredFile, 'owner_type' | 'owner_id' | 'enrollment'>;
+export const WELCOME_LETTER = 'Welcome Letter';
 
 /** From the name, not from what the file says it is: only these three are ever shown inside the app. */
 export function mimeOf(name: string): string {
@@ -26,7 +28,7 @@ export function fileProblem(f: { name: string; size: number }): string {
   return '';
 }
 
-/** Keeps a file, encrypted, and ticks its document as on file. Both or neither. */
+/** Keeps a file, encrypted, and ticks its document as on file. Both or neither. A welcome letter is on no checklist, so it ticks nothing. */
 export async function attachFile(owner: FileOwner, doc_type: string, file_name: string, bytes: Uint8Array): Promise<StoredFile> {
   const problem = fileProblem({ name: file_name, size: bytes.length });
   if (problem) throw new Error(problem);
@@ -38,6 +40,7 @@ export async function attachFile(owner: FileOwner, doc_type: string, file_name: 
   await db.transaction('rw', [db.doc_files, db.doc_blobs, db.providers, db.locations, db.audit_log], async () => {
     await db.doc_blobs.add({ file_id: file.file_id, bytes });
     await upsert('doc_files', file, 'ui');
+    if (owner.enrollment) return;
     if (owner.owner_type === 'provider') {
       const p = await db.providers.get(owner.owner_id);
       if (p) await upsert('providers', { ...p, documents: tick(p.documents) }, 'ui');
@@ -49,9 +52,12 @@ export async function attachFile(owner: FileOwner, doc_type: string, file_name: 
   return file;
 }
 
-/** Newest first. */
-export const filesOf = async (ownerId: string): Promise<StoredFile[]> =>
+const allFilesOf = async (ownerId: string): Promise<StoredFile[]> =>
   (await db.doc_files.where('owner_id').equals(ownerId).toArray()).sort((a, b) => b.added_at.localeCompare(a.added_at));
+/** The owner's documents, newest first. Welcome letters are apart: see lettersOf. */
+export const filesOf = async (ownerId: string): Promise<StoredFile[]> => (await allFilesOf(ownerId)).filter((f) => !f.enrollment);
+/** Welcome letters from every payer of a provider, newest first. */
+export const lettersOf = async (providerId: string): Promise<StoredFile[]> => (await allFilesOf(providerId)).filter((f) => !!f.enrollment);
 
 /** The content, or null when it is not on this computer (a backup restored without its document files). */
 export const fileBytes = async (id: string): Promise<Uint8Array | null> => (await db.doc_blobs.get(id))?.bytes ?? null;

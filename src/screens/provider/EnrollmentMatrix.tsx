@@ -14,6 +14,7 @@ import { FollowUpDialog } from '../../credentialing/enrollments/FollowUpDialog';
 import { daysWaiting, isApproved, inNetworkSince, recredDue, startRound, withStatus } from '../../credentialing/enrollments/lifecycle';
 import { patchEnrollment } from '../../credentialing/enrollments/store';
 import { PayerSettings } from './PayerSettings';
+import { WelcomeAndPlans } from './WelcomeAndPlans';
 import { DateInput } from '../../ui/DateInput';
 import { PlusIcon } from '../../ui/icons';
 
@@ -88,6 +89,7 @@ function Details({ payer, e, who, where }: { payer: Payer; e: Enrollment; who: s
         )}
         <label className="check"><input type="checkbox" checked={e.packet_ready} onChange={(x) => save({ packet_ready: x.target.checked })} /> Packet ready</label>
       </fieldset>
+      <WelcomeAndPlans payer={payer} e={e} />
       <section aria-label={`${payer.name} follow-ups`}>
         <h3 className="detail-head">Follow-ups</h3>
         <div className="detail-row">
@@ -194,7 +196,7 @@ export function EnrollmentMatrix({ providerId, locationId, readinessFor, state =
         {showAll ? 'Hide payers for other states' : `Show ${hidden.length} payer${hidden.length === 1 ? '' : 's'} for other states`}</button>}
       {confirming && (
         <div role="alertdialog" aria-label="Confirm removal" className="confirm">
-          <p>Remove the {confirming.e.status} {confirming.payer.name} enrollment? Its status, follow-ups and history will be deleted.</p>
+          <p>Remove the {confirming.e.status} {confirming.payer.name} enrollment? Its status, follow-ups and history will be deleted. Welcome letters stay under Provider documents.</p>
           <button type="button" onClick={() => setConfirming(null)}>Keep</button>
           <button type="button" onClick={async () => {
             await remove('enrollments', [providerId, locationId, confirming.payer.payer_id], 'ui');

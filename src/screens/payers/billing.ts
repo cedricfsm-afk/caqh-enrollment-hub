@@ -5,6 +5,8 @@ import type { Enrollment } from '../../core/model/types';
 /** `yes` = can bill on that day. `check` = approved, but something on the record says look first. */
 export type BillState = 'yes' | 'later' | 'check' | 'pending' | 'draft' | 'no' | 'none';
 export interface BillCell { state: BillState; text: string }
+/** States where the plans on the record matter: the provider is, or was, in network. */
+export const showsPlans = (s: BillState): boolean => s === 'yes' || s === 'later' || s === 'check';
 
 export const BILL_LABELS: Record<BillState, string> = {
   yes: 'Can bill', check: 'Check first', later: 'Starts later', pending: 'With the payer', draft: 'Not sent yet', no: 'Denied or ended', none: 'Not enrolled',

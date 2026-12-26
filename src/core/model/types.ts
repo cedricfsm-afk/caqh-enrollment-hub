@@ -34,6 +34,8 @@ export interface StoredFile {
   mime: string;
   size: number; // bytes
   added_at: string; // ISO
+  /** Set on a payer's welcome letter: the enrollment it is for. The owner is the provider. */
+  enrollment?: { location_id: string; payer_id: string };
 }
 export interface StoredBlob { file_id: string; bytes: Uint8Array }
 
@@ -555,6 +557,8 @@ export interface Enrollment {
   recred_due?: string; // YYYY-MM-DD
   /** The day the payer said yes. Set with the status. */
   approved_on?: string; // YYYY-MM-DD
+  /** Names of the payer's plans this enrollment covers, e.g. "Choice POS II". */
+  plans?: string[];
   /** Calls and messages, newest first. */
   follow_ups?: FollowUp[];
   /** Earlier rounds with this payer, newest first. */

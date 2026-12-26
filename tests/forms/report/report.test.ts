@@ -22,6 +22,8 @@ describe('status report', () => {
     const r = buildReport(input, { kind: 'location', id: 'l' }, { needs: true, notes: false }, T);
     expect(r.sections).toHaveLength(1);
     expect(r.sections[0].rows).toEqual([['Aetna', 'SAMPLE Clinic & Co <1>', 'Initial', 'Approved', '01-02-2025', '03-01-2025', '03-01-2028 (est.)', '02-01-2025']]);
+    const named = (status: 'Approved' | 'Draft') => buildReport({ ...input, enrollments: [{ ...e, status, plans: ['HMO', 'PPO'] }] }, { kind: 'location', id: 'l' }, { needs: false, notes: false }, T).sections[0].rows[0][0];
+    expect([named('Approved'), named('Draft')]).toEqual(['Aetna (HMO, PPO)', 'Aetna']);
     const all = JSON.stringify(r);
     for (const s of ['4321', '1980', '01-31', 'LIC777', 'INTERNAL', 'SECRET', 'Rep']) expect(all).not.toContain(s);
     expect(JSON.stringify(buildReport(input, { kind: 'provider', id: 'p' }, { needs: true, notes: true }, T))).toContain('SECRET');

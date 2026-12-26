@@ -4,8 +4,8 @@ import { pruneOlderThan, revertEntry } from '../../../src/credentialing/audit/au
 import { applyRestore, exportFiles, exportBackup, readBackup, restoreBackup, restoreFiles } from '../../../src/backup/backup';
 import { db } from '../../../src/core/db/db';
 import { deleteLocation, deleteProvider } from '../../../src/core/db/repo';
-import { MAX_FILE, attachFile, fileBytes, fileProblem, filesOf, mimeOf, missingFiles, purgeFiles, removeFile } from '../../../src/credentialing/documents/store';
-import { blankLocation, blankProvider } from '../../../src/core/model/factories';
+import { MAX_FILE, attachFile, fileBytes, fileProblem, filesOf, lettersOf, mimeOf, missingFiles, purgeFiles, removeFile } from '../../../src/credentialing/documents/store';
+import { blankEnrollment, blankLocation, blankProvider } from '../../../src/core/model/factories';
 import { mergeProviders } from '../../../src/credentialing/readiness/merge';
 import { unlocked } from '../../unlocked';
 
@@ -74,6 +74,17 @@ describe('attached files', () => {
     await attachFile({ ...P, owner_id: 'q' }, 'CV', 'b.pdf', bytes(6));
     await mergeProviders((await db.providers.get('p'))!, (await db.providers.get('q'))!, {});
     expect((await filesOf('p')).map((f) => f.file_name).sort()).toEqual(['a.pdf', 'b.pdf']);
+  });
+
+  it('a welcome letter belongs to its enrollment: on no checklist, not among the documents, and it follows a merge', async () => {
+    await db.enrollments.bulkAdd([{ ...blankEnrollment('p', 'l', 'aetna'), plans: ['HMO'] }, { ...blankEnrollment('q', 'l', 'aetna'), plans: ['hmo', 'PPO'] }]);
+    const enrollment = { location_id: 'l', payer_id: 'aetna' };
+    await attachFile({ ...P, owner_id: 'q', enrollment }, 'Welcome Letter', 'welcome.pdf', bytes(5));
+    expect((await db.providers.get('q'))!.documents).toEqual([]);
+    expect(await filesOf('q')).toEqual([]);
+    await mergeProviders((await db.providers.get('p'))!, (await db.providers.get('q'))!, {});
+    expect(await lettersOf('p')).toMatchObject([{ file_name: 'welcome.pdf', enrollment }]);
+    expect((await db.enrollments.get(['p', 'l', 'aetna']))!.plans).toEqual(['HMO', 'PPO']);
   });
 });
 
