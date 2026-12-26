@@ -1,5 +1,5 @@
 import { locationName, providerName } from '../../core/model/names';
-import { inNetworkSince, recredDue } from '../../credentialing/enrollments/lifecycle';
+import { inNetworkSince, isApproved, recredDue } from '../../credentialing/enrollments/lifecycle';
 import type { ExpirationItem } from '../../credentialing/expirations/items';
 import { fmtDate, todayIso } from '../../core/model/dates';
 import { isTerminated, type Enrollment, type EnrollmentStatus, type Location, type Payer, type Provider } from '../../core/model/types';
@@ -65,7 +65,7 @@ export function buildReport(d: ReportInput, scope: ReportScope, o: ReportOptions
           const since = inNetworkSince(e);
           const last = e.follow_ups?.[0];
           return [
-            payer.name, locationName(loc.get(e.location_id)!), e.enrollment_action, CLIENT_STATUS[e.status], e.date_submitted ? fmtDate(e.date_submitted) : '',
+            isApproved(e) && e.plans?.length ? `${payer.name} (${e.plans.join(', ')})` : payer.name, locationName(loc.get(e.location_id)!), e.enrollment_action, CLIENT_STATUS[e.status], e.date_submitted ? fmtDate(e.date_submitted) : '',
             since ? fmtDate(since) : since === '' ? 'Yes' : '', due ? `${fmtDate(due.date)}${due.estimated ? ' (est.)' : ''}` : '',
             last ? (o.notes ? `${fmtDate(last.date)}: ${last.note}` : fmtDate(last.date)) : '',
           ];

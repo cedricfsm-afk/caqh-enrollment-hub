@@ -7,6 +7,7 @@ import type { DocItem, Enrollment, Provider, StateRegistration } from '../../cor
 import { PROVIDER_CARDS } from '../../core/model/fields';
 import { normalizeAddress } from './hygiene';
 import { DUP_IGNORED_KEY } from './batch';
+import { addPlans } from '../enrollments/plans';
 
 export type Side = 'keep' | 'drop';
 
@@ -79,11 +80,12 @@ export function mergedProvider(keep: Provider, drop: Provider, choices: Record<s
   return out;
 }
 
-/** The kept enrollment plus the other record's call notes and past rounds. */
+/** The kept enrollment plus the other record's call notes, past rounds and plans. */
 const withTrail = (keep: Enrollment, drop: Enrollment): Enrollment => ({
   ...keep,
   follow_ups: [...(keep.follow_ups ?? []), ...(drop.follow_ups ?? [])].sort((a, b) => b.date.localeCompare(a.date)),
   history: [...(keep.history ?? []), ...(drop.history ?? [])].sort((a, b) => b.closed_on.localeCompare(a.closed_on)),
+  ...(drop.plans?.length ? { plans: addPlans(keep.plans, drop.plans) } : {}),
 });
 
 /**
@@ -112,7 +114,7 @@ export async function mergeProviders(keep: Provider, drop: Provider, choices: Re
     const hasEnr = new Set(ke.map((e) => `${e.location_id}|${e.payer_id}`));
     for (const e of de) {
       const twin = ke.find((k) => k.location_id === e.location_id && k.payer_id === e.payer_id);
-      if (twin && (e.follow_ups?.length || e.history?.length)) await upsert('enrollments', withTrail(twin, e), 'ui', 'MERGE');
+      if (twin && (e.follow_ups?.length || e.history?.length || e.plans?.length)) await upsert('enrollments', withTrail(twin, e), 'ui', 'MERGE');
       if (!hasEnr.has(`${e.location_id}|${e.payer_id}`)) await upsert('enrollments', { ...e, provider_id: keep.provider_id }, 'ui', 'MERGE');
       await remove('enrollments', [drop.provider_id, e.location_id, e.payer_id], 'ui');
     }

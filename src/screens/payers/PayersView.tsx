@@ -11,7 +11,7 @@ import { PickMenu, pickSummary } from '../../ui/PickMenu';
 import { useRemembered } from '../../ui/remember';
 import { EmptyState } from '../../ui/topics';
 import type { OpenTarget } from '../today/TodayView';
-import { BILL_LABELS, billCell, type BillState } from './billing';
+import { BILL_LABELS, billCell, showsPlans, type BillState } from './billing';
 import { directoryRows, markChecked, type DirectoryRow } from './directory';
 import { payerSpeed } from './speed';
 
@@ -44,7 +44,11 @@ function WhoCanBill({ data, today, onOpen }: { data: Snapshot; today: string; on
     const used = new Set(data.enrollments.filter((e) => at.has(e.location_id)).map((e) => e.payer_id));
     const payers = data.payers.filter((p) => used.has(p.payer_id)).sort((a, b) => a.sort_order - b.sort_order);
     const rows = data.providers.filter((p) => !isTerminated(p)).flatMap((p) => locations.filter((l) => pairs.has(`${p.provider_id}|${l.id}`)).map((l) => ({
-      key: `${p.provider_id}|${l.id}`, provider: p, name: providerName(p), where: l, cells: new Map(payers.map((y) => [y.payer_id, billCell(found.get(`${p.provider_id}|${l.id}|${y.payer_id}`), on)])),
+      key: `${p.provider_id}|${l.id}`, provider: p, name: providerName(p), where: l, cells: new Map(payers.map((y) => {
+        const e = found.get(`${p.provider_id}|${l.id}|${y.payer_id}`);
+        const cell = billCell(e, on);
+        return [y.payer_id, { ...cell, plans: showsPlans(cell.state) ? (e?.plans ?? []).join(', ') : '' }];
+      })),
     }))).sort((a, b) => byName(a, b) || byName(a.where, b.where));
     return { payers, rows };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,7 +61,7 @@ function WhoCanBill({ data, today, onOpen }: { data: Snapshot; today: string; on
   if (!table.rows.length || !table.payers.length) return <EmptyState icon="card" title="See who can bill which payer">Add providers, assign them to a facility and tick their payers in Provider Info. This grid then shows who can see whose patients.</EmptyState>;
   const save = async () => {
     const { writeXlsx } = await import('../../forms/report/xlsx');
-    const words = (c: { state: BillState; text: string }) => (c.state === 'none' ? BILL_LABELS.none : `${BILL_LABELS[c.state]}: ${c.text}`);
+    const words = (c: { state: BillState; text: string; plans: string }) => (c.state === 'none' ? BILL_LABELS.none : `${BILL_LABELS[c.state]}: ${c.text}${c.plans ? `. Plans: ${c.plans}` : ''}`);
     const name = `who-can-bill-${on}.xlsx`;
     downloadBytes(await writeXlsx([{ name: 'Who can bill', widths: [28, 13, 32, ...payers.map(() => 26)], rows: [['Provider', 'NPI', 'Location', ...payers.map((p) => p.name)], ...rows.map((r) => [r.name, r.provider.individual_npi, r.where.name, ...payers.map((p) => words(r.cells.get(p.payer_id)!))])] }]), name, XLSX);
     setMsg(`Saved ${name}.`);
@@ -89,8 +93,8 @@ function WhoCanBill({ data, today, onOpen }: { data: Snapshot; today: string; on
                 {payers.map((p) => {
                   const c = r.cells.get(p.payer_id)!;
                   return <td key={p.payer_id} className={show && c.state !== show ? 'dim' : undefined}>{c.state === 'none' ? <span className="muted" title="Not enrolled">–<span className="sr-only">Not enrolled</span></span> : (
-                    <button type="button" className="cell" aria-label={`${r.name}, ${p.name}: ${BILL_LABELS[c.state]}, ${c.text}`} onClick={() => onOpen({ providerId: r.provider.provider_id, locationId: r.where.id, payerId: p.payer_id })}>
-                      <span className={DOT[c.state]}>{BILL_LABELS[c.state]}</span><span className="sub">{c.text}</span></button>
+                    <button type="button" className="cell" aria-label={`${r.name}, ${p.name}: ${BILL_LABELS[c.state]}, ${c.text}${c.plans ? `. Plans: ${c.plans}` : ''}`} onClick={() => onOpen({ providerId: r.provider.provider_id, locationId: r.where.id, payerId: p.payer_id })}>
+                      <span className={DOT[c.state]}>{BILL_LABELS[c.state]}</span><span className="sub">{c.text}</span>{c.plans && <span className="sub plan-list" title={c.plans}>{c.plans}</span>}</button>
                   )}</td>;
                 })}
               </tr>

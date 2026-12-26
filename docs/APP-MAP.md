@@ -93,10 +93,10 @@ The app starts at `src/main.tsx`, which opens `src/App.tsx` (setup, lock or unlo
 
 | Folder | What is in it |
 |---|---|
-| `src/credentialing/enrollments/` | Statuses, follow-ups, renewal dates |
+| `src/credentialing/enrollments/` | Statuses, follow-ups, renewal dates, plans covered |
 | `src/credentialing/readiness/` | READY, WARN and BLOCKED checks, duplicate finder and merge |
 | `src/credentialing/checklists/` | Which documents each provider or facility type needs |
-| `src/credentialing/documents/` | Files attached to a record |
+| `src/credentialing/documents/` | Files attached to a record, and payers' welcome letters |
 | `src/credentialing/expirations/` | Every due date, worked out from the records |
 | `src/credentialing/tasks/` | The to-do list that Today and Admin HQ show |
 | `src/credentialing/checks/` | Exclusion lists and Medicare revalidation dates |
@@ -174,10 +174,10 @@ providers ──< assignments >── locations
 | `providers` | One row per provider |
 | `locations` | One row per facility or group location |
 | `assignments` | Which provider works at which location |
-| `enrollments` | Provider + location + payer: status, dates, follow-ups, earlier rounds |
+| `enrollments` | Provider + location + payer: status, dates, plans covered, follow-ups, earlier rounds |
 | `payers` | The 14 pre-loaded payers and any added |
 | `logins` | Website logins |
-| `doc_files` | Which files are attached to whom |
+| `doc_files` | Which files are attached to whom, and which enrollment a welcome letter is for |
 | `doc_blobs` | The attached files themselves |
 | `pdf_templates` | Blank PDF forms and how their boxes are matched |
 | `sheet_templates` | Blank payer spreadsheets and how their columns are matched |
