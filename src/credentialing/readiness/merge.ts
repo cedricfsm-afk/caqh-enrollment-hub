@@ -74,6 +74,11 @@ export function mergedProvider(keep: Provider, drop: Provider, choices: Record<s
   if (!out.provider_type && drop.provider_type) out.provider_type = drop.provider_type;
   if (drop.exclusion_checks?.length) out.exclusion_checks = [...(keep.exclusion_checks ?? []), ...drop.exclusion_checks].sort((a, b) => b.checked_on.localeCompare(a.checked_on));
   if (drop.verifications?.length) out.verifications = [...(keep.verifications ?? []), ...drop.verifications];
+  for (const k of ['claims', 'board_actions', 'courses'] as const) if (drop[k]?.length) Object.assign(out, { [k]: [...(keep[k] ?? []), ...drop[k]] });
+  const hospitals = new Set((keep.hospital_privileges ?? []).map((h) => h.hospital_name.trim().toLowerCase()));
+  if (drop.hospital_privileges?.length) out.hospital_privileges = [...(keep.hospital_privileges ?? []), ...drop.hospital_privileges.filter((h) => !hospitals.has(h.hospital_name.trim().toLowerCase()))];
+  if (drop.course_goals?.length) out.course_goals = [...(keep.course_goals ?? []), ...drop.course_goals.filter((g) => !keep.course_goals?.some((x) => x.state === g.state))];
+  if (!out.dea_training && drop.dea_training) out.dea_training = drop.dea_training;
   if (drop.changes?.length) out.changes = [...(keep.changes ?? []), ...drop.changes];
   if (!(out.malpractice_policies ?? []).length) out.malpractice_policies = drop.malpractice_policies ?? [];
   if (drop.caqh_profile) out.caqh_profile = mergeProfiles(keep.caqh_profile, drop.caqh_profile);

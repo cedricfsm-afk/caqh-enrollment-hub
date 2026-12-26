@@ -8,7 +8,7 @@ import { DateInput } from '../../ui/DateInput';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '../../ui/icons';
 import { loadReadinessIndex } from '../../credentialing/readiness/batch';
 import {
-  CREDENTIAL_TYPES, MISSING_DOCS, NO_FILTERS, RENEWAL_STATUSES, WINDOWS, applyFilters, collectExpirations, collectMissingDocs, countByWindow,
+  CREDENTIAL_TYPES, MISSING_DOCS, NO_FILTERS, RENEWAL_STATUSES, WINDOWS, applyFilters, collectExpirations, collectMissingDocs, countByWindow, isDueType,
   icsFileName, renewalCsv, renewalFileName, sortItems, toIcs,
   type CredentialType, type ExpirationItem, type Filters, type QueueGroup, type RenewalStatus, type SortKey,
 } from '../../credentialing/expirations/items';
@@ -182,7 +182,7 @@ export function ExpirationsDashboard() {
                             onClick={() => void markDocOnFile(i).then(() => setMsg(`Marked ${i.detail} on file for ${i.owner}.`))}>Mark on file</button>
                         ) : (
                           <DateInput value={i.stored_date}
-                            aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : i.type === 'Payer Renewal' || i.type === 'Payer Contract' ? 'due' : 'expires'}`}
+                            aria-label={`${label} ${i.type === 'CAQH Attestation' ? 'last attested' : isDueType(i.type) ? 'due' : 'expires'}`}
                             onChange={(v) => { if (v) void updateStoredDate(i, v); }} />
                         )}
                       </td>

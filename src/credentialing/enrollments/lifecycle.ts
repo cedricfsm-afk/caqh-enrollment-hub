@@ -96,10 +96,12 @@ export function startRound(e: Enrollment, action: EnrollmentAction, today = toda
     id: newId(), enrollment_action: e.enrollment_action, status: e.status, effective_date_requested: e.effective_date_requested,
     submission_channel: e.submission_channel, date_submitted: e.date_submitted, tracking_ref_no: e.tracking_ref_no,
     effective_date_actual: e.effective_date_actual, termination_reason: e.termination_reason, recred_due: e.recred_due ?? '', approved_on: e.approved_on ?? '', closed_on: today,
+    ...(e.appeal_by ? { appeal_by: e.appeal_by, appeal_sent: e.appeal_sent ?? '' } : {}), ...(e.fee || e.fee_paid_on ? { fee: e.fee ?? '', fee_paid_on: e.fee_paid_on ?? '' } : {}),
   };
   return {
     ...e, enrollment_action: action, status: 'Draft', effective_date_requested: '', date_submitted: '', tracking_ref_no: '',
     effective_date_actual: '', termination_reason: '', missing_items_note: '', packet_ready: false, recred_due: '', approved_on: '', next_follow_up: '',
+    ...(e.appeal_by || e.appeal_sent ? { appeal_by: '', appeal_sent: '' } : {}), ...(e.fee || e.fee_paid_on ? { fee: '', fee_paid_on: '' } : {}),
     history: [done, ...(e.history ?? [])],
   };
 }

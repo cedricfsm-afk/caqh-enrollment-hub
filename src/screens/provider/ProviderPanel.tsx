@@ -20,7 +20,8 @@ import { DisclosuresCard } from './DisclosuresCard';
 import { EducationCard, ReferencesCard } from './ApplicationLists';
 import { WorkHistoryEditor } from './WorkHistoryEditor';
 import { ProviderActions } from './ProviderActions';
-import { HospitalPrivilegesEditor, TaxonomiesEditor } from './ProviderLists';
+import { TaxonomiesEditor } from './ProviderLists';
+import { ClaimsCard, CoursesCard, HospitalPrivilegesCard } from './RecordLists';
 import { NPI_REGISTRY_URL } from '../../core/model/links';
 import { VerificationCard } from '../../credentialing/verification/VerificationCard';
 import { ExternalIcon } from '../../ui/icons';
@@ -92,10 +93,12 @@ export function ProviderPanel({ provider, locations, readiness, onLogins }: {
       <CaqhCredentialsCard provider={provider} />
       <WorkHistoryEditor provider={provider} />
       <EducationCard provider={provider} />
+      <CoursesCard key={`ce-${provider.provider_id}`} provider={provider} />
       <ReferencesCard provider={provider} />
       <DisclosuresCard provider={provider} />
+      <ClaimsCard provider={provider} />
       <TaxonomiesEditor provider={provider} />
-      <HospitalPrivilegesEditor provider={provider} />
+      <HospitalPrivilegesCard provider={provider} />
       <CaqhLocationsCard provider={provider} locations={locations} />
       <ExclusionHistory checks={provider.exclusion_checks} />
     </section>

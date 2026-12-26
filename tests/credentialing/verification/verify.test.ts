@@ -19,7 +19,7 @@ describe('verification log', () => {
     const old = items.find((i) => i.label.startsWith('TX license'))!.id;
     expect(verifyItems({ ...p, primary_license_number: 'R9' }).some((i) => i.id === old)).toBe(false);
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
-    expect(verifyItems(blankProvider('x')).map((i) => i.id)).toEqual(['education', 'work']);
+    expect(verifyItems(blankProvider('x')).map((i) => i.id)).toEqual(['education', 'claims', 'actions', 'work']);
   });
 
   it('counts a check for 120 days', () => {

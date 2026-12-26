@@ -1,8 +1,8 @@
 import { providerName } from '../../core/model/names';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { useUsername } from '../../core/db/username';
 import { db } from '../../core/db/db';
-import { upsert } from '../../core/db/repo';
 import { attachFile, fileProblem } from '../documents/store';
 import { fmtDate, todayIso } from '../../core/model/dates';
 import { newId } from '../../core/model/id';
@@ -14,17 +14,12 @@ import { ExternalIcon } from '../../ui/icons';
 import { Modal } from '../../ui/Modal';
 import { CardTitle } from '../../ui/topics';
 import { confirmDiscard, useUnsaved } from '../../ui/unsaved';
+import { loadFreshDays, patchChecks, saveFreshDays } from './store';
 import { FRESH_DAYS, checkState, latestCheck, logBlocks, sortChecks, verifyItems, type CheckState, type VerifyItem } from './items';
 
 const DOT: Record<CheckState, string> = { none: 'badge', fresh: 'badge ok', old: 'badge warn', problem: 'badge bad' };
 export const PROOF = 'Verification Proof';
 
-async function patch(id: string, fn: (list: Verification[]) => Verification[]) {
-  await db.transaction('rw', db.providers, db.audit_log, async () => {
-    const p = await db.providers.get(id);
-    if (p) await upsert('providers', { ...p, verifications: fn(p.verifications ?? []) }, 'ui');
-  });
-}
 
 function LogCheck({ provider: p, items, first, onClose }: { provider: Provider; items: VerifyItem[]; first: string; onClose: () => void }) {
   const username = useUsername() ?? '';
@@ -50,7 +45,7 @@ function LogCheck({ provider: p, items, first, onClose }: { provider: Provider; 
     try {
       const proof = file ? await attachFile({ owner_type: 'provider', owner_id: p.provider_id }, PROOF, file.name, new Uint8Array(await file.arrayBuffer())) : null;
       const entry: Verification = { id: newId(), item, label: picked.label, source: source.trim(), verified_on: date, result, by: (by ?? username).trim(), note: note.trim(), ...(proof ? { file_id: proof.file_id } : {}) };
-      await patch(p.provider_id, (l) => [entry, ...l]);
+      await patchChecks(p.provider_id, (l) => [entry, ...l]);
       onClose();
     } catch (x) {
       setError(x instanceof Error ? x.message : String(x));
@@ -86,6 +81,7 @@ export function VerificationCard({ provider: p }: { provider: Provider }) {
   const today = todayIso();
   const items = verifyItems(p);
   const checks = sortChecks(p.verifications ?? []);
+  const freshDays = useLiveQuery(loadFreshDays, []) ?? FRESH_DAYS;
   const [logging, setLogging] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [open, setOpen] = useState<StoredFile | null>(null);
@@ -103,12 +99,13 @@ export function VerificationCard({ provider: p }: { provider: Provider }) {
   return (
     <section className="card verify-card" aria-label="Verification log">
       <CardTitle title="Verification log" />
-      <p className="hint">Proof that each item was checked with whoever issued it. Many health plans accept a check for {FRESH_DAYS} days.</p>
+      <p className="hint">Proof that each item was checked with whoever issued it. <label className="inline fresh-days">Ask again after <input key={freshDays} type="number" min={1} max={999} defaultValue={freshDays} aria-label="Days a check stays good"
+        onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= 999) { if (n !== freshDays) void saveFreshDays(n); } else e.target.value = String(freshDays); }} /> days, for every provider.</label> Many health plans accept {FRESH_DAYS}.</p>
       <table aria-label="What to verify">
         <thead><tr><th>What</th><th>Last check</th><th>Source</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{items.map((i) => {
           const last = latestCheck(p, i.id);
-          const s = checkState(last, today);
+          const s = checkState(last, today, freshDays);
           return (
             <tr key={i.id}>
               <th scope="row">{i.label}</th>
@@ -131,7 +128,7 @@ export function VerificationCard({ provider: p }: { provider: Provider }) {
             <tr key={c.id}>
               <td>{fmtDate(c.verified_on)}</td><td>{c.label}</td><td>{c.source}</td><td>{c.result}</td><td>{c.by}</td><td>{c.note}</td>
               <td className="cell-end">{c.file_id && <button type="button" className="quiet" aria-label={`Open proof for ${c.label}`} onClick={() => void see(c.file_id!)}>Proof</button>}
-                <button type="button" className="quiet" aria-label={`Remove check of ${c.label} on ${fmtDate(c.verified_on)}`} title="The Audit Log keeps a copy" onClick={() => void patch(p.provider_id, (l) => l.filter((x) => x.id !== c.id))}>Remove</button></td>
+                <button type="button" className="quiet" aria-label={`Remove check of ${c.label} on ${fmtDate(c.verified_on)}`} title="The Audit Log keeps a copy" onClick={() => void patchChecks(p.provider_id, (l) => l.filter((x) => x.id !== c.id))}>Remove</button></td>
             </tr>
           ))}</tbody>
         </table>

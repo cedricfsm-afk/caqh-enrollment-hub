@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { db } from '../../core/db/db';
 import { upsert } from '../../core/db/repo';
-import { fmtMonth, parseMonth } from '../../core/model/dates';
+import { fmtDate, fmtMonth, parseMonth } from '../../core/model/dates';
 import { blankCaqhProfile } from '../../core/model/factories';
-import { TRAINING_KINDS, type CaqhEducation, type CaqhProfile, type PostgradTraining, type Provider, type Reference } from '../../core/model/types';
+import { REFERENCE_OUTCOMES, TRAINING_KINDS, type CaqhEducation, type CaqhProfile, type PostgradTraining, type Provider, type Reference } from '../../core/model/types';
 import { DateInput } from '../../ui/DateInput';
 import { Modal } from '../../ui/Modal';
 import { CardTitle } from '../../ui/topics';
@@ -19,8 +19,8 @@ export async function patchProfile(id: string, fn: (c: CaqhProfile, p: Provider)
   await upsert('providers', { ...p, caqh_profile: next, ...also?.(next, p) }, 'ui');
 }
 
-interface Item<T> { field: keyof T & string; label: string; kind?: 'month' | 'date' | 'yesno' | 'state'; options?: readonly string[]; needed?: boolean; hint?: string }
-interface ListSpec<T> { what: string; items: Item<T>[]; blank: T; columns: Array<[label: string, get: (x: T) => string]>; name: (x: T) => string }
+interface Item<T> { field: keyof T & string; label: string; kind?: 'month' | 'date' | 'yesno' | 'state'; options?: readonly string[]; needed?: boolean; hint?: string; clean?: (v: string) => string }
+export interface ListSpec<T> { what: string; items: Item<T>[]; blank: T; columns: Array<[label: string, get: (x: T) => string]>; name: (x: T) => string }
 
 const ADDRESS = [
   { field: 'address_1', label: 'Address' }, { field: 'address_2', label: 'Address line 2' }, { field: 'city', label: 'City' },
@@ -41,7 +41,7 @@ function EntryDialog<T extends object>({ spec, value, isNew, onSave, onClose }: 
     e.preventDefault();
     const out: Record<string, string> = {};
     for (const i of spec.items) {
-      const v = d[i.field].trim();
+      const v = i.clean ? i.clean(d[i.field]) : d[i.field].trim();
       if (i.needed && !v) return setError(`Enter the ${i.label.toLowerCase()}.`);
       const m = i.kind === 'month' ? parseMonth(v) : v;
       if (m === null) return setError(`${i.label}: use MM/YYYY, like 07/2015.`);
@@ -76,7 +76,7 @@ function EntryDialog<T extends object>({ spec, value, isNew, onSave, onClose }: 
 }
 
 /** A short table of entries, each opened in a window to edit. Forms fill in this order. */
-function EntryList<T extends object>({ spec, list, first, onEdit }: { spec: ListSpec<T>; list: T[]; first?: Partial<T>; onEdit: (fn: (l: T[]) => T[]) => Promise<void> }) {
+export function EntryList<T extends object>({ spec, list, first, onEdit }: { spec: ListSpec<T>; list: T[]; first?: Partial<T>; onEdit: (fn: (l: T[]) => T[]) => Promise<void> }) {
   const [open, setOpen] = useState<number | null>(null);
   const save = (v: T) => onEdit((l) => (open === list.length ? [...l, v] : l.map((x, n) => (n === open ? v : x))));
   return (
@@ -121,11 +121,13 @@ const TRAINING: ListSpec<PostgradTraining> = {
   ],
   columns: [['Type', (t) => t.kind], ['Institution', (t) => t.institution], ['Specialty', (t) => t.specialty], ['Dates', years], ['Finished', (t) => t.completed]],
 };
+const referenceState = (r: Reference) => (r.received_on ? `Received ${fmtDate(r.received_on)}${r.outcome ? `, ${r.outcome.toLowerCase()}` : ''}` : r.outcome || (r.asked_on ? `Asked ${fmtDate(r.asked_on)}` : 'Not asked'));
 const REFERENCE: ListSpec<Reference> = {
   what: 'reference', name: (r) => r.name,
   blank: { ...NO_ADDRESS, name: '', title: '', phone: '', fax: '', email: '', manual: true },
-  items: [{ field: 'name', label: 'Name', needed: true }, { field: 'title', label: 'Title', hint: 'MD, Medical Director' }, { field: 'phone', label: 'Phone' }, { field: 'fax', label: 'Fax' }, { field: 'email', label: 'Email' }, ...ADDRESS],
-  columns: [['Name', (r) => r.name], ['Title', (r) => r.title], ['Phone', (r) => r.phone], ['Email', (r) => r.email]],
+  items: [{ field: 'name', label: 'Name', needed: true }, { field: 'title', label: 'Title', hint: 'MD, Medical Director' }, { field: 'phone', label: 'Phone' }, { field: 'fax', label: 'Fax' }, { field: 'email', label: 'Email' }, ...ADDRESS,
+    { field: 'asked_on', label: 'Asked on', kind: 'date' }, { field: 'received_on', label: 'Received on', kind: 'date' }, { field: 'outcome', label: 'Answer', options: REFERENCE_OUTCOMES }],
+  columns: [['Name', (r) => r.name], ['Title', (r) => r.title], ['Phone', (r) => r.phone], ['Email', (r) => r.email], ['Letter', referenceState]],
 };
 /** An edit here counts as typed in, so the next CAQH import keeps the entry. */
 const typed = <T extends { manual?: boolean }>(before: T[], after: T[]): T[] => after.map((x) => (before.includes(x) ? x : { ...x, manual: true }));

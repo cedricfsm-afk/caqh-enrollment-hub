@@ -81,9 +81,15 @@ function Details({ payer, e, who, where }: { payer: Payer; e: Enrollment; who: s
         <TextInput label="Requested effective date" type="date" value={e.effective_date_requested} onSave={(v) => save({ effective_date_requested: v })} />
         <TextInput label="Actual effective date" type="date" value={e.effective_date_actual} onSave={(v) => save({ effective_date_actual: v })} />
         {isApproved(e) && <TextInput label="Approved on" type="date" value={e.approved_on ?? ''} onSave={(v) => save({ approved_on: v })} />}
+        {(e.status === 'Denied' || e.appeal_by) && <>
+          <TextInput label="Appeal by" type="date" value={e.appeal_by ?? ''} onSave={(v) => save({ appeal_by: v })} />
+          <TextInput label="Appeal sent" type="date" value={e.appeal_sent ?? ''} onSave={(v) => save({ appeal_sent: v })} />
+        </>}
         <TextInput label="Tracking / reference #" value={e.tracking_ref_no} onSave={(v) => save({ tracking_ref_no: v })} />
         <TextInput label="Owner / analyst" value={e.owner_analyst} onSave={(v) => save({ owner_analyst: v })} />
         <TextInput label="Missing items" value={e.missing_items_note} onSave={(v) => save({ missing_items_note: v })} />
+        <TextInput label="Application fee" value={e.fee ?? ''} onSave={(v) => save({ fee: v })} />
+        <TextInput label="Fee paid on" type="date" value={e.fee_paid_on ?? ''} onSave={(v) => save({ fee_paid_on: v })} />
         {e.enrollment_action === 'Termination' && (
           <TextInput label="Termination reason" value={e.termination_reason} onSave={(v) => save({ termination_reason: v })} />
         )}
@@ -123,7 +129,7 @@ function Details({ payer, e, who, where }: { payer: Payer; e: Enrollment; who: s
           <ol className="trail" aria-label="Past requests">
             {rounds.map((r) => (
               <li key={r.id}><b>{r.enrollment_action}</b> {r.status}
-                <span>Sent {dash(r.date_submitted)} · Effective {dash(r.effective_date_actual)}{r.tracking_ref_no ? ` · Ref ${r.tracking_ref_no}` : ''}</span></li>
+                <span>Sent {dash(r.date_submitted)} · Effective {dash(r.effective_date_actual)}{r.tracking_ref_no ? ` · Ref ${r.tracking_ref_no}` : ''}{r.fee ? ` · Fee ${r.fee}` : ''}{r.appeal_sent ? ` · Appeal sent ${fmtDate(r.appeal_sent)}` : ''}</span></li>
             ))}
           </ol>
         )}
